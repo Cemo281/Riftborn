@@ -1,0 +1,45 @@
+# RIFTBORN : Travail en parallèle (M2 + M2b)
+
+Chaque lot = **1 agent = 1 branche**. Les lots ne modifient pas les mêmes fichiers, donc ils peuvent tourner en même temps.
+Les règles (worktree, ports Rojo, retour dans `main`) sont dans le skill `riftborn-dev`, section « Travail en parallèle ».
+
+M2 n'est pas fini, mais M2b peut avancer en même temps : il touche d'autres fichiers.
+
+## Les lots
+
+| Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
+|---|---|---|---|---|
+| **A : Ennemis et boss** | `feat/ennemis-boss` | T2.5 → T2.6 → T2.7 | `Data/Enemies`, `Types` (bloc `EnemyConfig`), `EnemyService`, `EnemyAI`, `Enemies/Bosses/*`, place : `ServerStorage.EnemyModels` | Beaucoup de tests + modèles Toolbox |
+| **B : Partie** | `feat/defaite-debug` | T2.8 → T2.9 | `WaveService` | Tests courts |
+| **C : Mouvement** | `feat/mouvement` | T2b.5 → T2b.6 | `MovementController` (nouveau), `MovementService` (nouveau), `Remotes`, `Main` serveur et client, `CombatService` (fonction `damageHumanoid` seulement) | Tests moyens |
+| **D : Frappe** | `feat/frappe` | T2b.1 → T2b.2 → T2b.3 → T2b.4 | `CombatService` (tout sauf `damageHumanoid`), `CombatController`, `Data/Weapons`, `Types` (bloc `WeaponConfig`) | Beaucoup de tests + animations |
+| **E : Impacts** | `feat/impacts` | T2b.7 | `EffectsController` | Tests courts |
+
+Les nouveaux scripts sont ajoutés à `docs/ARCHITECTURE.md` par le lot qui les crée.
+
+## Contrats entre lots
+
+Ce sur quoi les lots se mettent d'accord à l'avance, pour ne pas s'attendre :
+
+- **Invincibilité (C → tous)** : pendant l'esquive, le personnage a l'attribut `Invincible = true`. `CombatService.damageHumanoid` ne fait rien dans ce cas. Les boss (lot A) passent tous par `damageHumanoid`, ils en profitent sans rien changer.
+- **Dégâts affichés (D → E)** : le Remote `DamageDealt(position, damage)` garde cette forme. Le lot E s'appuie dessus. Si D veut ajouter une info (ex. numéro du coup), il l'ajoute **à la fin** et en option.
+- **Boss (A)** : `EnemyService` choisit le comportement d'un ennemi d'après sa config (`EnemyAI` par défaut, module de `Bosses/` pour un boss). Seul le lot A touche à `EnemyService` et `EnemyAI`.
+- **Recul (D)** : appliqué par le serveur sur la racine de l'ennemi. La sensibilité de chaque ennemi se lit dans le champ facultatif `knockbackResistance` de `EnemyConfig` (déjà dans `Types` : 0 = recule normalement, 1 = ne recule pas). Le lot D le lit, le lot A le remplit pour ses boss.
+
+## Ordre conseillé
+
+Il n'y a qu'un Studio : un seul lot teste à la fois. Au-delà de 3 agents, ils passent leur temps à attendre Studio.
+
+1. **Tout de suite : A, C, D** (les plus gros).
+2. **Dès qu'un agent a fini : B, puis E** (petits et rapides).
+3. **À la fin, une seule session** sur `main` : T2.10 (équilibrage des vagues) puis T2b.8 (ton test du ressenti). Ces deux tâches ont besoin de tout le reste.
+
+## Message à donner à chaque agent
+
+Ouvre un onglet PowerShell dans le dossier `Riftborn`, lance `claude`, puis colle le message de son lot :
+
+- **A** : `Charge le skill riftborn-dev. Tu es l'agent du lot A de docs/PARALLELE.md : crée ton worktree et ta branche feat/ennemis-boss, puis fais T2.5, T2.6 et T2.7 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **B** : `Charge le skill riftborn-dev. Tu es l'agent du lot B de docs/PARALLELE.md : crée ton worktree et ta branche feat/defaite-debug, puis fais T2.8 et T2.9 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **C** : `Charge le skill riftborn-dev. Tu es l'agent du lot C de docs/PARALLELE.md : crée ton worktree et ta branche feat/mouvement, puis fais T2b.5 et T2b.6 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **D** : `Charge le skill riftborn-dev. Tu es l'agent du lot D de docs/PARALLELE.md : crée ton worktree et ta branche feat/frappe, puis fais T2b.1 à T2b.4 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **E** : `Charge le skill riftborn-dev. Tu es l'agent du lot E de docs/PARALLELE.md : crée ton worktree et ta branche feat/impacts, puis fais T2b.7. Ne modifie que les fichiers de ton lot et respecte les contrats.`

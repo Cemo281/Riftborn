@@ -33,6 +33,7 @@ export type EnemyConfig = {
 	-- Ennemis normaux seulement (les boss n'en ont pas) :
 	firstWave: number?, -- première vague où il peut apparaître
 	spawnWeight: number?, -- part des ennemis de la vague (plus c'est grand, plus il y en a)
+	knockbackResistance: number?, -- 0 = recule normalement (par défaut), 1 = ne recule pas (boss)
 }
 
 export type WaveConfig = {

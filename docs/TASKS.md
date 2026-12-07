@@ -138,8 +138,66 @@ stateDiagram-v2
   - Contenu : en solo, la mort arrête la partie tout de suite. En multi, un joueur mort attend la vague suivante pour réapparaître ; si tous les joueurs sont morts, la partie s'arrête. Fin de partie : ennemis retirés, retour à l'état Attente (vague 1). Pas de réanimation dans le MVP.
   - Test : se laisser tuer seul → la partie revient à la vague 1 ; à 2 joueurs, un seul mort → la partie continue.
 
-- [ ] **T2.9 : Commande de debug et passe d'équilibrage**
+- [ ] **T2.9 : Commande de debug (sauter à une vague)**
   - Scripts : `ServerScriptService.Services.WaveService`
-  - Dépend de : T2.7, T2.8
-  - Contenu : sauter à une vague précise, uniquement dans Studio (`RunService:IsStudio()`) ; jouer les vagues 1 à 20 et ajuster `Waves`.
-  - Test : la commande marche dans Studio et pas en jeu publié ; vagues 1 à 20 jouables, difficiles à la fin ; aucune erreur dans l'Output.
+  - Dépend de : T2.3
+  - Contenu : sauter à une vague précise, uniquement dans Studio (`RunService:IsStudio()`).
+  - Test : la commande marche dans Studio et pas en jeu publié.
+
+- [ ] **T2.10 : Passe d'équilibrage des vagues 1 à 20**
+  - Scripts : `ReplicatedStorage.Shared.Data.Waves`, `ReplicatedStorage.Shared.Data.Enemies`
+  - Dépend de : T2.7, T2.8, T2.9 (et idéalement M2b, qui change la puissance du joueur)
+  - Contenu : jouer les vagues 1 à 20 (avec la commande de debug) et ajuster les chiffres.
+  - Test : vagues 1 à 20 jouables, difficiles à la fin ; aucune erreur dans l'Output.
+
+## M2b : Sensations de combat
+
+Règle commune : le client joue les animations et les effets tout de suite ; le serveur valide tout (portée, cooldowns, invincibilité).
+
+- [ ] **T2b.1 : Portée et zone de frappe plus généreuses**
+  - Scripts : `ServerScriptService.Services.CombatService`, `ReplicatedStorage.Shared.Data.Weapons`
+  - Dépend de : M1
+  - Contenu : zone de frappe plus large et un peu plus longue ; on touche sans être collé.
+  - Test : un ennemi à ~2 studs de plus qu'avant est touché ; un ennemi derrière le joueur ne l'est pas.
+
+- [ ] **T2b.2 : Combo de 3 coups**
+  - Scripts : `StarterPlayerScripts.Controllers.CombatController`, `ServerScriptService.Services.CombatService`, `ReplicatedStorage.Shared.Data.Weapons`, `ReplicatedStorage.Shared.Types`
+  - Dépend de : T2b.1
+  - Contenu : 3 coups enchaînés au clic avec 3 animations différentes ; le combo repart à zéro après une pause. Le 3e coup peut être un peu plus fort (valeur en config). Le serveur suit lui-même le combo (il ne croit pas le numéro envoyé par le client).
+  - Test : 3 clics → 3 animations différentes ; après une pause, retour au coup 1 ; le spam reste limité par le cooldown.
+
+- [ ] **T2b.3 : Élan vers l'avant à chaque coup**
+  - Scripts : `StarterPlayerScripts.Controllers.CombatController`
+  - Dépend de : T2b.2
+  - Contenu : petite poussée vers l'avant du personnage à chaque coup (côté client, le joueur possède la physique de son personnage).
+  - Test : chaque coup avance le joueur d'environ 1 à 2 studs, sans traverser les murs.
+
+- [ ] **T2b.4 : Recul des ennemis touchés**
+  - Scripts : `ServerScriptService.Services.CombatService`
+  - Dépend de : T2b.1
+  - Contenu : l'ennemi touché recule (plus fort au 3e coup) ; les boss reculent moins ou pas du tout (valeur en config).
+  - Test : un ennemi touché recule dans la direction du coup, puis reprend sa poursuite.
+
+- [ ] **T2b.5 : Double saut**
+  - Scripts : `StarterPlayerScripts.Controllers.MovementController` (nouveau), `StarterPlayerScripts.Main`
+  - Dépend de : M1
+  - Contenu : un 2e saut en l'air, une seule fois, puis retour au sol.
+  - Test : 2 sauts possibles en l'air, pas 3 ; marche aussi sur mobile (bouton de saut).
+
+- [ ] **T2b.6 : Esquive (dash) avec invincibilité**
+  - Scripts : `StarterPlayerScripts.Controllers.MovementController`, `ServerScriptService.Services.MovementService` (nouveau), `ReplicatedStorage.Shared.Remotes`, `ServerScriptService.Main`, `ServerScriptService.Services.CombatService` (fonction `damageHumanoid` seulement)
+  - Dépend de : T2b.5
+  - Contenu : touche (Q au clavier, bouton à l'écran sur mobile) → dash dans la direction du mouvement. Le serveur valide le cooldown et met l'attribut `Invincible = true` sur le personnage pendant un court instant ; `damageHumanoid` ignore les dégâts dans ce cas. Cooldown visible (petit affichage géré par `MovementController`).
+  - Test : le dash avance le joueur ; un coup d'ennemi pendant le dash ne fait rien ; spammer la touche ne passe pas le cooldown.
+
+- [ ] **T2b.7 : Retours à l'impact**
+  - Scripts : `StarterPlayerScripts.Controllers.EffectsController`
+  - Dépend de : M1 (utilise le Remote `DamageDealt` tel qu'il est)
+  - Contenu : bref arrêt sur image (hitstop), petites particules et son à l'impact, léger tremblement de caméra.
+  - Test : chaque coup qui touche montre l'effet ; pas de baisse de FPS avec 10 ennemis ; aucune erreur.
+
+- [ ] **T2b.8 : Validation du ressenti**
+  - Scripts : réglages dans `Weapons` et les constantes des controllers
+  - Dépend de : T2b.1 à T2b.7
+  - Contenu : test en jeu par le développeur (ressenti, contrôles, mobile), puis réglages.
+  - Test : le développeur valide le ressenti.
