@@ -22,9 +22,10 @@ local CombatController = {}
 -- (script « Animate ») gardée tant que le coup n'a pas sa propre animation publiée.
 type SwingStyle = { toolanim: string, sound: string, spin: boolean }
 
--- Coup 1 : balayage horizontal ; coup 2 : revers ; coup 3 (final) : coup en pivotant.
--- Les animations font déjà tourner le corps : plus de tour sur soi-même par le code.
+-- Les 5 coups de la vidéo de référence (l'animation fait elle-même tourner le corps).
 local SWING_STYLES: { SwingStyle } = {
+	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
+	{ toolanim = "Lunge", sound = "SwordLunge", spin = false },
 	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
 	{ toolanim = "Lunge", sound = "SwordLunge", spin = false },
 	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
