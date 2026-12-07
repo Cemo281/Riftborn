@@ -132,8 +132,8 @@ local function runPose(p: number): BodyPose
 	local function leg(front: number): Limb
 		-- jambe avant : avancée sous le devant du buste ; jambe arrière : détachée loin derrière les hanches
 		local back = 1 - front
-		local l = shifted(RUN_LEAN + held(front, d, -65, -98, 22, 54), 0,
-			0.35 * front - 0.7 * back, -0.15 * front + 0.35 * back, 0)
+		local l = shifted(RUN_LEAN + held(front, d, -65, -98, 26, 58), 0,
+			0.5 * front - 1.0 * back, -0.15 * front + 0.1 * back, 0)
 		l.up += TORSO_SINK -- compense la descente du buste : les jambes restent en place
 		return l
 	end
@@ -141,19 +141,19 @@ local function runPose(p: number): BodyPose
 		-- bras avant : descendu à mi-poitrine et poussé loin devant ;
 		-- bras arrière : flotte au-dessus des épaules, un peu en arrière
 		local back = 1 - front
-		return shifted(RUN_LEAN + held(front, da, -95, -112, 86, 104), 30 * front - 5,
-			0.6 * front - 0.3 * back, -0.5 * front + 0.95 * back, -0.45 * front + 0.1 * back)
+		return shifted(RUN_LEAN + held(front, da, -88, -96, 86, 100), 30 * front - 5,
+			0.55 * front - 0.7 * back, 0.05 * front + 0.75 * back, -0.45 * front + 0.1 * back)
 	end
 
 	return {
 		lean = lean,
 		roll = 4 * f,
-		yaw = 8 * fa, -- épaule du bras avant légèrement avancée
+		yaw = 0, -- buste de profil (une rotation envoie les bras en profondeur)
 		-- en l'air pendant les poses, descend à l'appui ; puis buste glissé vers les jambes (TORSO_SINK)
 		bob = -0.2 + 0.25 * hold - TORSO_SINK * math.cos(math.rad(lean)),
 		forward = 0.15 - TORSO_SINK * math.sin(math.rad(lean)),
 		headUp = RUN_LEAN + 3,
-		headYaw = -4 * fa,
+		headYaw = 0,
 		rightArm = arm(rightArmFront),
 		leftArm = arm(leftArmFront),
 		rightLeg = leg(rightLegFront),

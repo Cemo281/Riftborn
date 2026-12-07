@@ -35,13 +35,13 @@ def run(p):
         return limb(sw,inw,wf*math.cos(a)-wu*math.sin(a),wf*math.sin(a)+wu*math.cos(a),out)
     def leg(fr):
         bk=1-fr
-        l=shifted(RL+held(fr,d,-65,-98,22,54),0,0.35*fr-0.7*bk,-0.15*fr+0.35*bk,0)
+        l=shifted(RL+held(fr,d,-65,-98,26,58),0,0.5*fr-1.0*bk,-0.15*fr+0.1*bk,0)
         l['up']+=SINK
         return l
     def arm(fr):
         bk=1-fr
-        return shifted(RL+held(fr,da,-95,-112,86,104),30*fr-5,0.6*fr-0.3*bk,-0.5*fr+0.95*bk,-0.45*fr+0.1*bk)
-    return dict(lean=lean,roll=4*f,yaw=8*fa,bob=-0.2+0.25*hold-SINK*math.cos(math.radians(lean)),forward=0.15-SINK*math.sin(math.radians(lean)),headUp=RL+3,headYaw=-4*fa,
+        return shifted(RL+held(fr,da,-88,-96,86,100),30*fr-5,0.55*fr-0.7*bk,0.05*fr+0.75*bk,-0.45*fr+0.1*bk)
+    return dict(lean=lean,roll=4*f,yaw=0,bob=-0.2+0.25*hold-SINK*math.cos(math.radians(lean)),forward=0.15-SINK*math.sin(math.radians(lean)),headUp=RL+3,headYaw=0,
       rightArm=arm(rA),leftArm=arm(lA),rightLeg=leg(rL),leftLeg=leg(lL))
 CYCLES={"walk":(1.0,walk),"run":(0.6,run)}
 def rx(a):c,s=math.cos(a),math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]]
