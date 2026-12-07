@@ -1,0 +1,27 @@
+# RIFTBORN : Références (vidéos d'exemple)
+
+Les vidéos sont dans `Documents\Roblox\Riftborn-references\` (hors git). Inspiration pour le rythme et les sensations seulement : on ne reprend ni les animations elles-mêmes, ni le style.
+
+**Point important :** les trois références sont des animations **R6** (personnage en 6 blocs). Dans Riftborn, le joueur est **R15** et les ennemis sont R6.
+
+## Épée : `combat/epee.mp4` (15 s, animation de combo, rig R6)
+
+- **Coups rapides et enchaînés** : environ 0,25 à 0,4 s par coup, sans temps mort entre eux.
+- **Tout le corps bouge**, pas seulement le bras : le personnage pivote sur lui-même entre les coups (on le voit tour à tour de face, de dos et de profil), fléchit les jambes et se baisse beaucoup.
+- **Directions variées** : coup horizontal, puis coup en diagonale vers le bas, puis coup par-dessus la tête. Jamais deux fois le même geste de suite.
+- **Rythme de chaque coup** : petite préparation, coup très rapide (1 à 2 images à 12 i/s), puis un court arrêt de ~0,1 à 0,15 s sur la pose finale avant le coup suivant.
+- **Traînée sombre (violette)** derrière la lame pendant les coups rapides.
+
+Écart avec le jeu actuel : le combo utilise les animations de base de Roblox (`Slash`, `Lunge`), qui ne bougent que le bras.
+
+## Course : `mouvement/course.mp4` (15 s, animation de course, rig R6)
+
+- **Corps très penché vers l'avant** (~30 à 40°), tête en avant.
+- **Bras pliés qui pompent fort** et genoux montés haut, avec de grandes foulées.
+- **Cycle rapide** : environ 0,5 s pour deux pas.
+- **Effet 2D de vent ou de poussière** en tourbillon autour des jambes, par moments (démarrage ou accélération).
+
+## Marche : `mouvement/marche.mp4` (4,5 s, animation de marche vue de face, rig R6)
+
+- **Marche calme et souple** : environ 1 s pour deux pas.
+- Les bras se balancent peu, le corps se dandine légèrement d'un côté à l'autre, et les jambes se croisent un peu.
