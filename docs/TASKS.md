@@ -190,7 +190,7 @@ Règle commune : le client joue les animations et les effets tout de suite ; le 
   - Contenu : touche (Q au clavier, bouton à l'écran sur mobile) → dash dans la direction du mouvement. Le serveur valide le cooldown et met l'attribut `Invincible = true` sur le personnage pendant un court instant ; `damageHumanoid` ignore les dégâts dans ce cas. Cooldown visible (petit affichage géré par `MovementController`).
   - Test : le dash avance le joueur ; un coup d'ennemi pendant le dash ne fait rien ; spammer la touche ne passe pas le cooldown.
 
-- [ ] **T2b.7 : Retours à l'impact**
+- [x] **T2b.7 : Retours à l'impact**
   - Scripts : `StarterPlayerScripts.Controllers.EffectsController`
   - Dépend de : M1 (utilise le Remote `DamageDealt` tel qu'il est)
   - Contenu : bref arrêt sur image (hitstop), petites particules et son à l'impact, léger tremblement de caméra.
