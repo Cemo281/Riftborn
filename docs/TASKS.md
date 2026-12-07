@@ -1,11 +1,11 @@
 # RIFTBORN : Tâches
 
 > Seuls le jalon en cours et le suivant sont découpés. Une tâche = 30 min à 2 h.
-> Après chaque tâche validée : case cochée, sauvegarde de la place, commit git de la doc `T1.3: …`.
+> La place est sauvegardée par Claude (MCP) après chaque modification. Après chaque tâche validée : case cochée + commit git de la doc `T1.3: …`.
 
 ## M0 : Setup
 
-- [ ] **T0.1 : Squelette des scripts dans Studio** *(fait par MCP, à valider)*
+- [x] **T0.1 : Squelette des scripts dans Studio**
   - Scripts : les 34 scripts de `ARCHITECTURE.md`, en-tête seulement
   - Dépend de : –
   - Test dans Studio : l'Explorer montre `ServerScriptService.Main`, `StarterPlayerScripts.Main`, `ReplicatedStorage.Shared` et leurs dossiers ; un playtest se lance sans erreur.
