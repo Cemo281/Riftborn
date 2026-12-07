@@ -1,6 +1,6 @@
 # RIFTBORN : Références (vidéos d'exemple)
 
-Les vidéos sont dans `Documents\Roblox\Riftborn-references\` (hors git). Inspiration pour le rythme et les sensations seulement : on ne reprend ni les animations elles-mêmes, ni le style.
+Les vidéos sont dans `Documents\Roblox\Riftborn-references\` (hors git). On peut les copier au plus près (poses, placements, rythme, effets) : c'est le choix du développeur (2026-12-07). Plus le résultat est proche de la référence, mieux c'est. On ne reprend pas le nom, les personnages ni l'interface d'un jeu existant.
 
 **Point important :** les trois références sont des animations **R6** (personnage en 6 blocs). Dans Riftborn, le joueur est **R15** et les ennemis sont R6.
 

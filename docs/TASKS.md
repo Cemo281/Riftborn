@@ -204,7 +204,7 @@ Méthode commune pour les animations :
 3. On publie l'animation pour obtenir un ID : par Open Cloud si c'est possible (skill `rbx-open-cloud-usage`), sinon l'utilisateur fait clic droit > « Save to Roblox ».
 4. On range l'ID dans `ReplicatedStorage.Shared.Data.Animations`, chaque lot dans sa section.
 
-On s'inspire du rythme et des poses des références, sans copier leurs animations.
+On copie les références au plus près (poses, placements, rythme), voir `docs/REFERENCES.md`.
 
 - [x] **T2b.9 : Passage du joueur en R6**
   - Scripts : `ServerScriptService.Services.CharacterService` (nouveau), `ServerScriptService.Services.WaveService` (`respawn`), `ServerScriptService.Main`
