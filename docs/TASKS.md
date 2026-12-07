@@ -221,7 +221,7 @@ On s'inspire du rythme et des poses des références, sans copier leurs animatio
     - Optionnel : petit effet de vent ou de poussière au démarrage de la course.
   - Test : sans Shift, la marche s'anime et va à 16 ; avec Shift ou L3, la course s'anime et va à 24 ; relâcher repasse à la marche ; aucune erreur.
   - Fait (chiffres tirés des vidéos) : marche 1 s pour deux pas, jambes ±28°, bras ±18°, dandinement 4° ; course 0,5 s, buste penché 32°, bras +63°/−58°, jambes +60°/−50° (vus du sol), buste qui descend en pleine foulée. Petit nuage de poussière au démarrage de la course. Testé en Play : 16 → 24 → 16 → arrêt avec les bonnes animations, L3 OK, aucune erreur.
-  - Reste : publier les 2 animations (pour l'instant `""` : jouées dans Studio par séquence locale, animation de Roblox en jeu publié). Open Cloud accepte les animations en `.rbxm` : à faire en même temps que celles de T2b.11. Bouton de course mobile non testé par MCP (pas de toucher simulé).
+  - Publiées par Open Cloud (marche `92603504496279`, course `129266689572676`) et vérifiées en Play. Méthode : poses → `.model.json` → `rojo build` en `.rbxm` dans `Documents\Roblox\Riftborn-animations\` (dossier autorisé pour les envois MCP) → `POST /assets/v1/assets` (type `Animation`). Bouton de course mobile non testé par MCP (pas de toucher simulé).
 
 - [ ] **T2b.11 : Animations du combo d'épée et traînée de lame**
   - Scripts : `StarterPlayerScripts.Controllers.CombatController`, `ReplicatedStorage.Shared.Data.Animations` (section `Combat`)
