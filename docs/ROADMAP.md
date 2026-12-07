@@ -4,7 +4,7 @@
 
 | Jalon | Nom | Statut | Tâches faites |
 |---|---|---|---|
-| M0 | Setup | 🟨 en cours | 1 / 3 |
+| M0 | Setup | ✅ | 3 / 3 |
 | M1 | Combat de base | ⬜ | 0 / 9 |
 | M2 | Vagues | ⬜ | – |
 | M3 | Progression | ⬜ | – |
@@ -52,7 +52,7 @@ gantt
 
 ---
 
-## M0 : Setup
+## M0 : Setup ✅
 **Objectif :** avoir une structure de scripts propre dans Studio, écrite via le MCP, et une doc versionnée avec git.
 
 **Contenu :** structure des scripts dans Studio, messages de démarrage, Baseplate de test, sauvegarde de la place.
