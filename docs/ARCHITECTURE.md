@@ -77,7 +77,8 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 |---|---|
 | `Main` | Démarre tous les controllers. |
 | `Controllers/CombatController` | Clic → demande d'attaque, animation de l'arme. |
-| `Controllers/MovementController` | Double saut ; esquive (Q, bouton mobile) : élan, demande au serveur, affichage du cooldown. |
+| `Controllers/MovementController` | Course (Shift, L3, bouton mobile) ; double saut ; esquive (Q, bouton mobile) : élan, demande au serveur, affichage du cooldown. |
+| `Controllers/LocomotionAnimations` | Animations R6 de marche et de course : poses écrites en code, `build(nom)` construit la KeyframeSequence, lecture en priorité Movement par-dessus `Animate`. |
 | `Controllers/PowerController` | Touche E → demande de pouvoir, affichage du cooldown. |
 | `Controllers/HudController` | Affiche PV, vague, XP, niveau, or. |
 | `Controllers/EffectsController` | Nombres de dégâts, impacts, sons. |
@@ -97,6 +98,8 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Data/Materials` | Liste des matériaux (Fer de faille, Cristal, Essence de boss). |
 | `Data/Rarities` | Raretés : ordre, couleur, multiplicateur. |
 | `Data/Progression` | Courbe d'XP, points par niveau, effet de chaque stat. |
+| `Data/Movement` | Vitesses du joueur : marche (16) et course (24). |
+| `Data/Animations` | IDs des animations R6 du joueur, une section par tâche (`Locomotion`, `Combat`, `Roll`). |
 
 ## 4. Échanges client ↔ serveur (RemoteEvents)
 

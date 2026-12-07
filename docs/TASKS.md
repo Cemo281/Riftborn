@@ -212,14 +212,16 @@ On s'inspire du rythme et des poses des références, sans copier leurs animatio
   - Contenu : le joueur passe en R6, comme les ennemis. Le réglage R6 étant introuvable dans les « Paramètres de l'avatar » de Studio, c'est le code qui le fait : `CharacterService.load` construit un R6 à partir de l'avatar du joueur et le pose un instant comme `StarterCharacter` avant `LoadCharacter`. On vérifie que tout marche encore : combo, élan, double saut, esquive, arrêt sur image.
   - Test : en Play, le personnage est R6 ; toutes les actions de M2b marchent, sans erreur.
 
-- [ ] **T2b.10 : Marche, course (sprint) et leurs animations**
-  - Scripts : `StarterPlayerScripts.Controllers.MovementController` (partie course seulement), `ReplicatedStorage.Shared.Data.Animations` (section `Locomotion`)
+- [x] **T2b.10 : Marche, course (sprint) et leurs animations**
+  - Scripts : `StarterPlayerScripts.Controllers.MovementController` (partie course seulement), `StarterPlayerScripts.Controllers.LocomotionAnimations` (nouveau), `ReplicatedStorage.Shared.Data.Movement` (nouveau), `ReplicatedStorage.Shared.Data.Animations` (section `Locomotion`)
   - Dépend de : T2b.9
   - Contenu :
     - Sans appui, le joueur **marche** (vitesse 16, inchangée pour garder l'équilibrage des ennemis). En tenant **Shift** (clavier) ou **L3** (manette), il **court** (vitesse 24, valeur en config). Sur mobile, un bouton à l'écran active ou coupe la course.
     - Animations R6 de marche (calme, ~1 s pour deux pas, léger dandinement) et de course (corps penché en avant, bras qui pompent, ~0,5 s pour deux pas). Elles remplacent celles du script `Animate`.
     - Optionnel : petit effet de vent ou de poussière au démarrage de la course.
   - Test : sans Shift, la marche s'anime et va à 16 ; avec Shift ou L3, la course s'anime et va à 24 ; relâcher repasse à la marche ; aucune erreur.
+  - Fait (chiffres tirés des vidéos) : marche 1 s pour deux pas, jambes ±28°, bras ±18°, dandinement 4° ; course 0,5 s, buste penché 32°, bras +63°/−58°, jambes +60°/−50° (vus du sol), buste qui descend en pleine foulée. Petit nuage de poussière au démarrage de la course. Testé en Play : 16 → 24 → 16 → arrêt avec les bonnes animations, L3 OK, aucune erreur.
+  - Reste : publier les 2 animations (pour l'instant `""` : jouées dans Studio par séquence locale, animation de Roblox en jeu publié). Open Cloud accepte les animations en `.rbxm` : à faire en même temps que celles de T2b.11. Bouton de course mobile non testé par MCP (pas de toucher simulé).
 
 - [ ] **T2b.11 : Animations du combo d'épée et traînée de lame**
   - Scripts : `StarterPlayerScripts.Controllers.CombatController`, `ReplicatedStorage.Shared.Data.Animations` (section `Combat`)

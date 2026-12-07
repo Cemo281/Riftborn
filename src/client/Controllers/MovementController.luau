@@ -2,7 +2,7 @@
 --[[
 	MovementController
 
-	Mouvements du joueur : double saut et esquive (dash).
+	Mouvements du joueur : course (sprint), double saut et esquive (dash).
 	Le client possède la physique de son personnage : il applique lui-même le saut et l'élan.
 	Pour l'esquive, il prévient le serveur, qui valide le cooldown et rend le personnage invincible un court instant.
 ]]
@@ -13,7 +13,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Movement = require(ReplicatedStorage.Shared.Data.Movement)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local LocomotionAnimations = require(script.Parent.LocomotionAnimations)
 
 local player = Players.LocalPlayer
 
@@ -26,6 +28,7 @@ local DASH_DURATION = 0.18 -- secondes : 70 × 0,18 ≈ 12 studs
 local DASH_KEY = Enum.KeyCode.Q
 local DASH_GAMEPAD = Enum.KeyCode.ButtonB
 local DEFAULT_DASH_COOLDOWN = 1 -- utilisé seulement si le serveur n'a pas encore donné le sien
+local SPRINT_KEYS = { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonL3 }
 
 local MovementController = {}
 
@@ -42,6 +45,43 @@ local lastJumpRequest = 0
 local function dashCooldown(): number
 	local value = player:GetAttribute("DashCooldown")
 	return if typeof(value) == "number" then value else DEFAULT_DASH_COOLDOWN
+end
+
+----------------------------------------------------------------------
+-- Course (sprint)
+----------------------------------------------------------------------
+
+-- Clavier et manette : on court tant que la touche est tenue.
+-- Mobile : le bouton à l'écran active ou coupe la course.
+local sprinting = false
+local sprintButton: Instance? = nil
+
+local function applySprint()
+	local h = humanoid
+	if h then
+		h.WalkSpeed = if sprinting then Movement.runSpeed else Movement.walkSpeed
+	end
+	local button = sprintButton
+	if button and button:IsA("ImageButton") then
+		button.ImageColor3 = if sprinting then Color3.fromRGB(255, 200, 90) else Color3.new(1, 1, 1)
+	end
+end
+
+local function onSprintAction(_name: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+	if input.UserInputType == Enum.UserInputType.Touch then
+		if state == Enum.UserInputState.Begin then
+			sprinting = not sprinting
+			applySprint()
+		end
+	elseif state == Enum.UserInputState.Begin then
+		sprinting = true
+		applySprint()
+	elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+		sprinting = false
+		applySprint()
+	end
+	-- Sink : Shift ne déclenche pas aussi le verrouillage de la souris (« Shift Lock »).
+	return Enum.ContextActionResult.Sink
 end
 
 ----------------------------------------------------------------------
@@ -224,6 +264,7 @@ local function onCharacterAdded(character: Model)
 	doubleJumpUsed = false
 	airborneSince = 0
 	h.StateChanged:Connect(onStateChanged)
+	applySprint()
 end
 
 function MovementController.init()
@@ -235,6 +276,13 @@ function MovementController.init()
 	ContextActionService:BindAction("Dash", onDashAction, true, DASH_KEY, DASH_GAMEPAD)
 	ContextActionService:SetTitle("Dash", "Esquive")
 	ContextActionService:SetPosition("Dash", UDim2.new(1, -170, 1, -90))
+
+	-- Shift ou L3, et un bouton à l'écran sur mobile. Priorité haute : passe avant le Shift Lock.
+	ContextActionService:BindActionAtPriority("Sprint", onSprintAction, true, Enum.ContextActionPriority.High.Value, table.unpack(SPRINT_KEYS))
+	ContextActionService:SetTitle("Sprint", "Course")
+	ContextActionService:SetPosition("Sprint", UDim2.new(1, -240, 1, -150))
+	sprintButton = ContextActionService:GetButton("Sprint")
+	LocomotionAnimations.init()
 
 	createCooldownGui()
 	RunService.RenderStepped:Connect(updateCooldownGui)
