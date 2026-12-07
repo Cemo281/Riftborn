@@ -28,9 +28,17 @@ def held(w,d,b0,b1,f0,f1):
 def run(p):
     f,d=stride(p); fa,da=stride(p-ARM_LAG)
     rL=(f+1)/2; lL=1-rL; lA=(fa+1)/2; rA=1-lA; hold=abs(f)
-    def leg(fr):return limb(RL+held(fr,d,-65,-98,22,54),0,0.2*fr-0.1*(1-fr),0.35*(1-fr),0)
-    def arm(fr):return limb(RL+held(fr,da,-95,-112,86,104),30*fr-5,0.45*fr-0.15*(1-fr),0.1*fr+0.35*(1-fr),-0.45*fr)
-    return dict(lean=RL-4*(1-hold),roll=4*f,yaw=8*fa,bob=-0.2+0.25*hold,forward=0.15,headUp=RL+3,headYaw=-4*fa,
+    lean=RL-4*(1-hold)
+    def shifted(sw,inw,wf,wu,out):
+        a=math.radians(lean)
+        return limb(sw,inw,wf*math.cos(a)-wu*math.sin(a),wf*math.sin(a)+wu*math.cos(a),out)
+    def leg(fr):
+        bk=1-fr
+        return shifted(RL+held(fr,d,-65,-98,22,54),0,0.35*fr-0.7*bk,-0.15*fr+0.35*bk,0)
+    def arm(fr):
+        bk=1-fr
+        return shifted(RL+held(fr,da,-95,-112,86,104),30*fr-5,0.6*fr-0.3*bk,-0.5*fr+0.95*bk,-0.45*fr+0.1*bk)
+    return dict(lean=lean,roll=4*f,yaw=8*fa,bob=-0.2+0.25*hold,forward=0.15,headUp=RL+3,headYaw=-4*fa,
       rightArm=arm(rA),leftArm=arm(lA),rightLeg=leg(rL),leftLeg=leg(lL))
 CYCLES={"walk":(1.0,walk),"run":(0.6,run)}
 def rx(a):c,s=math.cos(a),math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]]

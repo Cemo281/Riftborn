@@ -117,19 +117,32 @@ local function runPose(p: number): BodyPose
 	local leftArmFront = (fa + 1) / 2 -- bras opposé à la jambe
 	local rightArmFront = 1 - leftArmFront
 	local hold = math.abs(f) -- 1 pendant une pose, 0 au moment de la bascule
+	local lean = RUN_LEAN - 4 * (1 - hold) -- se redresse un peu à l'appui
 
+	-- Membres « décollés » du corps (comme dans la référence) : décalages donnés par rapport au sol
+	-- (vers l'avant, vers le haut, en studs), convertis dans le repère du buste penché.
+	local function shifted(swing: number, inward: number, worldForward: number, worldUp: number, out: number): Limb
+		local a = math.rad(lean)
+		local forward = worldForward * math.cos(a) - worldUp * math.sin(a)
+		local up = worldForward * math.sin(a) + worldUp * math.cos(a)
+		return limb(swing, inward, forward, up, out)
+	end
 	local function leg(front: number): Limb
-		-- jambe arrière remontée au niveau de la hanche, jambe avant un peu avancée
-		return limb(RUN_LEAN + held(front, d, -65, -98, 22, 54), 0, 0.2 * front - 0.1 * (1 - front), 0.35 * (1 - front), 0)
+		-- jambe avant : avancée sous le devant du buste ; jambe arrière : détachée loin derrière les hanches
+		local back = 1 - front
+		return shifted(RUN_LEAN + held(front, d, -65, -98, 22, 54), 0,
+			0.35 * front - 0.7 * back, -0.15 * front + 0.35 * back, 0)
 	end
 	local function arm(front: number): Limb
-		-- bras avant : avancé, devant la poitrine ; bras arrière : remonté au-dessus de l'épaule
-		return limb(RUN_LEAN + held(front, da, -95, -112, 86, 104), 30 * front - 5,
-			0.45 * front - 0.15 * (1 - front), 0.1 * front + 0.35 * (1 - front), -0.45 * front)
+		-- bras avant : descendu à mi-poitrine et poussé loin devant ;
+		-- bras arrière : flotte au-dessus des épaules, un peu en arrière
+		local back = 1 - front
+		return shifted(RUN_LEAN + held(front, da, -95, -112, 86, 104), 30 * front - 5,
+			0.6 * front - 0.3 * back, -0.5 * front + 0.95 * back, -0.45 * front + 0.1 * back)
 	end
 
 	return {
-		lean = RUN_LEAN - 4 * (1 - hold), -- se redresse un peu à l'appui
+		lean = lean,
 		roll = 4 * f,
 		yaw = 8 * fa, -- épaule du bras avant légèrement avancée
 		bob = -0.2 + 0.25 * hold, -- en l'air pendant les poses, descend à l'appui
