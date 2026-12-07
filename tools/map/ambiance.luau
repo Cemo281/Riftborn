@@ -27,6 +27,7 @@ local function estEffet(c: Instance): boolean
 	return c:IsA("Atmosphere") or c:IsA("Sky") or c:IsA("PostEffect")
 end
 
+-- Les nuages (Clouds) vivent dans Workspace.Terrain ; le reste dans Lighting.
 local function appliquer(source: Instance)
 	for k, v in source:GetAttributes() do
 		Lighting[k] = v
@@ -36,8 +37,13 @@ local function appliquer(source: Instance)
 			c:Destroy()
 		end
 	end
+	for _, c in workspace.Terrain:GetChildren() do
+		if c:IsA("Clouds") then
+			c:Destroy()
+		end
+	end
 	for _, c in source:GetChildren() do
-		c:Clone().Parent = Lighting
+		c:Clone().Parent = if c:IsA("Clouds") then workspace.Terrain else Lighting
 	end
 end
 
@@ -52,6 +58,10 @@ if MODE == "ville" then
 			if estEffet(c) then
 				c:Clone().Parent = sauvegarde
 			end
+		end
+		local nuages = workspace.Terrain:FindFirstChildOfClass("Clouds")
+		if nuages then
+			nuages:Clone().Parent = sauvegarde
 		end
 		sauvegarde.Parent = ServerStorage
 	end

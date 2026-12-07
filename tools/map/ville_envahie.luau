@@ -919,7 +919,7 @@ end)
 local ambiance = Instance.new("Configuration")
 ambiance.Name = "Ambiance"
 ambiance:SetAttribute("ClockTime", 17.55)
-ambiance:SetAttribute("Brightness", 2.2)
+ambiance:SetAttribute("Brightness", 1.9) -- un peu moins de lumière : les nuages noirs la bloquent
 ambiance:SetAttribute("ExposureCompensation", 0.15)
 ambiance:SetAttribute("Ambient", Color3.fromRGB(96, 78, 108))
 ambiance:SetAttribute("OutdoorAmbient", Color3.fromRGB(150, 122, 160))
@@ -943,6 +943,12 @@ local ciel = Instance.new("Sky")
 ciel.CelestialBodiesShown = false -- pas de soleil ni de lune : seule la faille éclaire le ciel
 ciel.StarCount = 1500
 ciel.Parent = ambiance
+-- nuages noirs qui couvrent le ciel (copiés dans Workspace.Terrain, pas dans Lighting)
+local nuages = Instance.new("Clouds")
+nuages.Cover = 0.78
+nuages.Density = 0.75
+nuages.Color = Color3.fromRGB(34, 28, 38)
+nuages.Parent = ambiance
 local bloom = Instance.new("BloomEffect")
 bloom.Intensity = 0.9
 bloom.Size = 28
