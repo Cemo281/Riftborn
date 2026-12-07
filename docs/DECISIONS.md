@@ -14,3 +14,4 @@
 | 2026-12-07 | Scripts retirés de tous les modèles de la Toolbox. | Les modèles gratuits contiennent parfois des scripts malveillants (backdoors). |
 | 2026-12-07 | Identifiants de config sans accents (`Epee`, `FerDeFaille`) + champ `displayName`. | Évite les soucis d'encodage dans les clés et le DataStore. |
 | 2026-12-07 | Modèles Toolbox nettoyés par **liste blanche** (on ne garde que les pièces, vêtements, accessoires, Humanoid…), pas seulement en retirant les scripts visibles. | Un pirate annoncé « sans scripts » cachait une backdoor dans `Torso.NeckAttachment`. |
+| 2026-12-07 | Phase démo : modèles gratuits de la Toolbox, sans perdre de temps sur le choix. Les vrais personnages (créés ou repris) viendront après ; on ne garde alors que le modèle, et tout le code (mouvement, dégâts, IA) est écrit par nous. | Avancer vite sur le gameplay ; le code des modèles gratuits n'est ni fiable ni sûr. |
