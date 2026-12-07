@@ -16,9 +16,9 @@ local Animations = {
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)
 	Combat = {
-		swing1 = "129794196345961",
-		swing2 = "105447475681742",
-		swing3 = "114672651744817",
+		swing1 = "87724143376962",
+		swing2 = "73167076279463",
+		swing3 = "105280692710835",
 		stance = "140047914620448", -- garde, épée en main
 	},
 
