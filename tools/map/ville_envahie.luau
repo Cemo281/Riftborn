@@ -157,38 +157,108 @@ end
 
 -- Végétation -----------------------------------------------------------------------
 
+-- Arbre détaillé : racines, tronc coudé, branches qui portent des grappes de feuillage
+-- (vivant) ou branches nues avec rameaux (mort).
+-- Les tirages du générateur principal sont les mêmes, dans le même ordre, que ceux du premier
+-- arbre simple : la disposition de toute la ville en dépend. Le détail vient d'un second générateur.
 local function arbre(parent, cf: CFrame, echelle: number?)
 	local s = echelle or r(0.8, 1.3)
-	local m = modele(parent, "Arbre")
 	local h = r(9, 14) * s
 	local penche = CFrame.Angles(r(-0.12, 0.12), r(0, 6.28), r(-0.12, 0.12))
-	local base = cf * penche
-	cylindre(m, h, r(1.2, 1.8) * s, base * CFrame.new(0, h / 2, 0), C.tronc, M.Wood)
-	if chance(0.2) then
-		-- arbre mort : quelques branches nues
+	local diam = r(1.2, 1.8) * s
+	local mort = chance(0.2)
+	local branchesMortes = {}
+	local grappes = {}
+	if mort then
 		for _ = 1, ri(2, 4) do
 			local lb = r(3, 6) * s
-			cylindre(
-				m,
-				lb,
-				0.5 * s,
-				base * CFrame.new(0, h * r(0.6, 0.95), 0) * CFrame.Angles(0, r(0, 6.28), r(0.5, 1.1)) * CFrame.new(0, lb / 2, 0),
-				C.tronc,
-				M.Wood
-			)
+			table.insert(branchesMortes, { lb = lb, hauteur = h * r(0.6, 0.95), cap = r(0, 6.28), incl = r(0.5, 1.1) })
 		end
 	else
 		for _ = 1, ri(3, 5) do
 			local d = r(6, 10) * s
-			local f = boule(
-				m,
-				d,
-				base * CFrame.new(r(-3, 3) * s, h + r(-2, 2) * s, r(-3, 3) * s),
-				pick(C.feuille),
-				M.Grass
-			)
-			f.CanCollide = false
+			table.insert(grappes, { d = d, pos = Vector3.new(r(-3, 3) * s, h + r(-2, 2) * s, r(-3, 3) * s), couleur = pick(C.feuille) })
 		end
+	end
+
+	local g = Random.new(math.floor(h * 1000 + diam * 100))
+	local function rr(a: number, b: number): number
+		return g:NextNumber(a, b)
+	end
+
+	local m = modele(parent, "Arbre")
+	local base = cf * penche
+	local ecorce = C.tronc:Lerp(Color3.fromRGB(28, 24, 20), 0.35)
+
+	-- racines qui sortent du sol (sans collision : on ne trébuche pas dessus)
+	for i = 1, 4 do
+		local lr = diam * rr(1.3, 2)
+		deco(cylindre(
+			m,
+			lr,
+			diam * rr(0.35, 0.5),
+			base * CFrame.Angles(0, i * math.pi / 2 + rr(-0.4, 0.4), 0) * CFrame.new(0, diam * 0.15, -lr * 0.4) * CFrame.Angles(math.rad(-72), 0, 0),
+			ecorce,
+			M.Wood
+		))
+	end
+	-- tronc en deux parties, avec un coude
+	local h1 = h * 0.55
+	cylindre(m, h1, diam, base * CFrame.new(0, h1 / 2, 0), C.tronc, M.Wood)
+	local coude = base * CFrame.new(0, h1 * 0.95, 0) * CFrame.Angles(rr(-0.18, 0.18), 0, rr(-0.18, 0.18))
+	local h2 = h - h1 * 0.95 + 0.5
+	cylindre(m, h2, diam * 0.72, coude * CFrame.new(0, h2 / 2, 0), C.tronc, M.Wood)
+	boule(m, diam * 0.95, coude, C.tronc, M.Wood)
+	-- mousse sur le tronc
+	deco(part(m, Vector3.new(diam * 0.55, h1 * rr(0.3, 0.6), 0.3), base * CFrame.Angles(0, rr(0, 6.28), 0) * CFrame.new(0, h1 * 0.35, -diam * 0.42), pick(C.lierre), M.Grass))
+
+	local function branche(depuis: Vector3, vers: Vector3, epaisseur: number, couleur: Color3)
+		local l = (vers - depuis).Magnitude
+		cylindre(m, l, epaisseur, CFrame.lookAt(depuis:Lerp(vers, 0.5), vers) * CFrame.Angles(-math.pi / 2, 0, 0), couleur, M.Wood)
+	end
+
+	if mort then
+		for _, b in branchesMortes do
+			local pied = base * CFrame.new(0, b.hauteur, 0) * CFrame.Angles(0, b.cap, b.incl)
+			cylindre(m, b.lb, 0.5 * s, pied * CFrame.new(0, b.lb / 2, 0), C.tronc, M.Wood)
+			local bout = pied * CFrame.new(0, b.lb, 0)
+			-- rameaux au bout de la branche
+			for _ = 1, 2 do
+				local lt = b.lb * rr(0.35, 0.6)
+				cylindre(m, lt, 0.25 * s, bout * CFrame.Angles(rr(-0.7, 0.7), 0, rr(-0.7, 0.7)) * CFrame.new(0, lt / 2, 0), ecorce, M.Wood)
+			end
+			if g:NextNumber() < 0.5 then
+				-- lierre qui pend de la branche morte
+				deco(part(m, Vector3.new(0.5, rr(2, 4) * s, 0.3), CFrame.new(bout.Position) * CFrame.new(0, -1.5 * s, 0), pick(C.lierre), M.Grass))
+			end
+		end
+	else
+		local sommet = coude * CFrame.new(0, h2 * 0.6, 0)
+		for _, gr in grappes do
+			-- grappes écartées et un peu plus basses que les tirages bruts : on voit les branches
+			local centre = (base * CFrame.new(gr.pos.X * 1.9, gr.pos.Y - 1.5 * s, gr.pos.Z * 1.9)).Position
+			-- branche du tronc jusqu'à la grappe
+			local depart = (coude * CFrame.new(0, h2 * rr(0.2, 0.7), 0)).Position
+			branche(depart, centre - Vector3.new(0, gr.d * 0.2, 0), diam * 0.32, C.tronc)
+			-- feuillage : une masse sombre dessous, une masse principale, des touffes plus claires autour
+			local sombre = gr.couleur:Lerp(Color3.fromRGB(14, 22, 14), 0.45)
+			local clair = gr.couleur:Lerp(Color3.fromRGB(92, 112, 60), 0.3)
+			local dessous = boule(m, gr.d * 0.62, CFrame.new(centre - Vector3.new(0, gr.d * 0.18, 0)), sombre, M.Grass)
+			dessous.CanCollide = false
+			local masse = boule(m, gr.d * 0.64, CFrame.new(centre), gr.couleur, M.Grass)
+			masse.CanCollide = false
+			for _ = 1, 3 do
+				local dir = Vector3.new(rr(-1, 1), rr(-0.2, 1), rr(-1, 1)).Unit
+				deco(boule(m, gr.d * rr(0.32, 0.48), CFrame.new(centre + dir * gr.d * 0.33), if g:NextNumber() < 0.5 then clair else gr.couleur, M.Grass), true)
+			end
+			-- mousse qui pend sous la grappe
+			if g:NextNumber() < 0.5 then
+				local lp = rr(2, 4.5) * s
+				deco(part(m, Vector3.new(rr(0.4, 0.8), lp, 0.3), CFrame.new(centre + Vector3.new(rr(-1, 1) * gr.d * 0.25, -gr.d * 0.35 - lp / 2, rr(-1, 1) * gr.d * 0.25)), sombre, M.Grass))
+			end
+		end
+		-- petite touffe au sommet
+		deco(boule(m, 3.5 * s, sommet * CFrame.new(0, 2 * s, 0), pick(C.feuille), M.Grass), true)
 	end
 	return m
 end
@@ -631,7 +701,7 @@ morceau("Place", function(f, O)
 	local coeur = part(f, Vector3.new(1, 1, 1), O * CFrame.new(0, 18, 0), C.faille, M.Neon)
 	coeur.Transparency = 1
 	deco(coeur)
-	lumiere(coeur, C.faille, 45, 4)
+	lumiere(coeur, C.faille, 32, 1.6)
 	-- éboulis d'immeubles effondrés sur la place (couverture)
 	for _, e in { { -30, -38, 0.4 }, { 34, 30, 2.2 } } do
 		local ec = O * CFrame.new(e[1], 0, e[2]) * CFrame.Angles(0, e[3], 0)
