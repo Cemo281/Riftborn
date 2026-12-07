@@ -6,7 +6,7 @@
 2. **Le serveur ne fait jamais confiance au client** : il vérifie le type et la valeur de chaque argument, et limite la fréquence des demandes (`RateLimit`).
 3. **Les données du jeu sont en config** (`ReplicatedStorage.Shared.Data`). Ajouter une arme = ajouter une entrée dans `Data.Weapons`.
 4. **1 service = 1 responsabilité.** Seul `DataService` parle au DataStore.
-5. **Pas de Rojo : tout le code vit dans la place Studio** et il est écrit avec le MCP. La place est la référence ; son historique de versions (File > Version History) sert de filet de sécurité. Le dépôt git ne contient que la documentation. **Sauvegarder la place** après chaque tâche validée.
+5. **Pas de Rojo : tout le code vit dans la place Studio** et il est écrit avec le MCP. La place est la référence ; son historique de versions (File > Version History) sert de filet de sécurité. Le dépôt git ne contient que la documentation (`docs/`) et le skill du projet (`.claude/skills/riftborn-dev`). **Sauvegarder la place** après chaque tâche validée.
 
 ## 2. Arborescence (dans Studio)
 
