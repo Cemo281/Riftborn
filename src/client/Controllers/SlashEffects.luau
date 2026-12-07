@@ -6,8 +6,8 @@
 	Un coup se lit en trois temps :
 	1. Éclat : une étoile brille à la pointe juste avant que la lame parte.
 	2. Coupe : un grand croissant lumineux, plus grand que le personnage, suit la lame dans le plan du coup.
-	   Trois couches de traînées : lueur bleutée large et douce, cœur blanc texturé (fil brillant au bord
-	   extérieur + filets de vitesse), filets de vent plus loin. La largeur grandit puis diminue pendant
+	   Quatre couches de traînées : lueur bleutée large et douce, cœur blanc plein, filets de vitesse
+	   par-dessus, filets de vent plus loin. La largeur grandit puis diminue pendant
 	   le coup : le croissant est pointu aux deux bouts. Des images fantômes de l'épée restent un instant
 	   derrière elle (flou de vitesse) et de petites lueurs se détachent de la pointe.
 	3. Sol : bouffée de poussière qui part sur les côtés et onde qui s'élargit.
@@ -29,8 +29,8 @@ local COLORS = Vfx.colors
 
 -- Croissant, en studs le long de la lame à partir de la pointe.
 local CRESCENT_CENTER = 1.0 -- centre de la bande du croissant, au-delà de la pointe
-local CRESCENT_WIDTH = 4.2 -- largeur au milieu du coup
-local GLOW_EXTRA = 1.2 -- la lueur déborde de chaque côté du cœur
+local CRESCENT_WIDTH = 3.0 -- largeur au milieu du coup
+local GLOW_EXTRA = 0.8 -- la lueur déborde de chaque côté du cœur
 local WIND_OFFSET = 1.0 -- filets de vent : au-delà du bord extérieur
 local WIND_WIDTH = 1.6
 local FINISHER_SCALE = 1.3 -- dernier coup du combo : tout plus grand
@@ -56,6 +56,7 @@ type Blade = {
 	tipOffset: number, -- position de la pointe sur cet axe
 	glow: Band,
 	core: Band,
+	lines: Band,
 	wind: Band,
 	tip: Attachment,
 	glint: ParticleEmitter,
@@ -141,7 +142,7 @@ local function getBlade(handle: BasePart): Blade
 	local glow = newBand(handle, "SlashGlow", "slashGlow")
 	glow.trail.Color = ColorSequence.new(COLORS.glow)
 	glow.trail.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(0, 0.55),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	glow.trail.WidthScale = NumberSequence.new({
@@ -151,8 +152,8 @@ local function getBlade(handle: BasePart): Blade
 	glow.trail.Lifetime = 0.3
 	glow.trail.LightEmission = 1
 
-	-- Cœur : blanc, texturé, le plus visible.
-	local core = newBand(handle, "SlashCore", "slashTrail")
+	-- Cœur : blanc plein (sans texture), le plus visible.
+	local core = newBand(handle, "SlashCore", "")
 	core.trail.Color = ColorSequence.new(COLORS.core, COLORS.glow:Lerp(COLORS.core, 0.6))
 	core.trail.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
@@ -166,6 +167,16 @@ local function getBlade(handle: BasePart): Blade
 	core.trail.Lifetime = 0.22
 	core.trail.LightEmission = 1
 
+	-- Filets de vitesse : par-dessus le cœur, un peu plus longs à s'effacer.
+	local lines = newBand(handle, "SlashLines", "slashTrail")
+	lines.trail.Color = ColorSequence.new(COLORS.core)
+	lines.trail.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(1, 0.6),
+	})
+	lines.trail.Lifetime = 0.28
+	lines.trail.LightEmission = 1
+
 	-- Vent : filets fins plus loin, qui durent un peu plus.
 	local wind = newBand(handle, "SlashWind", "windLines")
 	wind.trail.Color = ColorSequence.new(COLORS.spark)
@@ -173,7 +184,7 @@ local function getBlade(handle: BasePart): Blade
 		NumberSequenceKeypoint.new(0, 0.3),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	wind.trail.Lifetime = 0.38
+	wind.trail.Lifetime = 0.3
 	wind.trail.LightEmission = 0.8
 
 	local tip = Instance.new("Attachment")
@@ -192,7 +203,7 @@ local function getBlade(handle: BasePart): Blade
 	glint.LockedToPart = true
 	glint.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0.5),
-		NumberSequenceKeypoint.new(0.25, 3),
+		NumberSequenceKeypoint.new(0.25, 1.8),
 		NumberSequenceKeypoint.new(1, 0),
 	})
 	glint.Transparency = NumberSequence.new(0, 1)
@@ -234,6 +245,7 @@ local function getBlade(handle: BasePart): Blade
 		tipOffset = length / 2,
 		glow = glow,
 		core = core,
+		lines = lines,
 		wind = wind,
 		tip = tip,
 		glint = glint,
@@ -260,6 +272,7 @@ end
 local function setTrails(blade: Blade, on: boolean)
 	blade.glow.trail.Enabled = on
 	blade.core.trail.Enabled = on
+	blade.lines.trail.Enabled = on
 	blade.wind.trail.Enabled = on
 	blade.motes.Enabled = on
 end
@@ -412,6 +425,7 @@ function SlashEffects.start(character: Model, tool: Tool, duration: number, isFi
 		local width = maxWidth * math.sin(math.pi * p ^ 0.8)
 		local inner, outer = center - width / 2, center + width / 2
 		placeBand(blade, blade.core, inner, outer)
+		placeBand(blade, blade.lines, inner - 0.3 * scale, outer + 0.3 * scale)
 		placeBand(blade, blade.glow, inner - GLOW_EXTRA * width / maxWidth, outer + GLOW_EXTRA * width / maxWidth)
 		local windIn = center + maxWidth / 2 + WIND_OFFSET * scale
 		placeBand(blade, blade.wind, windIn, windIn + WIND_WIDTH * scale * (0.3 + 0.7 * width / maxWidth))

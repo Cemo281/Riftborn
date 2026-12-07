@@ -39,8 +39,8 @@ W, H = 512, 128
 x = np.linspace(0, 1, W)[None, :]
 y = np.linspace(0, 1, H)[:, None]
 # fil brillant collé au bord extérieur, puis un voile qui s'efface vers l'intérieur
-edge = np.exp(-((1 - y) / 0.06) ** 2)
-veil = np.clip(y, 0, 1) ** 2.2 * 0.75
+edge = np.exp(-((1 - y) / 0.035) ** 2) + 0.5 * np.exp(-((1 - y) / 0.12) ** 2)
+veil = np.clip(y, 0, 1) ** 3.5 * 0.4
 # filets de vitesse : lignes fines le long de la traînée, plus ou moins longues
 lines = np.zeros((H, W))
 for _ in range(26):

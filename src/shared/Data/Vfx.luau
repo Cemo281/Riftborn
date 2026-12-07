@@ -16,14 +16,14 @@ local Vfx = {
 	},
 
 	textures = {
-		slashTrail = "", -- croissant : fil brillant au bord extérieur + filets de vitesse
-		slashGlow = "", -- lueur large et douce du croissant
-		windLines = "", -- filets de vent fins
-		glow = "", -- lueur ronde
-		impactStar = "", -- éclat d'impact en rayons
-		ring = "", -- anneau d'onde
-		spark = "", -- étincelle étirée
-		slashArc = "", -- entaille en croissant à l'impact
+		slashTrail = "77215219985602", -- croissant : fil brillant au bord extérieur + filets de vitesse
+		slashGlow = "123031321751682", -- lueur large et douce du croissant
+		windLines = "113297257777925", -- filets de vent fins
+		glow = "127307168143828", -- lueur ronde
+		impactStar = "87383796629865", -- éclat d'impact en rayons
+		ring = "88275489781120", -- anneau d'onde
+		spark = "89977176281735", -- étincelle étirée
+		slashArc = "126319175831934", -- entaille en croissant à l'impact
 	},
 }
 

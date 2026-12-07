@@ -131,9 +131,9 @@ local function createImpactEffects()
 	flashEmitter = newEmitter("Flash", Vfx.texture("glow"))
 	flashEmitter.Color = ColorSequence.new(COLORS.core)
 	flashEmitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 2),
-		NumberSequenceKeypoint.new(0.3, 6),
-		NumberSequenceKeypoint.new(1, 7),
+		NumberSequenceKeypoint.new(0, 1.5),
+		NumberSequenceKeypoint.new(0.3, 4.5),
+		NumberSequenceKeypoint.new(1, 5),
 	})
 	flashEmitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
