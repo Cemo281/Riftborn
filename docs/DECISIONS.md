@@ -13,3 +13,4 @@
 | 2026-12-07 | Fruit de Feu et Écho Gardien choisis gratuitement au Nexus dans le MVP. | Il faut pouvoir les tester sans système d'obtention (drop de fruit, invocation) : à concevoir après le MVP. |
 | 2026-12-07 | Scripts retirés de tous les modèles de la Toolbox. | Les modèles gratuits contiennent parfois des scripts malveillants (backdoors). |
 | 2026-12-07 | Identifiants de config sans accents (`Epee`, `FerDeFaille`) + champ `displayName`. | Évite les soucis d'encodage dans les clés et le DataStore. |
+| 2026-12-07 | Modèles Toolbox nettoyés par **liste blanche** (on ne garde que les pièces, vêtements, accessoires, Humanoid…), pas seulement en retirant les scripts visibles. | Un pirate annoncé « sans scripts » cachait une backdoor dans `Torso.NeckAttachment`. |
