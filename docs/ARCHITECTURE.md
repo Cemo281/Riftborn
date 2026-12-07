@@ -53,7 +53,8 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 |---|---|
 | `Main` | Démarre tous les services dans le bon ordre. |
 | `Services/DataService` | Charge et sauvegarde les données des joueurs (seul accès au DataStore). |
-| `Services/CombatService` | Valide les attaques (cooldown, portée) et applique tous les dégâts. |
+| `Services/CombatService` | Valide les attaques (cooldown, portée) et applique tous les dégâts (aucun si le personnage a l'attribut `Invincible`). |
+| `Services/MovementService` | Valide les esquives (cooldown) et rend le personnage invincible un court instant (attribut `Invincible`). |
 | `Services/EnemyService` | Fait apparaître, suit et retire les ennemis ; choisit leur comportement (`behavior` de la config : module de `Bosses/`, sinon `EnemyAI`). |
 | `Services/WaveService` | Gère les états des vagues et la montée de la difficulté. |
 | `Services/ProgressionService` | XP, niveaux, points de stats, effets des stats, remise à zéro. |
@@ -75,6 +76,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 |---|---|
 | `Main` | Démarre tous les controllers. |
 | `Controllers/CombatController` | Clic → demande d'attaque, animation de l'arme. |
+| `Controllers/MovementController` | Double saut ; esquive (Q, bouton mobile) : élan, demande au serveur, affichage du cooldown. |
 | `Controllers/PowerController` | Touche E → demande de pouvoir, affichage du cooldown. |
 | `Controllers/HudController` | Affiche PV, vague, XP, niveau, or. |
 | `Controllers/EffectsController` | Nombres de dégâts, impacts, sons. |
@@ -101,6 +103,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 flowchart LR
     subgraph Client
         CC[CombatController]
+        MC[MovementController]
         PC[PowerController]
         SC[StatsController]
         FC[ForgeController]
@@ -108,6 +111,7 @@ flowchart LR
     end
     subgraph Serveur
         CS[CombatService]
+        MS[MovementService]
         PS[PowerService]
         PR[ProgressionService]
         FS[ForgeService]
@@ -117,6 +121,7 @@ flowchart LR
         DS[DataService]
     end
     CC -- AttackRequest --> CS
+    MC -- DashRequest --> MS
     PC -- UsePower --> PS
     SC -- AllocateStat / ResetStats --> PR
     FC -- CraftWeapon / UpgradeWeapon --> FS
@@ -131,6 +136,7 @@ flowchart LR
 | Remote | Sens | Arguments | Vérifié par le serveur |
 |---|---|---|---|
 | `AttackRequest` | C → S | *(aucun)* | cooldown de l'arme, joueur vivant |
+| `DashRequest` | C → S | *(aucun)* | cooldown de l'esquive, joueur vivant |
 | `UsePower` | C → S | `aim: Vector3` | type, distance raisonnable, cooldown |
 | `AllocateStat` | C → S | `stat: string, amount: number` | stat connue, entier > 0, points disponibles |
 | `ResetStats` | C → S | *(aucun)* | fréquence |

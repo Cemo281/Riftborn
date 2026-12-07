@@ -12,11 +12,13 @@ local Controllers = script.Parent:WaitForChild("Controllers")
 local CombatController = require(Controllers:WaitForChild("CombatController"))
 local EffectsController = require(Controllers:WaitForChild("EffectsController"))
 local HudController = require(Controllers:WaitForChild("HudController"))
+local MovementController = require(Controllers:WaitForChild("MovementController"))
 
 -- Attend que le serveur ait créé les Remotes avant de lancer les controllers.
 Remotes.get("AttackRequest")
 CombatController.init()
 EffectsController.init()
 HudController.init()
+MovementController.init()
 
 print("[Riftborn] Client démarré")

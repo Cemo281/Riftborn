@@ -178,13 +178,13 @@ Règle commune : le client joue les animations et les effets tout de suite ; le 
   - Contenu : l'ennemi touché recule (plus fort au 3e coup) ; les boss reculent moins ou pas du tout (valeur en config).
   - Test : un ennemi touché recule dans la direction du coup, puis reprend sa poursuite.
 
-- [ ] **T2b.5 : Double saut**
+- [x] **T2b.5 : Double saut**
   - Scripts : `StarterPlayerScripts.Controllers.MovementController` (nouveau), `StarterPlayerScripts.Main`
   - Dépend de : M1
   - Contenu : un 2e saut en l'air, une seule fois, puis retour au sol.
   - Test : 2 sauts possibles en l'air, pas 3 ; marche aussi sur mobile (bouton de saut).
 
-- [ ] **T2b.6 : Esquive (dash) avec invincibilité**
+- [x] **T2b.6 : Esquive (dash) avec invincibilité**
   - Scripts : `StarterPlayerScripts.Controllers.MovementController`, `ServerScriptService.Services.MovementService` (nouveau), `ReplicatedStorage.Shared.Remotes`, `ServerScriptService.Main`, `ServerScriptService.Services.CombatService` (fonction `damageHumanoid` seulement)
   - Dépend de : T2b.5
   - Contenu : touche (Q au clavier, bouton à l'écran sur mobile) → dash dans la direction du mouvement. Le serveur valide le cooldown et met l'attribut `Invincible = true` sur le personnage pendant un court instant ; `damageHumanoid` ignore les dégâts dans ce cas. Cooldown visible (petit affichage géré par `MovementController`).

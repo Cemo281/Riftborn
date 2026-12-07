@@ -12,11 +12,13 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CombatService = require(ServerScriptService.Services.CombatService)
 local EnemyService = require(ServerScriptService.Services.EnemyService)
+local MovementService = require(ServerScriptService.Services.MovementService)
 local WaveService = require(ServerScriptService.Services.WaveService)
 
 -- Les Remotes d'abord : les services et les clients en ont besoin.
 Remotes.init()
 CombatService.init()
+MovementService.init()
 EnemyService.init()
 WaveService.init() -- en dernier : lance la partie
 

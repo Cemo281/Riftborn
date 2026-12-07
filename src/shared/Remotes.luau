@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local EVENT_NAMES = {
 	"AttackRequest", -- C -> S : le joueur veut attaquer
 	"DamageDealt", -- S -> C : afficher un nombre de dégâts
+	"DashRequest", -- C -> S : le joueur esquive (le serveur valide et rend invincible)
 }
 
 local FOLDER_NAME = "Remotes"

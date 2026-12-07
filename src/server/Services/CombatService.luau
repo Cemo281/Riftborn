@@ -111,6 +111,11 @@ function CombatService.damageHumanoid(humanoid: Humanoid, amount: number)
 	if humanoid.Health <= 0 then
 		return
 	end
+	-- Esquive en cours (attribut posé par MovementService) : aucun dégât.
+	local character = humanoid.Parent
+	if character and character:GetAttribute("Invincible") == true then
+		return
+	end
 	humanoid:TakeDamage(amount)
 end
 
