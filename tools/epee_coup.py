@@ -1,4 +1,5 @@
-"""Coup 1 : tranche en diagonale du bras droit.
+"""Combo d'épée : coup 1 (tranche en diagonale du bras droit) et coup 2 (arc horizontal de gauche à droite).
+Coup 1 : tranche en diagonale du bras droit.
 Garde de 3/4 → le bras se lève, l'épée verticale (manche vers le sol) → tranche en diagonale du haut à droite
 vers le bas à gauche ; le torse tourne avec le coup, la tête suit le torse, le bras gauche part derrière le dos.
 Les bras peuvent se décoller un peu du torse (décalage de l'épaule) pour donner du mouvement.
@@ -129,10 +130,10 @@ A2K = [(0, R_END1), (2, arm_R(vec(-35, -35), vec(-20, -5))), (4, arm_R(vec(-40, 
 coup2 = make(K2, A2K, 20)
 coup2 += [coup2[-1]] * HOLD
 
-# garde (image 0) puis les coups à la suite ; les coups 3 à 5 reprennent 1 et 2 en attendant
+# garde (image 0) puis les 2 coups à la suite
 frames = coup1 + coup2
 s1 = [0, len(coup1) - 1]; s2 = [len(coup1), len(frames) - 1]
-swings = [s1, s2, s1, s2, s1]
-trail = [[11, 18], [s2[0] + 9, s2[0] + 16], [11, 18], [s2[0] + 9, s2[0] + 16], [11, 18]]
+swings = [s1, s2]
+trail = [[11, 18], [s2[0] + 9, s2[0] + 16]]
 json.dump({'frames': frames, 'swings': swings, 'trail': trail}, open(sys.argv[1], 'w'))
 print(len(frames), 'images ; coups :', swings[:2])

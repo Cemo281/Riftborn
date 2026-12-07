@@ -1,5 +1,5 @@
-"""Écrit les CLIPS (une clé par image, 30 images par seconde) de src/client/Controllers/SwordAnimations.luau à partir des poses relevées
-sur la vidéo combat/epee.mp4 (une pose par image, 30 images par seconde).
+"""Écrit les CLIPS (une clé par image, 30 images par seconde) de src/client/Controllers/SwordAnimations.luau
+à partir d'un fichier de poses (une pose par image), produit par tools/epee_coup.py.
 
 Usage : python tools/epee_video_clips.py <poses.json> src/client/Controllers/SwordAnimations.luau
 

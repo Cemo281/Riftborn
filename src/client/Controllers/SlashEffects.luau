@@ -2,11 +2,12 @@
 --[[
 	SlashEffects
 
-	Effets « tranchants » de l'épée pendant un coup, vus par chaque client sur chaque personnage :
-	- deux traînées sur la lame : un fil blanc très lumineux près du tranchant (court, net)
-	  et une lueur violette sur toute la lame qui s'amincit en s'effaçant (forme de croissant) ;
-	- un éclat en étoile à la pointe au début du coup ;
-	- des traits d'air fins, lâchés par la pointe dans le sens de la lame quand elle va vite.
+	Effets d'un coup d'épée (référence : combat/vfx-epee-tiktok.mp4), vus par chaque client sur chaque personnage :
+	- un grand croissant blanc lumineux, plus grand que le personnage, dans le plan du coup :
+	  une traînée qui dépasse loin de la pointe, dont la largeur grandit puis diminue pendant le coup
+	  (le croissant s'affine aux deux bouts), avec un bord extérieur très brillant ;
+	- deux anneaux de vent fins et transparents, plus loin que le croissant ;
+	- au sol : une bouffée de poussière qui part sur les côtés et une onde qui s'élargit.
 	SwordAnimations appelle start() pendant la fenêtre de traînée de chaque coup.
 ]]
 
@@ -14,75 +15,62 @@ local RunService = game:GetService("RunService")
 
 local SlashEffects = {}
 
-local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local SHOCKWAVE = "rbxasset://textures/particles/explosion01_shockwave_main.dds"
 
--- Couleurs (thème violet de la traînée d'origine)
-local EDGE_COLOR = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(215, 185, 255))
-local GLOW_COLOR = ColorSequence.new(Color3.fromRGB(175, 110, 255), Color3.fromRGB(70, 20, 140))
+local WHITE = Color3.fromRGB(255, 255, 255)
+local COOL_WHITE = Color3.fromRGB(205, 220, 255)
 
--- Traits d'air : seulement quand la pointe va vite (studs/s), au plus STREAKS_PER_FRAME par image.
-local STREAK_MIN_SPEED = 25
-local STREAKS_PER_FRAME = 2
+-- Croissant, en studs le long de la lame à partir du centre de la poignée (pointe à +longueur/2).
+local CRESCENT_CENTER = 1.2 -- au-delà de la pointe : centre de la bande du croissant
+local CRESCENT_WIDTH = 4.2 -- largeur au milieu du coup
+local RIM_WIDTH = 0.35 -- bord extérieur très brillant
+local WIND_RADII = { 1.4, 2.6 } -- anneaux de vent, au-delà du bord du croissant
+local WIND_WIDTH = 0.12
+local FINISHER_SCALE = 1.3 -- dernier coup du combo : tout plus grand
 
+-- Sol
+local DUST_DIRECTIONS = 10
+local GROUND_RAY = 8 -- studs sous la racine du personnage
+
+type Band = { trail: Trail, a0: Attachment, a1: Attachment }
 type Blade = {
-	edge: Trail,
-	glow: Trail,
-	tip: Attachment,
-	glint: ParticleEmitter,
-	token: number, -- coup en cours : un coup plus récent annule l'arrêt prévu du précédent
+	axis: Vector3, -- axe de la lame dans le repère de la poignée
+	tipOffset: number, -- position de la pointe sur cet axe
+	body: Band,
+	rim: Band,
+	winds: { Band },
+	token: number, -- coup en cours : un coup plus récent reprend la main
 }
 
 local blades: { [BasePart]: Blade } = {}
 
--- Un seul émetteur de traits d'air dans le monde, déplacé à la pointe avant chaque Emit().
-local streakAttachment: Attachment? = nil
-local streakEmitter: ParticleEmitter? = nil
-
-local function getStreakEmitter(): (Attachment, ParticleEmitter)
-	if streakAttachment and streakEmitter and streakAttachment.Parent then
-		return streakAttachment, streakEmitter
-	end
-	local attachment = Instance.new("Attachment")
-	attachment.Name = "SlashStreaks"
-	attachment.Parent = workspace.Terrain
-
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name = "Streaks"
-	emitter.Enabled = false
-	emitter.Texture = SPARKLE
-	emitter.Color = EDGE_COLOR
-	emitter.LightEmission = 1
-	emitter.LightInfluence = 0
-	-- Particule étirée dans le sens de sa vitesse : un trait fin.
-	emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
-	emitter.Squash = NumberSequence.new(2.5)
-	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.9),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	emitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.15),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	emitter.Lifetime = NumberRange.new(0.1, 0.18)
-	emitter.Speed = NumberRange.new(10, 18)
-	emitter.SpreadAngle = Vector2.new(6, 6)
-	emitter.Drag = 8
-	emitter.Parent = attachment
-
-	streakAttachment = attachment
-	streakEmitter = emitter
-	return attachment, emitter
+local function newBand(handle: BasePart, name: string): Band
+	local a0 = Instance.new("Attachment")
+	a0.Name = name .. "0"
+	a0.Parent = handle
+	local a1 = Instance.new("Attachment")
+	a1.Name = name .. "1"
+	a1.Parent = handle
+	local trail = Instance.new("Trail")
+	trail.Name = name
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.MinLength = 0
+	trail.FaceCamera = false
+	trail.LightInfluence = 0
+	trail.Enabled = false
+	trail.Parent = handle
+	return { trail = trail, a0 = a0, a1 = a1 }
 end
 
--- Crée (une fois par arme) les traînées et l'éclat le long de la lame : l'axe le plus long
--- de la poignée « Handle », de la garde jusqu'à la pointe (côté +).
 local function getBlade(handle: BasePart): Blade
 	local existing = blades[handle]
 	if existing then
 		return existing
 	end
 
+	-- La lame suit l'axe le plus long de la poignée, la pointe côté +.
 	local size = handle.Size
 	local axis = if size.Z >= size.X and size.Z >= size.Y
 		then Vector3.zAxis
@@ -90,84 +78,58 @@ local function getBlade(handle: BasePart): Blade
 		else Vector3.xAxis
 	local length = size:Dot(axis)
 
-	local function attach(name: string, at: number): Attachment
-		local attachment = Instance.new("Attachment")
-		attachment.Name = name
-		attachment.Position = axis * (length * at)
-		attachment.Parent = handle
-		return attachment
-	end
-	local base = attach("SlashBase", -0.15)
-	local middle = attach("SlashEdge", 0.22)
-	local tip = attach("SlashTip", 0.5)
-
-	-- Lueur : toute la lame, s'amincit vers la queue (croissant).
-	local glow = Instance.new("Trail")
-	glow.Name = "SlashGlow"
-	glow.Attachment0 = base
-	glow.Attachment1 = tip
-	glow.Color = GLOW_COLOR
-	glow.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.1),
-		NumberSequenceKeypoint.new(0.5, 0.5),
+	-- Corps du croissant : blanc laiteux, lumineux, qui s'efface en s'amincissant.
+	local body = newBand(handle, "SlashBody")
+	body.trail.Color = ColorSequence.new(WHITE, COOL_WHITE)
+	body.trail.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(0.45, 0.45),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	glow.WidthScale = NumberSequence.new({
+	body.trail.WidthScale = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(1, 0.15),
+		NumberSequenceKeypoint.new(1, 0.35),
 	})
-	glow.Lifetime = 0.2
-	glow.MinLength = 0
-	glow.LightEmission = 0.35 -- moins additive : le violet reste visible sur un fond clair
-	glow.LightInfluence = 0
-	glow.FaceCamera = false
-	glow.Enabled = false
-	glow.Parent = handle
+	body.trail.Lifetime = 0.24
+	body.trail.LightEmission = 0.7
 
-	-- Tranchant : fil blanc près de la pointe, plus court et plus net.
-	local edge = Instance.new("Trail")
-	edge.Name = "SlashEdgeTrail"
-	edge.Attachment0 = middle
-	edge.Attachment1 = tip
-	edge.Color = EDGE_COLOR
-	edge.Transparency = NumberSequence.new({
+	-- Bord extérieur : fil blanc pur, le plus brillant.
+	local rim = newBand(handle, "SlashRim")
+	rim.trail.Color = ColorSequence.new(WHITE)
+	rim.trail.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.35, 0.15),
+		NumberSequenceKeypoint.new(0.5, 0.2),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	edge.WidthScale = NumberSequence.new({
+	rim.trail.WidthScale = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(1, 0),
+		NumberSequenceKeypoint.new(1, 0.2),
 	})
-	edge.Lifetime = 0.12
-	edge.MinLength = 0
-	edge.LightEmission = 1
-	edge.LightInfluence = 0
-	edge.FaceCamera = false
-	edge.Enabled = false
-	edge.Parent = handle
+	rim.trail.Lifetime = 0.2
+	rim.trail.LightEmission = 1
 
-	-- Éclat en étoile à la pointe.
-	local glint = Instance.new("ParticleEmitter")
-	glint.Name = "SlashGlint"
-	glint.Enabled = false
-	glint.Texture = SPARKLE
-	glint.Color = EDGE_COLOR
-	glint.LightEmission = 1
-	glint.LightInfluence = 0
-	glint.LockedToPart = true
-	glint.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.4),
-		NumberSequenceKeypoint.new(0.3, 2.2),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	glint.Transparency = NumberSequence.new(0, 1)
-	glint.Rotation = NumberRange.new(0, 90)
-	glint.Lifetime = NumberRange.new(0.18)
-	glint.Speed = NumberRange.new(0)
-	glint.Parent = tip
+	-- Anneaux de vent : fins, transparents, un peu plus longs à disparaître.
+	local winds = {}
+	for i in WIND_RADII do
+		local wind = newBand(handle, "SlashWind" .. i)
+		wind.trail.Color = ColorSequence.new(COOL_WHITE)
+		wind.trail.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		wind.trail.Lifetime = 0.32
+		wind.trail.LightEmission = 0.5
+		table.insert(winds, wind)
+	end
 
-	local blade: Blade = { edge = edge, glow = glow, tip = tip, glint = glint, token = 0 }
+	local blade: Blade = {
+		axis = axis,
+		tipOffset = length / 2,
+		body = body,
+		rim = rim,
+		winds = winds,
+		token = 0,
+	}
 	blades[handle] = blade
 	handle.Destroying:Connect(function()
 		blades[handle] = nil
@@ -175,45 +137,163 @@ local function getBlade(handle: BasePart): Blade
 	return blade
 end
 
--- Allume les effets de l'épée `tool` pendant `duration` secondes.
-function SlashEffects.start(tool: Tool, duration: number)
+-- Place une bande entre deux distances (studs depuis le centre de la poignée, le long de la lame).
+local function placeBand(blade: Blade, band: Band, from: number, to: number)
+	band.a0.Position = blade.axis * from
+	band.a1.Position = blade.axis * to
+end
+
+local function setEnabled(blade: Blade, on: boolean)
+	blade.body.trail.Enabled = on
+	blade.rim.trail.Enabled = on
+	for _, wind in blade.winds do
+		wind.trail.Enabled = on
+	end
+end
+
+-- Effets au sol ------------------------------------------------------------------------------
+
+local groundAttachment: Attachment? = nil
+local dustEmitter: ParticleEmitter? = nil
+local waveEmitter: ParticleEmitter? = nil
+
+local function getGroundEffects(): (Attachment, ParticleEmitter, ParticleEmitter)
+	if groundAttachment and dustEmitter and waveEmitter and groundAttachment.Parent then
+		return groundAttachment, dustEmitter, waveEmitter
+	end
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "SlashGround"
+	attachment.Parent = workspace.Terrain
+
+	-- Poussière : bouffées grises qui partent à plat sur les côtés et ralentissent.
+	local dust = Instance.new("ParticleEmitter")
+	dust.Name = "Dust"
+	dust.Enabled = false
+	dust.Texture = SMOKE
+	dust.Color = ColorSequence.new(Color3.fromRGB(215, 215, 220))
+	dust.LightInfluence = 1
+	dust.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.2),
+		NumberSequenceKeypoint.new(1, 4),
+	})
+	dust.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.5),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	dust.Lifetime = NumberRange.new(0.5, 0.8)
+	dust.Speed = NumberRange.new(9, 14)
+	dust.SpreadAngle = Vector2.new(10, 10)
+	dust.Drag = 5
+	dust.Rotation = NumberRange.new(0, 360)
+	dust.RotSpeed = NumberRange.new(-60, 60)
+	dust.Parent = attachment
+
+	-- Onde : un anneau couché sur le sol qui s'élargit et s'efface.
+	local wave = Instance.new("ParticleEmitter")
+	wave.Name = "Wave"
+	wave.Enabled = false
+	wave.Texture = SHOCKWAVE
+	wave.Color = ColorSequence.new(WHITE)
+	wave.LightEmission = 0.4
+	wave.LightInfluence = 0.5
+	-- Perpendiculaire à sa vitesse : la particule, lancée vers le haut, se couche à plat.
+	wave.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+	wave.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 2),
+		NumberSequenceKeypoint.new(1, 11),
+	})
+	wave.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	wave.Lifetime = NumberRange.new(0.4)
+	wave.Speed = NumberRange.new(0.01)
+	wave.SpreadAngle = Vector2.zero
+	wave.Parent = attachment
+
+	groundAttachment, dustEmitter, waveEmitter = attachment, dust, wave
+	return attachment, dust, wave
+end
+
+local function groundBurst(character: Model, scale: number)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -GROUND_RAY, 0), params)
+	if not hit then
+		return -- en l'air : rien au sol
+	end
+
+	local attachment, dust, wave = getGroundEffects()
+	local ground = hit.Position + Vector3.new(0, 0.1, 0)
+	-- Un émetteur dans un Attachment tire selon l'axe Y de l'Attachment.
+	attachment.WorldCFrame = CFrame.new(ground)
+	wave.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 2 * scale),
+		NumberSequenceKeypoint.new(1, 11 * scale),
+	})
+	wave:Emit(1)
+	for i = 1, DUST_DIRECTIONS do
+		local angle = (i / DUST_DIRECTIONS) * 2 * math.pi
+		-- Axe Y couché à l'horizontale, dans la direction voulue.
+		attachment.WorldCFrame = CFrame.new(ground + Vector3.new(0, 0.6, 0))
+			* CFrame.Angles(0, angle, 0)
+			* CFrame.Angles(-math.pi / 2, 0, 0)
+		dust:Emit(1)
+	end
+end
+
+-- Coup -----------------------------------------------------------------------------------------
+
+-- Allume les effets de l'épée `tool` portée par `character` pendant `duration` secondes.
+-- isFinisher : dernier coup du combo, effets plus grands.
+function SlashEffects.start(character: Model, tool: Tool, duration: number, isFinisher: boolean?)
 	local handle = tool:FindFirstChild("Handle")
-	if not (handle and handle:IsA("BasePart")) then
+	if not (handle and handle:IsA("BasePart")) or duration <= 0 then
 		return
 	end
 	local blade = getBlade(handle)
 	blade.token += 1
 	local token = blade.token
+	local scale = if isFinisher then FINISHER_SCALE else 1
 
-	blade.glow.Enabled = true
-	blade.edge.Enabled = true
-	blade.glint:Emit(1)
+	local center = blade.tipOffset + CRESCENT_CENTER * scale
+	local maxWidth = CRESCENT_WIDTH * scale
+	local function update(progress: number)
+		-- Largeur en cloche : nulle au début et à la fin du coup, pleine au milieu.
+		local width = maxWidth * math.sin(math.pi * math.clamp(progress, 0, 1))
+		local inner, outer = center - width / 2, center + width / 2
+		placeBand(blade, blade.body, inner, outer)
+		placeBand(blade, blade.rim, math.max(outer - RIM_WIDTH, inner), outer)
+		for i, wind in blade.winds do
+			local radius = center + maxWidth / 2 + WIND_RADII[i] * scale
+			placeBand(blade, wind, radius - WIND_WIDTH, radius)
+		end
+	end
 
-	-- Traits d'air : on suit la pointe image par image pour connaître sa vitesse.
-	local attachment, emitter = getStreakEmitter()
-	local lastTip = blade.tip.WorldPosition
+	update(0)
+	setEnabled(blade, true)
+	groundBurst(character, scale)
+
 	local elapsed = 0
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
-		if elapsed >= duration or blade.token ~= token or not handle.Parent then
+		if blade.token ~= token or not handle.Parent then
 			connection:Disconnect()
-			if blade.token == token then
-				blade.glow.Enabled = false
-				blade.edge.Enabled = false
-			end
 			return
 		end
-		local tipPosition = blade.tip.WorldPosition
-		local delta = tipPosition - lastTip
-		lastTip = tipPosition
-		if dt <= 0 or delta.Magnitude / dt < STREAK_MIN_SPEED then
+		if elapsed >= duration then
+			connection:Disconnect()
+			update(1)
+			setEnabled(blade, false)
 			return
 		end
-		-- Un émetteur dans un Attachment tire selon l'axe Y de l'Attachment : on l'oriente
-		-- dans le sens de la lame.
-		attachment.WorldCFrame = CFrame.lookAlong(tipPosition, delta.Unit) * CFrame.Angles(-math.pi / 2, 0, 0)
-		emitter:Emit(STREAKS_PER_FRAME)
+		update(elapsed / duration)
 	end)
 end
 

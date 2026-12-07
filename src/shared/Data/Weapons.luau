@@ -14,11 +14,8 @@ local Weapons: { [string]: Types.WeaponConfig } = {
 		baseDamage = 10,
 		range = 8,
 		cooldown = 0.5,
-		-- 5 coups, comme la vidéo de référence (combat/epee.mp4)
+		-- 2 coups (diagonale puis arc horizontal) ; d'autres viendront plus tard
 		combo = {
-			{ damage = 1, knockback = 20 },
-			{ damage = 1, knockback = 20 },
-			{ damage = 1, knockback = 20 },
 			{ damage = 1, knockback = 20 },
 			{ damage = 1.5, knockback = 45 }, -- coup final : plus fort, recul plus grand
 		},

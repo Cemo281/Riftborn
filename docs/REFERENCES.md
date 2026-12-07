@@ -14,6 +14,13 @@ Les trois références sont des animations **R6** (personnage en 6 blocs), comme
 
 Écart avec le jeu actuel : le combo utilise les animations de base de Roblox (`Slash`, `Lunge`), qui ne bougent que le bras.
 
+## Effets d'épée : `combat/vfx-epee-tiktok.mp4` (14,6 s, vitrine d'effets, rig R6)
+
+- **Grand croissant blanc** à chaque coup : épais, très lumineux, plus grand que le personnage, dans le plan du coup ; il apparaît d'un coup et s'efface en s'amincissant.
+- **Anneaux de vent** fins et transparents autour du coup.
+- **Au sol** : poussière ou fumée et ondes pendant les coups.
+- La fin de la vidéo (boule verte, explosion) est un sort, pas l'épée : non repris.
+
 ## Course : `mouvement/course.mp4` (15 s, animation de course, rig R6)
 
 - **Corps très penché vers l'avant** (~30 à 40°), tête en avant.
