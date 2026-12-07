@@ -77,6 +77,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 |---|---|
 | `Main` | Démarre tous les controllers. |
 | `Controllers/CombatController` | Clic → demande d'attaque, animation de l'arme. |
+| `Controllers/SwordAnimations` | Les 3 coups du combo d'épée (poses R6, lecture dans l'Animator) et la traînée de la lame. |
 | `Controllers/MovementController` | Course (Shift, L3, bouton mobile) ; double saut ; esquive (Q, bouton mobile) : élan, demande au serveur, affichage du cooldown. |
 | `Controllers/LocomotionAnimations` | Animations R6 de marche et de course : poses écrites en code, `build(nom)` construit la KeyframeSequence, lecture en priorité Movement par-dessus `Animate`. |
 | `Controllers/PowerController` | Touche E → demande de pouvoir, affichage du cooldown. |

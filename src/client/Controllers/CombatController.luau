@@ -2,8 +2,8 @@
 --[[
 	CombatController
 
-	Envoie la demande d'attaque au clic, joue l'animation du coup du combo et pousse le personnage
-	vers l'avant. Ne calcule aucun dégât : le serveur suit lui-même le combo.
+	Envoie la demande d'attaque au clic, joue l'animation du coup du combo (SwordAnimations)
+	et pousse le personnage vers l'avant. Ne calcule aucun dégât : le serveur suit lui-même le combo.
 ]]
 
 local Players = game:GetService("Players")
@@ -12,15 +12,18 @@ local RunService = game:GetService("RunService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
+local SwordAnimations = require(script.Parent.SwordAnimations)
 
 local player = Players.LocalPlayer
 
 local CombatController = {}
 
--- Un coup du combo vu par le client : animation du script « Animate », son, tour sur soi-même.
+-- Un coup du combo vu par le client : son, tour sur soi-même, et l'animation de Roblox
+-- (script « Animate ») gardée tant que le coup n'a pas sa propre animation publiée.
 type SwingStyle = { toolanim: string, sound: string, spin: boolean }
 
--- Coup 1 : taille ; coup 2 : estoc ; coup 3 (final) : taille en tournant sur soi-même.
+-- Coup 1 : horizontal ; coup 2 : diagonale vers le bas ; coup 3 (final) : tour sur soi-même
+-- puis coup par-dessus la tête.
 local SWING_STYLES: { SwingStyle } = {
 	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
 	{ toolanim = "Lunge", sound = "SwordLunge", spin = false },
@@ -39,13 +42,16 @@ local attackRequest: RemoteEvent
 local lastAttack = 0
 local comboIndex = 0 -- dernier coup joué (le serveur garde son propre compte)
 
--- Animation et son du coup. Le script « Animate » du personnage (fourni par Roblox)
--- joue l'animation quand il voit une valeur « toolanim » dans l'outil.
-local function playSwing(tool: Tool, style: SwingStyle)
-	local anim = Instance.new("StringValue")
-	anim.Name = "toolanim"
-	anim.Value = style.toolanim
-	anim.Parent = tool
+-- Animation et son du coup. Sans animation à nous, le script « Animate » du personnage
+-- (fourni par Roblox) joue la sienne quand il voit une valeur « toolanim » dans l'outil.
+local function playSwing(tool: Tool, style: SwingStyle, index: number)
+	local character = player.Character
+	if not (character and SwordAnimations.play(character, index)) then
+		local anim = Instance.new("StringValue")
+		anim.Name = "toolanim"
+		anim.Value = style.toolanim
+		anim.Parent = tool
+	end
 
 	local handle = tool:FindFirstChild("Handle")
 	local sound = handle and handle:FindFirstChild(style.sound)
@@ -161,9 +167,10 @@ local function hookTool(child: Instance)
 		lastAttack = now
 
 		attackRequest:FireServer()
-		local style = SWING_STYLES[(comboIndex - 1) % #SWING_STYLES + 1]
+		local swingIndex = (comboIndex - 1) % #SWING_STYLES + 1
+		local style = SWING_STYLES[swingIndex]
 		local isFinisher = comboIndex == #weapon.combo
-		playSwing(tool, style)
+		playSwing(tool, style, swingIndex)
 		lunge(if isFinisher then FINISHER_LUNGE_DISTANCE else LUNGE_DISTANCE, style.spin)
 	end)
 end
@@ -178,6 +185,7 @@ end
 
 function CombatController.init()
 	attackRequest = Remotes.get("AttackRequest")
+	SwordAnimations.init()
 
 	player.CharacterAdded:Connect(onCharacterAdded)
 	if player.Character then
