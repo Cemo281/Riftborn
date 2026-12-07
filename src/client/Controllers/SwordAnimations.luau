@@ -20,7 +20,8 @@
 	- Jambes : rx > 0 = vers l'avant. Tête : ry > 0 = regarde à gauche.
 	La lame de l'épée part du poing, perpendiculaire au bras.
 	Les membres ont un petit décalage (x, y) : ils sont un peu décollés du corps, comme dans
-	les animations R6 soignées. Coups et garde copiés de la vidéo de référence (combat/epee.mp4).
+	les animations R6 soignées. Garde copiée de la vidéo de référence (combat/epee.mp4) ; les coups forment un enchaînement :
+	chacun part de là où le précédent finit, le torse ne tourne pas de plus de 40°.
 ]]
 
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
@@ -49,105 +50,95 @@ end
 
 -- Rythme (vidéo de référence) : préparation courte, coup en 1 ou 2 images, arrêt ~0,13 s sur la pose.
 local CLIPS: { Clip } = {
-	-- Coup 1 (vidéo, images 10 → 21) : l'épée monte derrière, le corps pivote vers la gauche,
-	-- balaie à l'horizontale et finit accroupi, la lame basse.
+	-- Coup 1 : taille en diagonale, de haut à droite vers bas à gauche (le torse passe de 35°
+	-- à droite à 30° à gauche). Il finit lame basse à gauche, là où commence le coup 2.
 	{
 		name = "swing1",
-		length = 0.4,
-		trail = { 0.05, 0.25 },
+		length = 0.35,
+		trail = { 0.03, 0.2 },
 		keys = {
 			{ time = 0, poses = {
-				Torso = p(0, -0.1, 0, -10, -145, 0), Head = p(0, 0.1, 0, 9, 30, 5),
-				["Right Arm"] = p(0.3, -0.1, 0, 61, -151, -118), ["Left Arm"] = p(-0.3, -0.1, 0, 8, -35, -81),
-				["Right Leg"] = p(0.15, -0.1, 0, -8, 145, -9), ["Left Leg"] = p(-0.15, -0.1, 0, 6, 55, 8),
+				Torso = p(0, -0.1, 0, 5, -35, 0), Head = p(0, 0.1, 0, -4, 35, -3),
+				["Right Arm"] = p(0.3, -0.1, 0, 18, -130, -150), ["Left Arm"] = p(-0.3, -0.1, 0, 39, 7, -38),
+				["Right Leg"] = p(0.15, -0.1, 0, -8, 20, 8), ["Left Leg"] = p(-0.15, -0.1, 0, 6, 48, -12),
 			} },
-			{ time = 0.1, poses = {
-				Torso = p(0, -0.1, 0, -2, -6, -15), Head = p(0, 0.1, 0, 0, 6, 15),
-				["Right Arm"] = p(0.3, -0.1, 0, -5, -84, -178), ["Left Arm"] = p(-0.3, -0.1, 0, 12, 3, -13),
-				["Right Leg"] = p(0.15, -0.1, 0, 10, 12, 32), ["Left Leg"] = p(-0.15, -0.1, 0, 0, 6, 5),
+			{ time = 0.1, ease = "CubicV2", poses = {
+				Torso = p(0, -0.3, 0, -12, 15, 0), Head = p(0, 0.1, 0, 12, -15, -3),
+				["Right Arm"] = p(0.3, -0.1, 0, -50, 56, 108), ["Left Arm"] = p(-0.3, -0.1, 0, -2, -6, -34),
+				["Right Leg"] = p(0.15, -0.1, 0, 7, -31, 3), ["Left Leg"] = p(-0.15, -0.1, 0, 21, -1, -8),
 			} },
-			{ time = 0.133, poses = {
-				Torso = p(0, -0.4, 0, -15, 90, 0), Head = p(0, 0.1, 0, 15, 0, 0),
-				["Right Arm"] = p(0.3, -0.1, 0, 50, 0, 0), ["Left Arm"] = p(-0.3, -0.1, 0, -15, 0, 0),
-				["Right Leg"] = p(0.15, -0.1, 0, -5, 0, 0), ["Left Leg"] = p(-0.15, -0.1, 0, 40, 0, 0),
+			{ time = 0.18, poses = {
+				Torso = p(0, -0.4, 0, -18, 32, 0), Head = p(0, 0.1, 0, 15, -33, -10),
+				["Right Arm"] = p(0.3, -0.1, 0, -3, 102, 63), ["Left Arm"] = p(-0.3, -0.1, 0, -14, -15, -32),
+				["Right Leg"] = p(0.15, -0.1, 0, 9, -48, -4), ["Left Leg"] = p(-0.15, -0.1, 0, 26, -20, -14),
 			} },
-			{ time = 0.233, ease = "CubicV2", poses = {
-				Torso = p(0, -0.9, 0, -27, -154, -13), Head = p(0, 0.1, 0, 24, 16, 18),
-				["Right Arm"] = p(0.3, -0.1, 0, 17, -123, -32), ["Left Arm"] = p(-0.3, -0.1, 0, 36, 67, 90),
-				["Right Leg"] = p(0.15, -0.1, 0, 24, 117, 27), ["Left Leg"] = p(-0.15, -0.1, 0, 41, 34, 49),
-			} },
-			{ time = 0.4, poses = {
-				Torso = p(0, -0.95, 0, -27, -154, -13), Head = p(0, 0.1, 0, 24, 16, 18),
-				["Right Arm"] = p(0.3, -0.1, 0, 17, -123, -32), ["Left Arm"] = p(-0.3, -0.1, 0, 36, 67, 90),
-				["Right Leg"] = p(0.15, -0.1, 0, 24, 117, 27), ["Left Leg"] = p(-0.15, -0.1, 0, 41, 34, 49),
+			{ time = 0.35, poses = {
+				Torso = p(0, -0.43, 0, -18, 32, 0), Head = p(0, 0.1, 0, 15, -33, -10),
+				["Right Arm"] = p(0.3, -0.1, 0, -3, 102, 63), ["Left Arm"] = p(-0.3, -0.1, 0, -14, -15, -32),
+				["Right Leg"] = p(0.15, -0.1, 0, 9, -48, -4), ["Left Leg"] = p(-0.15, -0.1, 0, 26, -20, -14),
 			} },
 		},
 	},
-	-- Coup 2 (images 25 → 37) : revers ; armé dans le dos, le bras traverse vers la droite
-	-- et finit tendu, lame basse sur le côté.
+	-- Coup 2 : revers horizontal, de gauche à droite, à hauteur de poitrine (torse de 40° à
+	-- gauche à 35° à droite). Il finit bras tendu à droite.
 	{
 		name = "swing2",
-		length = 0.45,
-		trail = { 0.08, 0.28 },
+		length = 0.35,
+		trail = { 0.03, 0.2 },
 		keys = {
 			{ time = 0, poses = {
-				Torso = p(0, -0.5, 0, -14, -180, 14), Head = p(0, 0.1, 0, 7, -3, -7),
-				["Right Arm"] = p(0.3, -0.1, 0, 67, 103, 137), ["Left Arm"] = p(-0.3, -0.1, 0, 4, -11, -142),
-				["Right Leg"] = p(0.15, -0.1, 0, 16, -3, 11), ["Left Leg"] = p(-0.15, -0.1, 0, 27, -9, -23),
+				Torso = p(0, -0.3, 0, -8, 40, 0), Head = p(0, 0.1, 0, 6, -40, -5),
+				["Right Arm"] = p(0.3, -0.1, 0, 6, -30, -99), ["Left Arm"] = p(-0.3, -0.1, 0, 49, -21, 27),
+				["Right Leg"] = p(0.15, -0.1, 0, 1, -55, 3), ["Left Leg"] = p(-0.15, -0.1, 0, 16, -27, -12),
 			} },
-			{ time = 0.133, poses = {
-				Torso = p(0, -0.3, 0, -8, 105, -2), Head = p(0, 0.1, 0, 8, -15, 0),
-				["Right Arm"] = p(0.3, -0.1, 0, -1, 64, 103), ["Left Arm"] = p(-0.3, -0.1, 0, -24, -38, 38),
-				["Right Leg"] = p(0.15, -0.1, 0, 18, -15, 0), ["Left Leg"] = p(-0.15, -0.1, 0, -4, -15, 0),
+			{ time = 0.1, ease = "CubicV2", poses = {
+				Torso = p(0, -0.3, 0, -10, 0, 0), Head = p(0, 0.1, 0, 10, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, 0, -85, -105), ["Left Arm"] = p(-0.3, -0.1, 0, 10, 0, -40),
+				["Right Leg"] = p(0.15, -0.1, 0, 6, -16, 7), ["Left Leg"] = p(-0.15, -0.1, 0, 19, 14, -5),
 			} },
-			{ time = 0.2, ease = "CubicV2", poses = {
-				Torso = p(0, -0.4, 0, -10, -10, 2), Head = p(0, 0.1, 0, 9, -15, -4),
-				["Right Arm"] = p(0.3, -0.1, 0, -34, -116, -88), ["Left Arm"] = p(-0.3, -0.1, 0, 10, 10, -100),
-				["Right Leg"] = p(0.15, -0.1, 0, 20, 0, 0), ["Left Leg"] = p(-0.15, -0.1, 0, 2, 3, -20),
+			{ time = 0.18, poses = {
+				Torso = p(0, -0.35, 0, -12, -35, 0), Head = p(0, 0.1, 0, 10, 36, 7),
+				["Right Arm"] = p(0.3, -0.1, 0, -8, -134, -99), ["Left Arm"] = p(-0.3, -0.1, 0, -20, 50, -27),
+				["Right Leg"] = p(0.15, -0.1, 0, 8, 20, 13), ["Left Leg"] = p(-0.15, -0.1, 0, 17, 51, 2),
 			} },
-			{ time = 0.333, poses = {
-				Torso = p(0, -0.45, 0, -8, -35, 0), Head = p(0, 0.1, 0, 8, 0, 0),
-				["Right Arm"] = p(0.3, -0.1, 0, -34, -115, -81), ["Left Arm"] = p(-0.3, -0.1, 0, 22, -35, -48),
-				["Right Leg"] = p(0.15, -0.1, 0, 18, 0, 2), ["Left Leg"] = p(-0.15, -0.1, 0, -7, 2, -9),
-			} },
-			{ time = 0.45, poses = {
-				Torso = p(0, -0.5, 0, -8, -35, 0), Head = p(0, 0.1, 0, 8, 0, 0),
-				["Right Arm"] = p(0.3, -0.1, 0, -34, -115, -81), ["Left Arm"] = p(-0.3, -0.1, 0, 22, -35, -48),
-				["Right Leg"] = p(0.15, -0.1, 0, 18, 0, 2), ["Left Leg"] = p(-0.15, -0.1, 0, -7, 2, -9),
+			{ time = 0.35, poses = {
+				Torso = p(0, -0.38, 0, -12, -35, 0), Head = p(0, 0.1, 0, 10, 36, 7),
+				["Right Arm"] = p(0.3, -0.1, 0, -8, -134, -99), ["Left Arm"] = p(-0.3, -0.1, 0, -20, 50, -27),
+				["Right Leg"] = p(0.15, -0.1, 0, 8, 20, 13), ["Left Leg"] = p(-0.15, -0.1, 0, 17, 51, 2),
 			} },
 		},
 	},
-	-- Coup 3 (final, images 40 → 56) : lame levée en pivotant, armée derrière l'épaule, coup
-	-- de face puis le corps continue de tourner et finit accroupi, lame basse.
+	-- Coup 3 (final) : l'épée remonte au-dessus de la tête (lame vers l'arrière), un temps
+	-- d'arrêt, puis elle s'abat droit devant ; pas en avant de la jambe gauche, corps qui plonge.
 	{
 		name = "swing3",
-		length = 0.5,
-		trail = { 0.12, 0.35 },
+		length = 0.45,
+		trail = { 0.12, 0.3 },
 		keys = {
 			{ time = 0, poses = {
-				Torso = p(0, -0.3, 0, -30, -90, 0), Head = p(0, 0.1, 0, 0, 0, 0),
-				["Right Arm"] = p(0.3, -0.1, 0, 60, -138, 126), ["Left Arm"] = p(-0.3, -0.1, 0, 49, -8, -20),
-				["Right Leg"] = p(0.15, -0.1, 0, 17, 2, -6), ["Left Leg"] = p(-0.15, -0.1, 0, 25, 2, -19),
+				Torso = p(0, -0.05, 0, 12, -10, 0), Head = p(0, 0.1, 0, -12, 10, -2),
+				["Right Arm"] = p(0.3, -0.1, 0, 17, -170, -177), ["Left Arm"] = p(-0.3, -0.1, 0, -22, 10, 180),
+				["Right Leg"] = p(0.15, -0.1, 0, -15, -6, 11), ["Left Leg"] = p(-0.15, -0.1, 0, -2, 23, -13),
 			} },
-			{ time = 0.133, poses = {
-				Torso = p(0, -0.2, 0, 8, -90, 0), Head = p(0, 0.1, 0, -8, 0, 0),
-				["Right Arm"] = p(0.3, -0.1, 0, -5, 177, -173), ["Left Arm"] = p(-0.3, -0.1, 0, 0, -90, -107),
-				["Right Leg"] = p(0.15, -0.1, 0, -26, 0, 0), ["Left Leg"] = p(-0.15, -0.1, 0, 7, 0, 0),
+			{ time = 0.12, poses = {
+				Torso = p(0, -0.07, 0, 12, -10, 0), Head = p(0, 0.1, 0, -12, 10, -2),
+				["Right Arm"] = p(0.3, -0.1, 0, 17, -170, -177), ["Left Arm"] = p(-0.3, -0.1, 0, -22, 10, 180),
+				["Right Leg"] = p(0.15, -0.1, 0, -15, -6, 11), ["Left Leg"] = p(-0.15, -0.1, 0, -2, 23, -13),
 			} },
-			{ time = 0.233, poses = {
-				Torso = p(0, -0.3, 0, 4, 0, 3), Head = p(0, 0.1, 0, -4, 0, -3),
-				["Right Arm"] = p(0.3, -0.1, 0, -4, 0, 92), ["Left Arm"] = p(-0.3, -0.1, 0, 18, -16, -36),
-				["Right Leg"] = p(0.15, -0.1, 0, 4, -1, -3), ["Left Leg"] = p(-0.15, -0.1, 0, -9, 1, -14),
+			{ time = 0.2, ease = "CubicV2", poses = {
+				Torso = p(0, -0.45, 0, -22, 0, 0), Head = p(0, 0.1, 0, 22, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -43, 0, 180), ["Left Arm"] = p(-0.3, -0.1, 0, 78, 180, 180),
+				["Right Leg"] = p(0.15, -0.1, 0, 1, -12, 4), ["Left Leg"] = p(-0.15, -0.1, 0, 50, 12, 2),
 			} },
-			{ time = 0.3, ease = "CubicV2", poses = {
-				Torso = p(0, -0.8, 0, -19, 170, 17), Head = p(0, 0.1, 0, 7, -6, -7),
-				["Right Arm"] = p(0.3, -0.1, 0, -6, -71, 32), ["Left Arm"] = p(-0.3, -0.1, 0, 7, -16, -141),
-				["Right Leg"] = p(0.15, -0.1, 0, 21, -96, -6), ["Left Leg"] = p(-0.15, -0.1, 0, 36, -21, -36),
+			{ time = 0.27, poses = {
+				Torso = p(0, -0.5, 0, -26, 0, 0), Head = p(0, 0.1, 0, 26, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -54, 0, 180), ["Left Arm"] = p(-0.3, -0.1, 0, 40, -14, -44),
+				["Right Leg"] = p(0.15, -0.1, 0, 5, -12, 3), ["Left Leg"] = p(-0.15, -0.1, 0, 53, 13, 3),
 			} },
-			{ time = 0.5, poses = {
-				Torso = p(0, -0.85, 0, -19, 170, 17), Head = p(0, 0.1, 0, 7, -6, -7),
-				["Right Arm"] = p(0.3, -0.1, 0, -6, -71, 32), ["Left Arm"] = p(-0.3, -0.1, 0, 7, -16, -141),
-				["Right Leg"] = p(0.15, -0.1, 0, 21, -96, -6), ["Left Leg"] = p(-0.15, -0.1, 0, 36, -21, -36),
+			{ time = 0.45, poses = {
+				Torso = p(0, -0.53, 0, -26, 0, 0), Head = p(0, 0.1, 0, 26, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -54, 0, 180), ["Left Arm"] = p(-0.3, -0.1, 0, 40, -14, -44),
+				["Right Leg"] = p(0.15, -0.1, 0, 5, -12, 3), ["Left Leg"] = p(-0.15, -0.1, 0, 53, 13, 3),
 			} },
 		},
 	},
