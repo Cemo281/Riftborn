@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local Animations = require(ReplicatedStorage.Shared.Data.Animations)
 local Movement = require(ReplicatedStorage.Shared.Data.Movement)
+local RunWind = require(script.Parent.RunWind)
 
 local player = Players.LocalPlayer
 
@@ -26,7 +27,6 @@ local player = Players.LocalPlayer
 local SAMPLES = 24 -- poses clés par cycle (interpolation linéaire : la courbe est déjà échantillonnée)
 local MIN_MOVE_SPEED = 0.5 -- studs/s en dessous desquels on ne joue rien (Animate fait l'idle)
 local FADE = 0.15 -- secondes de fondu entre marche, course et arrêt
-local DUST_LIFETIME = 0.5
 
 -- Un membre : angle de balancier, angle vers l'intérieur, et décalage (membre « disloqué »).
 type Limb = {
@@ -81,8 +81,10 @@ local function walkPose(p: number): BodyPose
 end
 
 -- Course (référence course.mp4, relevée image par image à 30 i/s) : sprint d'anime.
--- Le cycle (~0,55 s) est fait de DEUX POSES TENUES, avec une bascule très rapide entre elles
--- (1 à 2 images sur ~8,5 par pas). Pendant une pose, les membres continuent de dériver lentement
+-- Le cycle est fait de DEUX POSES, avec une bascule entre elles. Dans la référence, la bascule
+-- dure 1 à 2 images ; trop brutal en jeu (retour du développeur) : elle prend ici ~40 % du pas,
+-- pour qu'on voie le bras partir en avant et la jambe partir en arrière. Les bras suivent les
+-- jambes avec un petit retard. Pendant une pose, les membres continuent de dériver lentement
 -- (la jambe arrière part de plus en plus loin, la jambe avant descend vers le sol).
 -- Angles « vus du sol » (0 = vertical, + = vers l'avant) ; le code ajoute l'inclinaison du buste.
 --   buste ~45° ; jambe avant +18° → +46° ; jambe arrière −60° → −88° (presque à l'horizontale) ;
@@ -90,7 +92,8 @@ end
 --   bras arrière à l'horizontale, un peu au-dessus de l'épaule (−90° → −105°).
 -- Le corps reste en l'air pendant les poses et ne descend qu'au moment de la bascule (appui).
 local RUN_LEAN = 45
-local SWITCH_SHARPNESS = 3 -- plus grand = bascule plus rapide entre les deux poses
+local SWITCH_SHARPNESS = 1.3 -- plus grand = bascule plus rapide entre les deux poses (3 = référence)
+local ARM_LAG = 0.3 -- radians de phase : retard des bras sur les jambes
 
 -- Mélange entre l'angle « derrière » et l'angle « devant », avec la dérive pendant la pose.
 -- w : 0 = membre derrière, 1 = membre devant ; d : 0..1, avancement dans la pose.
@@ -100,14 +103,19 @@ local function held(w: number, d: number, back0: number, back1: number, front0: 
 	return back + (front - back) * w
 end
 
+-- Position dans le pas pour une phase : f (-1..1, qui est devant) et d (0..1, avancement dans la pose).
+local function stride(p: number): (number, number)
+	local f = math.tanh(SWITCH_SHARPNESS * math.sin(p)) / math.tanh(SWITCH_SHARPNESS)
+	return f, (p % math.pi) / math.pi
+end
+
 local function runPose(p: number): BodyPose
-	local s = math.sin(p) -- > 0 : jambe droite devant, bras gauche devant
-	local f = math.tanh(SWITCH_SHARPNESS * s) / math.tanh(SWITCH_SHARPNESS) -- presque carré : poses tenues
-	local d = (p % math.pi) / math.pi -- avancement dans la pose en cours (0 → 1)
+	local f, d = stride(p) -- f > 0 : jambe droite devant, bras gauche devant
+	local fa, da = stride(p - ARM_LAG) -- les bras suivent avec un petit retard
 	local rightLegFront = (f + 1) / 2 -- 0..1
 	local leftLegFront = 1 - rightLegFront
-	local rightArmFront = leftLegFront -- bras opposé à la jambe
-	local leftArmFront = rightLegFront
+	local leftArmFront = (fa + 1) / 2 -- bras opposé à la jambe
+	local rightArmFront = 1 - leftArmFront
 	local hold = math.abs(f) -- 1 pendant une pose, 0 au moment de la bascule
 
 	local function leg(front: number): Limb
@@ -116,18 +124,18 @@ local function runPose(p: number): BodyPose
 	end
 	local function arm(front: number): Limb
 		-- bras avant : avancé, devant la poitrine ; bras arrière : remonté au-dessus de l'épaule
-		return limb(RUN_LEAN + held(front, d, -95, -112, 86, 104), 30 * front - 5,
+		return limb(RUN_LEAN + held(front, da, -95, -112, 86, 104), 30 * front - 5,
 			0.45 * front - 0.15 * (1 - front), 0.1 * front + 0.35 * (1 - front), -0.45 * front)
 	end
 
 	return {
 		lean = RUN_LEAN - 4 * (1 - hold), -- se redresse un peu à l'appui
 		roll = 4 * f,
-		yaw = 8 * f, -- épaule du bras avant légèrement avancée
+		yaw = 8 * fa, -- épaule du bras avant légèrement avancée
 		bob = -0.2 + 0.25 * hold, -- en l'air pendant les poses, descend à l'appui
 		forward = 0.15,
 		headUp = RUN_LEAN + 3,
-		headYaw = -4 * f,
+		headYaw = -4 * fa,
 		rightArm = arm(rightArmFront),
 		leftArm = arm(leftArmFront),
 		rightLeg = leg(rightLegFront),
@@ -137,7 +145,7 @@ end
 
 local CYCLES: { [string]: Cycle } = {
 	walk = { duration = 1.0, speed = Movement.walkSpeed, pose = walkPose },
-	run = { duration = 0.55, speed = Movement.runSpeed, pose = runPose },
+	run = { duration = 0.6, speed = Movement.runSpeed, pose = runPose },
 }
 
 ----------------------------------------------------------------------
@@ -232,31 +240,7 @@ local ids: { [string]: string } = {}
 local tracks: { [string]: AnimationTrack } = {}
 local current: string? = nil
 local humanoid: Humanoid? = nil
-
--- Petit nuage de poussière aux pieds quand la course démarre.
-local function dustPuff(root: BasePart)
-	local attachment = Instance.new("Attachment")
-	attachment.Position = Vector3.new(0, -2.8, 0.5)
-	attachment.Parent = root
-
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	emitter.Color = ColorSequence.new(Color3.fromRGB(215, 205, 185))
-	emitter.Transparency = NumberSequence.new(0.4, 1)
-	emitter.Size = NumberSequence.new(0.6, 2)
-	emitter.Lifetime = NumberRange.new(0.3, DUST_LIFETIME)
-	emitter.Speed = NumberRange.new(4, 7)
-	emitter.SpreadAngle = Vector2.new(70, 20)
-	emitter.EmissionDirection = Enum.NormalId.Back
-	emitter.Drag = 4
-	emitter.Rate = 0
-	emitter.Parent = attachment
-	emitter:Emit(10)
-
-	task.delay(DUST_LIFETIME + 0.1, function()
-		attachment:Destroy()
-	end)
-end
+local lastRunPhase: number? = nil -- pour repérer chaque appui de la course
 
 local function setState(name: string?)
 	if name == current then
@@ -267,9 +251,10 @@ local function setState(name: string?)
 	end
 	if name and tracks[name] then
 		tracks[name]:Play(FADE)
+		lastRunPhase = nil
 		local h = humanoid
 		if name == "run" and h and h.RootPart then
-			dustPuff(h.RootPart)
+			RunWind.burst(h.RootPart, true)
 		end
 	end
 	current = name
@@ -297,6 +282,15 @@ local function update()
 	if track then
 		-- Les pas suivent la vitesse réelle (pente, ralentissement).
 		track:AdjustSpeed(math.clamp(speed / CYCLES[name].speed, 0.5, 1.5))
+		-- Coup de vent à chaque appui : la course bascule aux phases 0 et 0,5 du cycle.
+		if name == "run" and track.Length > 0 then
+			local phase = track.TimePosition / track.Length
+			local last = lastRunPhase
+			if last and (phase < last or (last < 0.5 and phase >= 0.5)) then
+				RunWind.burst(h.RootPart)
+			end
+			lastRunPhase = phase
+		end
 	end
 end
 

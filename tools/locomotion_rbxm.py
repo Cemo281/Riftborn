@@ -18,18 +18,21 @@ def walk(p):
     return dict(lean=3,roll=4*s,yaw=5*s,bob=0.08*math.cos(2*p),forward=0,headUp=0,headYaw=-2.5*s,
         rightArm=limb(-18*s,4),leftArm=limb(18*s,4),rightLeg=limb(28*s,-3),leftLeg=limb(-28*s,-3))
 RL=45
-SHARP=3
+SHARP=1.3
+ARM_LAG=0.3
+def stride(p):
+    return math.tanh(SHARP*math.sin(p))/math.tanh(SHARP),(p%math.pi)/math.pi
 def held(w,d,b0,b1,f0,f1):
     b=b0+(b1-b0)*d; fr=f0+(f1-f0)*d
     return b+(fr-b)*w
 def run(p):
-    s=math.sin(p); f=math.tanh(SHARP*s)/math.tanh(SHARP); d=(p%math.pi)/math.pi
-    rL=(f+1)/2; lL=1-rL; rA=lL; lA=rL; hold=abs(f)
+    f,d=stride(p); fa,da=stride(p-ARM_LAG)
+    rL=(f+1)/2; lL=1-rL; lA=(fa+1)/2; rA=1-lA; hold=abs(f)
     def leg(fr):return limb(RL+held(fr,d,-65,-98,22,54),0,0.2*fr-0.1*(1-fr),0.35*(1-fr),0)
-    def arm(fr):return limb(RL+held(fr,d,-95,-112,86,104),30*fr-5,0.45*fr-0.15*(1-fr),0.1*fr+0.35*(1-fr),-0.45*fr)
-    return dict(lean=RL-4*(1-hold),roll=4*f,yaw=8*f,bob=-0.2+0.25*hold,forward=0.15,headUp=RL+3,headYaw=-4*f,
+    def arm(fr):return limb(RL+held(fr,da,-95,-112,86,104),30*fr-5,0.45*fr-0.15*(1-fr),0.1*fr+0.35*(1-fr),-0.45*fr)
+    return dict(lean=RL-4*(1-hold),roll=4*f,yaw=8*fa,bob=-0.2+0.25*hold,forward=0.15,headUp=RL+3,headYaw=-4*fa,
       rightArm=arm(rA),leftArm=arm(lA),rightLeg=leg(rL),leftLeg=leg(lL))
-CYCLES={"walk":(1.0,walk),"run":(0.55,run)}
+CYCLES={"walk":(1.0,walk),"run":(0.6,run)}
 def rx(a):c,s=math.cos(a),math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]]
 def ry(a):c,s=math.cos(a),math.sin(a);return [[c,0,s],[0,1,0],[-s,0,c]]
 def rz(a):c,s=math.cos(a),math.sin(a);return [[c,-s,0],[s,c,0],[0,0,1]]
