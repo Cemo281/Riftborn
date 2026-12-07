@@ -14,6 +14,13 @@ Ces règles complètent les skills `dev-luau-roblox` et `gestion-projet-jeu-robl
 - git ne versionne que `docs/` et `.claude/`. Après chaque tâche validée : case cochée dans `docs/TASKS.md`, avancement mis à jour dans `docs/ROADMAP.md`, commit `T1.3: …`.
 - Architecture de référence : `docs/ARCHITECTURE.md` (serveur qui fait autorité, config dans `ReplicatedStorage.Shared.Data`, 1 service = 1 responsabilité).
 
+## Rythme : enchaîner les tâches liées
+
+- Quand plusieurs tâches se suivent et vont ensemble (ex. IA de l'ennemi → ses attaques → mort et réapparition → effets visuels), **les faire d'une traite**, sans s'arrêter entre elles. S'arrêter coûte trop de temps.
+- Pour chaque tâche du lot : coder → tester par MCP → corriger → cocher + commit. Puis passer à la suivante sans attendre.
+- S'arrêter seulement : à la fin du lot ou du jalon, quand un test manuel de l'utilisateur est indispensable pour continuer, ou quand une décision de design lui revient.
+- À la fin : un seul compte rendu court de tout le lot (ce qui marche, ce qui a été corrigé, ce qu'il doit regarder lui-même).
+
 ## Tests : Claude les fait lui-même
 
 - Tout ce qui peut se tester par MCP, Claude le teste : barre de commande, Play, `execute_luau` côté Server/Client, clics simulés, lecture de l'Output.
