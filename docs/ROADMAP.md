@@ -6,7 +6,7 @@
 |---|---|---|---|
 | M0 | Setup | ✅ | 3 / 3 |
 | M1 | Combat de base | ✅ | 9 / 9 |
-| M2 | Vagues | ⬜ | 0 / 9 |
+| M2 | Vagues | 🟨 | 4 / 9 |
 | M3 | Progression | ⬜ | – |
 | M4 | Forge | ⬜ | – |
 | M5 | Pouvoirs | ⬜ | – |

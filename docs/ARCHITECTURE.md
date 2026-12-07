@@ -33,7 +33,8 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 
 **Autres éléments de la place :**
 - `Workspace.Nexus` : le hub (Forge, Portail)
-- `Workspace.Arena` : l'Archipel Brisé, avec un dossier `SpawnPoints`
+- `Workspace.Arena` : l'Archipel Brisé (îles, ponts, décor, `SpawnLocation` des joueurs) et le dossier `SpawnPoints` des ennemis ; la mer est en Terrain (eau)
+- `Workspace.Enemies` : créé par `EnemyService`, contient les ennemis en jeu
 - `ServerStorage.EnemyModels` : les modèles d'ennemis (Toolbox, scripts retirés)
 - `ServerStorage.WeaponModels` : les modèles 3D des armes
 
@@ -78,7 +79,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Types` | Types Luau partagés (données joueur, arme, ennemi…). |
 | `Data/Weapons` | Armes : dégâts, portée, cooldown, rareté, recette, coût d'amélioration. |
 | `Data/Enemies` | Ennemis et boss : PV, dégâts, vitesse, table de drops. |
-| `Data/Waves` | Composition des vagues et formules de difficulté. |
+| `Data/Waves` | Durées, et `Waves.get(n)` : composition de la vague n (selon `firstWave` / `spawnWeight` des ennemis), boss, multiplicateurs de PV et de dégâts. |
 | `Data/Fruits` | Fruits Primordiaux : dégâts, cooldown, effets. |
 | `Data/Echoes` | Échos : capacité, cooldown, bonus par niveau. |
 | `Data/Materials` | Liste des matériaux (Fer de faille, Cristal, Essence de boss). |
@@ -113,7 +114,7 @@ flowchart LR
     FC -- EquipWeapon / EquipPower --> IS
     HUD -- EnterPortal --> HS
     DS -- PlayerDataChanged --> HUD
-    WS -- WaveChanged --> HUD
+    WS -. attributs de vague .-> HUD
     CS -- DamageDealt --> HUD
     IS -- LootPicked --> HUD
 ```
@@ -131,9 +132,10 @@ flowchart LR
 | `EnterPortal` | C → S | *(aucun)* | joueur au Nexus, près du Portail |
 | `GetPlayerData` | C → S (RemoteFunction) | *(aucun)* | renvoie une copie des données |
 | `PlayerDataChanged` | S → C | `data` (copie) | – |
-| `WaveChanged` | S → C | `wave: number, state: string` | – |
 | `DamageDealt` | S → C | `position: Vector3, amount: number` | – |
 | `LootPicked` | S → C | `items: {[string]: number}` | – |
+
+**État de la partie :** pas de Remote. `WaveService` publie des attributs sur `ReplicatedStorage` (`WaveState`, `Wave`, `WaveEndsAt`, `EnemiesLeft`), copiés chez tous les clients, y compris ceux qui arrivent en cours de partie.
 
 Exemple d'une attaque :
 

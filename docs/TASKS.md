@@ -90,25 +90,25 @@ stateDiagram-v2
     Defaite --> Attente : remise à zéro
 ```
 
-- [ ] **T2.1 : Config des vagues**
+- [x] **T2.1 : Config des vagues**
   - Scripts : `ReplicatedStorage.Shared.Data.Waves`, `ReplicatedStorage.Shared.Types`
   - Dépend de : M1
   - Contenu : vagues 1 à 20 (ennemis par type, multiplicateurs de PV et de dégâts), mini-boss à la vague 5, boss à la vague 10, formule de difficulté après la vague 20.
   - Test : la config de chaque vague de 1 à 30 se lit sans erreur, et la difficulté monte.
 
-- [ ] **T2.2 : Arène Archipel Brisé (première version) et points d'apparition**
+- [x] **T2.2 : Arène Archipel Brisé (première version) et points d'apparition**
   - Scripts : aucun (place Studio : `Workspace.Arena`, `Workspace.Arena.SpawnPoints`)
   - Dépend de : –
   - Contenu : quelques îles simples (Parts, modèles gratuits nettoyés), 4 à 6 points d'apparition au bord.
   - Test : capture d'écran de l'arène ; le joueur apparaît dans l'arène et peut marcher sur toutes les îles.
 
-- [ ] **T2.3 : WaveService : enchaîner les vagues**
+- [x] **T2.3 : WaveService : enchaîner les vagues**
   - Scripts : `ServerScriptService.Services.WaveService`, `ServerScriptService.Services.EnemyService`, `ServerScriptService.Main`
   - Dépend de : T2.1, T2.2
   - Contenu : états Attente → Combat → Pause → vague suivante ; les ennemis apparaissent aux SpawnPoints avec les multiplicateurs de la vague. Remplace le pirate de test de M1.
   - Test : les vagues 1, 2, 3 s'enchaînent seules ; chaque vague a le bon nombre d'ennemis et les bons PV.
 
-- [ ] **T2.4 : Afficher le numéro de vague**
+- [x] **T2.4 : Afficher le numéro de vague**
   - Scripts : `ReplicatedStorage.Shared.Remotes`, `ServerScriptService.Services.WaveService`, `StarterPlayerScripts.Controllers.HudController`
   - Dépend de : T2.3
   - Contenu : Remote `WaveChanged(wave, state)` ; texte « Vague 3 » en haut de l'écran, compte à rebours pendant la pause.
