@@ -30,7 +30,7 @@
   - Contenu : Épée, Katana, Lance (dégâts, portée, cooldown) et un ennemi « Pirate de faille » (PV, dégâts, vitesse, portée).
   - Test dans Studio : dans la barre de commande, `require(game.ReplicatedStorage.Shared.Data.Weapons).Epee.baseDamage` affiche la bonne valeur.
 
-- [ ] **T1.2 : Module Remotes**
+- [x] **T1.2 : Module Remotes**
   - Scripts : `ReplicatedStorage.Shared.Remotes`, `ServerScriptService.Main`
   - Dépend de : T0.3
   - Contenu : le serveur crée les RemoteEvents dans un dossier `ReplicatedStorage.Remotes` ; le client les récupère avec `WaitForChild`.
