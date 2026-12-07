@@ -1,0 +1,35 @@
+--!strict
+--[[
+	Weapons
+
+	Config des armes : dégâts, portée, cooldown, rareté, recette et coût d'amélioration. Ajouter une arme = ajouter une entrée.
+]]
+
+local Types = require(script.Parent.Parent.Types)
+
+local Weapons: { [string]: Types.WeaponConfig } = {
+	Epee = {
+		displayName = "Épée",
+		rarity = "Commun",
+		baseDamage = 10,
+		range = 6,
+		cooldown = 0.5,
+	},
+	Katana = {
+		displayName = "Katana",
+		rarity = "Rare",
+		baseDamage = 14,
+		range = 6,
+		cooldown = 0.6,
+	},
+	Lance = {
+		displayName = "Lance",
+		rarity = "Rare",
+		baseDamage = 16,
+		range = 9, -- plus longue portée, mais plus lente
+		cooldown = 0.9,
+	},
+}
+
+-- table.freeze : la config est en lecture seule, aucun script ne peut la modifier par erreur.
+return table.freeze(Weapons)

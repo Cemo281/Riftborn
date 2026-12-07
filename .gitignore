@@ -8,3 +8,6 @@
 # Système
 .DS_Store
 Thumbs.db
+
+# Rojo
+sourcemap.json

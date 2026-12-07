@@ -1,0 +1,45 @@
+--!strict
+--[[
+	Remotes
+
+	Crée (côté serveur) et récupère (côté client) tous les RemoteEvents du jeu, au même endroit.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+-- Liste de tous les RemoteEvents du jeu. Ajouter un Remote = ajouter son nom ici.
+local EVENT_NAMES = {
+	"AttackRequest", -- C -> S : le joueur veut attaquer
+	"DamageDealt", -- S -> C : afficher un nombre de dégâts
+}
+
+local FOLDER_NAME = "Remotes"
+
+local Remotes = {}
+
+-- Appelé une seule fois par le serveur, au démarrage.
+function Remotes.init()
+	assert(RunService:IsServer(), "Remotes.init doit être appelé par le serveur")
+	assert(not ReplicatedStorage:FindFirstChild(FOLDER_NAME), "Remotes.init appelé deux fois")
+
+	local folder = Instance.new("Folder")
+	folder.Name = FOLDER_NAME
+	for _, name in EVENT_NAMES do
+		local remote = Instance.new("RemoteEvent")
+		remote.Name = name
+		remote.Parent = folder
+	end
+	-- On range le dossier à la fin : le client voit tous les Remotes d'un coup.
+	folder.Parent = ReplicatedStorage
+end
+
+-- Serveur et client : récupère un RemoteEvent par son nom.
+-- Côté client, attend qu'il soit arrivé du serveur.
+function Remotes.get(name: string): RemoteEvent
+	assert(table.find(EVENT_NAMES, name), "Remote inconnu : " .. name)
+	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
+	return folder:WaitForChild(name) :: RemoteEvent
+end
+
+return Remotes

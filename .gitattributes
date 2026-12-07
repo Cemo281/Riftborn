@@ -1,0 +1,5 @@
+# Le code Luau garde des fins de ligne LF, comme dans Studio (sinon Rojo y glisserait des \r).
+*.luau text eol=lf
+*.lua text eol=lf
+*.json text eol=lf
+*.toml text eol=lf

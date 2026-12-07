@@ -6,7 +6,15 @@
 2. **Le serveur ne fait jamais confiance au client** : il vérifie le type et la valeur de chaque argument, et limite la fréquence des demandes (`RateLimit`).
 3. **Les données du jeu sont en config** (`ReplicatedStorage.Shared.Data`). Ajouter une arme = ajouter une entrée dans `Data.Weapons`.
 4. **1 service = 1 responsabilité.** Seul `DataService` parle au DataStore.
-5. **Pas de Rojo : tout le code vit dans la place Studio** et il est écrit avec le MCP. La place est la référence ; son historique de versions (File > Version History) sert de filet de sécurité. Le dépôt git ne contient que la documentation (`docs/`) et le skill du projet (`.claude/skills/riftborn-dev`). **Sauvegarder la place** après chaque tâche validée.
+5. **Le code vit dans `src/`, synchronisé par Rojo** (`default.project.json`, Rojo épinglé dans `rokit.toml`). git est la référence pour le code. Les fichiers de `src/` remplacent le code dans Studio : on ne modifie jamais un script directement dans Studio. Rojo ne gère que les 3 dossiers de code ci-dessous ; la map, les modèles (`ServerStorage`) et le reste de la place restent dans Studio, avec l'historique de versions comme filet de sécurité.
+
+| Dossier | Dans Studio |
+|---|---|
+| `src/server/` | `ServerScriptService` |
+| `src/shared/` | `ReplicatedStorage.Shared` |
+| `src/client/` | `StarterPlayer.StarterPlayerScripts` |
+
+Nommage : `Nom.luau` = ModuleScript, `Nom.server.luau` = Script, `Nom.client.luau` = LocalScript, un dossier = Folder.
 
 ## 2. Arborescence (dans Studio)
 

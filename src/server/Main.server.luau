@@ -1,0 +1,23 @@
+--[[
+	Main (point d'entrée serveur)
+
+	Démarre tous les services du jeu dans le bon ordre :
+	DataService d'abord (les autres ont besoin des données joueur), puis les autres.
+	Aucune logique de jeu ici : ce script ne fait que lancer les services.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local CombatService = require(ServerScriptService.Services.CombatService)
+local EnemyService = require(ServerScriptService.Services.EnemyService)
+local WaveService = require(ServerScriptService.Services.WaveService)
+
+-- Les Remotes d'abord : les services et les clients en ont besoin.
+Remotes.init()
+CombatService.init()
+EnemyService.init()
+WaveService.init() -- en dernier : lance la partie
+
+print("[Riftborn] Serveur démarré")
