@@ -95,7 +95,7 @@ local SWITCH_SHARPNESS = 1.3 -- plus grand = bascule plus rapide entre les deux 
 local ARM_LAG = 0.3 -- radians de phase : retard des bras sur les jambes
 -- Buste (avec tête et bras) descendu vers les jambes, le long de sa propre inclinaison, en studs.
 -- Les jambes sont compensées : elles ne bougent pas, le corps est juste plus ramassé (comme la référence).
-local TORSO_SINK = 0.7
+local TORSO_SINK = 0.4
 
 -- Mélange entre l'angle « derrière » et l'angle « devant », avec la dérive pendant la pose.
 -- w : 0 = membre derrière, 1 = membre devant ; d : 0..1, avancement dans la pose.
@@ -133,7 +133,7 @@ local function runPose(p: number): BodyPose
 		-- jambe avant : avancée sous le devant du buste ; jambe arrière : détachée loin derrière les hanches
 		local back = 1 - front
 		local l = shifted(RUN_LEAN + held(front, d, -65, -98, 26, 58), 0,
-			0.5 * front - 1.0 * back, -0.15 * front + 0.1 * back, 0)
+			0.5 * front - 0.6 * back, -0.15 * front + 0.1 * back, 0)
 		l.up += TORSO_SINK -- compense la descente du buste : les jambes restent en place
 		return l
 	end

@@ -20,7 +20,7 @@ def walk(p):
 RL=45
 SHARP=1.3
 ARM_LAG=0.3
-SINK=0.7
+SINK=0.4
 def stride(p):
     return math.tanh(SHARP*math.sin(p))/math.tanh(SHARP),(p%math.pi)/math.pi
 def held(w,d,b0,b1,f0,f1):
@@ -35,7 +35,7 @@ def run(p):
         return limb(sw,inw,wf*math.cos(a)-wu*math.sin(a),wf*math.sin(a)+wu*math.cos(a),out)
     def leg(fr):
         bk=1-fr
-        l=shifted(RL+held(fr,d,-65,-98,26,58),0,0.5*fr-1.0*bk,-0.15*fr+0.1*bk,0)
+        l=shifted(RL+held(fr,d,-65,-98,26,58),0,0.5*fr-0.6*bk,-0.15*fr+0.1*bk,0)
         l['up']+=SINK
         return l
     def arm(fr):
