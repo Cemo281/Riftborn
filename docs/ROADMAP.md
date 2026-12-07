@@ -5,7 +5,7 @@
 | Jalon | Nom | Statut | Tâches faites |
 |---|---|---|---|
 | M0 | Setup | ✅ | 3 / 3 |
-| M1 | Combat de base | 🟨 | 1 / 9 |
+| M1 | Combat de base | 🟨 | 2 / 9 |
 | M2 | Vagues | ⬜ | – |
 | M3 | Progression | ⬜ | – |
 | M4 | Forge | ⬜ | – |
