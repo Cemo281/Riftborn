@@ -3,11 +3,13 @@
 	EffectsController
 
 	Effets visuels et sonores : nombres de dégâts et retours à l'impact
-	(arrêt sur image, étincelles, entaille, son, tremblement de caméra).
+	(arrêt sur image, éclair, éclat en rayons, entaille, anneau, étincelles, son,
+	tremblement de caméra, écran plus clair au coup final).
 	Tout est local au joueur qui frappe : le serveur lui envoie DamageDealt pour chaque cible touchée.
 ]]
 
 local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,14 +17,15 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Vfx = require(ReplicatedStorage.Shared.Data.Vfx)
 local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
 
 local player = Players.LocalPlayer
+local COLORS = Vfx.colors
 
 -- Nombres de dégâts
 local NUMBER_DURATION = 0.8
 local NUMBER_RISE = 3 -- studs
-
 
 -- Arrêt sur image (hitstop) : les animations du joueur se figent un court instant.
 local HITSTOP_DURATION = 0.06 -- secondes
@@ -33,15 +36,18 @@ local SHAKE_AMPLITUDE = 0.12 -- studs
 local FINISHER_SHAKE_AMPLITUDE = 0.3
 local SHAKE_DURATION = 0.15 -- secondes
 
--- Étincelles
-local SPARK_COUNT = 10
-local FINISHER_SPARK_COUNT = 22
-local IMPACT_HEIGHT = -1.5 -- la position reçue est au-dessus de la cible : on redescend vers le torse
-local PARTICLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
+-- Impact : tailles en studs ; la position reçue est au-dessus de la cible, on redescend vers le torse
+local IMPACT_HEIGHT = -1.5
+local SPARK_COUNT = 14
+local FINISHER_SPARK_COUNT = 30
+local STAR_SIZE = 7
+local CUT_SIZE = 7
+local RING_SIZE = 8
+local FINISHER_SCALE = 1.35
 
--- Entaille (trait fin à l'impact) : taille en studs et étirement (Squash > 0 = plus long, plus fin)
-local CUT_SIZE = 1.7
-local CUT_SQUASH = 1.6
+-- Coup final : écran un peu plus clair pendant un instant
+local SCREEN_FLASH_BRIGHTNESS = 0.12
+local SCREEN_FLASH_TIME = 0.12
 
 -- Son d'impact (son de base de Roblox, toujours disponible)
 local IMPACT_SOUND_ID = "rbxasset://sounds/impact_explosion_03.mp3"
@@ -56,7 +62,10 @@ local EffectsController = {}
 local impactAttachment: Attachment
 local sparkEmitter: ParticleEmitter
 local flashEmitter: ParticleEmitter
+local starEmitter: ParticleEmitter
 local cutEmitter: ParticleEmitter
+local ringEmitter: ParticleEmitter
+local screenFlash: ColorCorrectionEffect
 local impactSound: Sound
 local lastSwingEffect = -math.huge
 
@@ -101,68 +110,105 @@ end
 
 -- Un seul point d'émission réutilisé pour tous les impacts : Emit() lâche les particules
 -- tout de suite, puis elles vivent seules dans le monde. Aucun objet n'est créé par coup.
+local function newEmitter(name: string, texture: string): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = name
+	emitter.Enabled = false
+	emitter.Texture = texture
+	emitter.LightEmission = 1
+	emitter.LightInfluence = 0
+	emitter.Speed = NumberRange.new(0)
+	emitter.Parent = impactAttachment
+	return emitter
+end
+
 local function createImpactEffects()
 	impactAttachment = Instance.new("Attachment")
 	impactAttachment.Name = "ImpactEffects"
 	impactAttachment.Parent = workspace.Terrain
 
-	sparkEmitter = Instance.new("ParticleEmitter")
-	sparkEmitter.Name = "Sparks"
-	sparkEmitter.Enabled = false
-	sparkEmitter.Texture = PARTICLE_TEXTURE
-	sparkEmitter.Color = ColorSequence.new(Color3.fromRGB(255, 245, 200), Color3.fromRGB(255, 150, 40))
-	sparkEmitter.LightEmission = 1
-	sparkEmitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.5),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	sparkEmitter.Transparency = NumberSequence.new(0, 1)
-	sparkEmitter.Lifetime = NumberRange.new(0.15, 0.3)
-	sparkEmitter.Speed = NumberRange.new(12, 22)
-	sparkEmitter.SpreadAngle = Vector2.new(180, 180)
-	sparkEmitter.Drag = 6
-	sparkEmitter.Acceleration = Vector3.new(0, -20, 0)
-	sparkEmitter.Parent = impactAttachment
-
-	-- Éclair blanc très bref au point d'impact.
-	flashEmitter = Instance.new("ParticleEmitter")
-	flashEmitter.Name = "Flash"
-	flashEmitter.Enabled = false
-	flashEmitter.Texture = PARTICLE_TEXTURE
-	flashEmitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
-	flashEmitter.LightEmission = 1
+	-- Éclair : lueur blanche qui gonfle et s'éteint très vite.
+	flashEmitter = newEmitter("Flash", Vfx.texture("glow"))
+	flashEmitter.Color = ColorSequence.new(COLORS.core)
 	flashEmitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 2.5),
-		NumberSequenceKeypoint.new(1, 4),
+		NumberSequenceKeypoint.new(0, 2),
+		NumberSequenceKeypoint.new(0.3, 6),
+		NumberSequenceKeypoint.new(1, 7),
 	})
-	flashEmitter.Transparency = NumberSequence.new(0.2, 1)
-	flashEmitter.Lifetime = NumberRange.new(0.1)
-	flashEmitter.Speed = NumberRange.new(0)
-	flashEmitter.Parent = impactAttachment
+	flashEmitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	flashEmitter.Lifetime = NumberRange.new(0.12)
+	flashEmitter.ZOffset = 2
 
-	-- Entaille : un trait blanc fin et long en travers de la cible, qui s'ouvre puis s'efface.
-	cutEmitter = Instance.new("ParticleEmitter")
-	cutEmitter.Name = "Cut"
-	cutEmitter.Enabled = false
-	cutEmitter.Texture = PARTICLE_TEXTURE
-	cutEmitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 160, 255))
-	cutEmitter.LightEmission = 1
-	cutEmitter.LightInfluence = 0
-	cutEmitter.Squash = NumberSequence.new(CUT_SQUASH)
+	-- Éclat en rayons : traits fins qui partent du point d'impact.
+	starEmitter = newEmitter("Star", Vfx.texture("impactStar"))
+	starEmitter.Color = ColorSequence.new(COLORS.core, COLORS.glow)
+	starEmitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 3),
+		NumberSequenceKeypoint.new(1, STAR_SIZE),
+	})
+	starEmitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.5, 0.2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	starEmitter.Rotation = NumberRange.new(0, 360)
+	starEmitter.Lifetime = NumberRange.new(0.14)
+	starEmitter.ZOffset = 1.5
+
+	-- Entaille : un croissant fin qui traverse la cible, s'ouvre et s'efface.
+	cutEmitter = newEmitter("Cut", Vfx.texture("slashArc"))
+	cutEmitter.Color = ColorSequence.new(COLORS.core, COLORS.glow)
 	cutEmitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, CUT_SIZE * 0.35),
-		NumberSequenceKeypoint.new(0.25, CUT_SIZE),
-		NumberSequenceKeypoint.new(1, CUT_SIZE * 1.1),
+		NumberSequenceKeypoint.new(0, CUT_SIZE * 0.6),
+		NumberSequenceKeypoint.new(0.3, CUT_SIZE),
+		NumberSequenceKeypoint.new(1, CUT_SIZE * 1.15),
 	})
 	cutEmitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.4, 0.1),
+		NumberSequenceKeypoint.new(0.45, 0.1),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	cutEmitter.Lifetime = NumberRange.new(0.16)
-	cutEmitter.Speed = NumberRange.new(0)
-	cutEmitter.ZOffset = 1
-	cutEmitter.Parent = impactAttachment
+	cutEmitter.Lifetime = NumberRange.new(0.2)
+	cutEmitter.ZOffset = 2.5
+
+	-- Anneau : une onde face à la caméra qui s'élargit.
+	ringEmitter = newEmitter("Ring", Vfx.texture("ring"))
+	ringEmitter.Color = ColorSequence.new(COLORS.spark)
+	ringEmitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(1, RING_SIZE),
+	})
+	ringEmitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	ringEmitter.Lifetime = NumberRange.new(0.22)
+	ringEmitter.ZOffset = 1
+
+	-- Étincelles : traits étirés dans le sens de leur vitesse, qui ralentissent et retombent.
+	sparkEmitter = newEmitter("Sparks", Vfx.texture("spark"))
+	sparkEmitter.Color = ColorSequence.new(COLORS.core, COLORS.spark)
+	sparkEmitter.Orientation = Enum.ParticleOrientation.VelocityParallel
+	sparkEmitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.1),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparkEmitter.Squash = NumberSequence.new(1.2)
+	sparkEmitter.Transparency = NumberSequence.new(0, 0.6)
+	sparkEmitter.Lifetime = NumberRange.new(0.18, 0.35)
+	sparkEmitter.Speed = NumberRange.new(28, 48)
+	sparkEmitter.SpreadAngle = Vector2.new(180, 180)
+	sparkEmitter.Drag = 7
+	sparkEmitter.Acceleration = Vector3.new(0, -35, 0)
+
+	-- Éclaircissement bref de l'écran au coup final.
+	screenFlash = Instance.new("ColorCorrectionEffect")
+	screenFlash.Name = "ImpactFlash"
+	screenFlash.Enabled = false
+	screenFlash.Parent = Lighting
 
 	impactSound = Instance.new("Sound")
 	impactSound.Name = "ImpactSound"
@@ -171,18 +217,36 @@ local function createImpactEffects()
 	impactSound.Parent = SoundService
 end
 
-local function emitSparks(position: Vector3, isFinisher: boolean)
+local function emitImpact(position: Vector3, isFinisher: boolean)
 	impactAttachment.WorldPosition = position + Vector3.new(0, IMPACT_HEIGHT, 0)
-	sparkEmitter:Emit(if isFinisher then FINISHER_SPARK_COUNT else SPARK_COUNT)
+	local scale = if isFinisher then FINISHER_SCALE else 1
 	flashEmitter:Emit(1)
+	starEmitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 3 * scale),
+		NumberSequenceKeypoint.new(1, STAR_SIZE * scale),
+	})
+	starEmitter:Emit(1)
+	ringEmitter:Emit(if isFinisher then 2 else 1)
+	sparkEmitter:Emit(if isFinisher then FINISHER_SPARK_COUNT else SPARK_COUNT)
 	-- Entaille en diagonale (sens au hasard) ; au coup final, une deuxième qui la croise.
-	local angle = (if math.random() < 0.5 then 1 else -1) * math.random(30, 60)
+	local angle = (if math.random() < 0.5 then 1 else -1) * math.random(25, 55)
 	cutEmitter.Rotation = NumberRange.new(angle)
 	cutEmitter:Emit(1)
 	if isFinisher then
-		cutEmitter.Rotation = NumberRange.new(angle + 90)
+		cutEmitter.Rotation = NumberRange.new(angle + 180 - 2 * angle)
 		cutEmitter:Emit(1)
 	end
+end
+
+-- Écran un peu plus clair et contrasté pendant un très court instant.
+local function flashScreen()
+	screenFlash.Brightness = SCREEN_FLASH_BRIGHTNESS
+	screenFlash.Contrast = 0.15
+	screenFlash.Enabled = true
+	TweenService:Create(screenFlash, TweenInfo.new(SCREEN_FLASH_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Brightness = 0,
+		Contrast = 0,
+	}):Play()
 end
 
 local function playImpactSound(isFinisher: boolean)
@@ -257,7 +321,7 @@ local function onDamageDealt(position: Vector3, damage: number, comboIndex: numb
 	local isFinisher = comboIndex ~= nil and comboIndex == comboLength()
 
 	showDamageNumber(position, damage, isFinisher)
-	emitSparks(position, isFinisher)
+	emitImpact(position, isFinisher)
 
 	local now = os.clock()
 	if now - lastSwingEffect < SWING_GROUP_WINDOW then
@@ -268,6 +332,9 @@ local function onDamageDealt(position: Vector3, damage: number, comboIndex: numb
 	playImpactSound(isFinisher)
 	hitstop(if isFinisher then FINISHER_HITSTOP_DURATION else HITSTOP_DURATION)
 	startShake(if isFinisher then FINISHER_SHAKE_AMPLITUDE else SHAKE_AMPLITUDE)
+	if isFinisher then
+		flashScreen()
+	end
 end
 
 function EffectsController.init()
