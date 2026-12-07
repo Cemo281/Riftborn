@@ -23,7 +23,7 @@ ServerScriptService
 ├── Main (Script)                 -> point d'entrée : démarre les services
 ├── Services/      (Folder)       -> CombatService, DataService, …
 ├── Enemies/       (Folder)       -> EnemyAI
-│   └── Bosses/    (Folder)       -> Brisecoque, CapitaineVortex
+│   └── Bosses/    (Folder)       -> Brisecoque, CapitaineVortex, Telegraph
 ├── Powers/        (Folder)       -> FruitFeu, EchoGardien
 └── Util/          (Folder)       -> RateLimit
 
@@ -54,7 +54,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Main` | Démarre tous les services dans le bon ordre. |
 | `Services/DataService` | Charge et sauvegarde les données des joueurs (seul accès au DataStore). |
 | `Services/CombatService` | Valide les attaques (cooldown, portée) et applique tous les dégâts. |
-| `Services/EnemyService` | Fait apparaître, suit et retire les ennemis. |
+| `Services/EnemyService` | Fait apparaître, suit et retire les ennemis ; choisit leur comportement (`behavior` de la config : module de `Bosses/`, sinon `EnemyAI`). |
 | `Services/WaveService` | Gère les états des vagues et la montée de la difficulté. |
 | `Services/ProgressionService` | XP, niveaux, points de stats, effets des stats, remise à zéro. |
 | `Services/LootService` | Tire au sort les drops (or, matériaux, plans) à la mort d'un ennemi. |
@@ -62,9 +62,10 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Services/ForgeService` | Fabrication et amélioration des armes, déblocage dans le Codex. |
 | `Services/PowerService` | Équipe et déclenche le pouvoir du joueur (Fruit ou Écho). |
 | `Services/HubService` | Nexus et Portail : envoie le joueur dans l'arène et le ramène. |
-| `Enemies/EnemyAI` | Comportement d'un ennemi normal : poursuivre et attaquer. |
+| `Enemies/EnemyAI` | Comportement d'un ennemi normal : poursuivre et attaquer (fonctions réutilisées par les boss). |
 | `Enemies/Bosses/Brisecoque` | Mini-boss : charge en ligne droite. |
 | `Enemies/Bosses/CapitaineVortex` | Boss : aspiration puis onde de choc. |
+| `Enemies/Bosses/Telegraph` | Signaux visibles avant les attaques des boss (contour, ligne et disque au sol) et aides communes. |
 | `Powers/FruitFeu` | Capacité du Fruit de Feu : boule de feu + brûlure. |
 | `Powers/EchoGardien` | Capacité de l'Écho Gardien : esprit qui bloque une partie des coups. |
 | `Util/RateLimit` | Limite le nombre de demandes par joueur et par seconde. |

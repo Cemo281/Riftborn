@@ -114,19 +114,19 @@ stateDiagram-v2
   - Contenu : Remote `WaveChanged(wave, state)` ; texte « Vague 3 » en haut de l'écran, compte à rebours pendant la pause.
   - Test : le texte change à chaque vague, y compris pour un joueur qui rejoint en cours de partie.
 
-- [ ] **T2.5 : Deux nouveaux types d'ennemis**
+- [x] **T2.5 : Deux nouveaux types d'ennemis**
   - Scripts : `ReplicatedStorage.Shared.Data.Enemies`, place Studio (`ServerStorage.EnemyModels`)
   - Dépend de : T2.3
   - Contenu : « Mousse de faille » (rapide, fragile) et « Brute de faille » (lente, résistante). Modèles gratuits nettoyés par liste blanche ; même IA que le pirate.
   - Test : les deux types apparaissent dans les vagues prévues, avec leurs PV et leur vitesse.
 
-- [ ] **T2.6 : Mini-boss Quartier-maître Brisecoque (vague 5)**
+- [x] **T2.6 : Mini-boss Quartier-maître Brisecoque (vague 5)**
   - Scripts : `ServerScriptService.Enemies.Bosses.Brisecoque`, `ReplicatedStorage.Shared.Data.Enemies`
   - Dépend de : T2.5
   - Contenu : il charge en ligne droite vers un joueur (signal visible avant la charge), puis reprend la poursuite.
   - Test : vague 5 → Brisecoque apparaît, charge, et ses dégâts de charge sont ceux de la config.
 
-- [ ] **T2.7 : Boss Capitaine Vortex (vague 10)**
+- [x] **T2.7 : Boss Capitaine Vortex (vague 10)**
   - Scripts : `ServerScriptService.Enemies.Bosses.CapitaineVortex`, `ReplicatedStorage.Shared.Data.Enemies`
   - Dépend de : T2.6
   - Contenu : aspiration (attire les joueurs proches) puis onde de choc (dégâts autour de lui), avec un signal visible avant chaque attaque.

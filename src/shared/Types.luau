@@ -23,6 +23,31 @@ export type WeaponConfig = {
 	cooldown: number, -- en secondes entre deux attaques
 }
 
+-- Charge du mini-boss Brisecoque.
+export type ChargeConfig = {
+	minRange: number, -- distance minimale du joueur pour charger (studs)
+	maxRange: number, -- distance maximale du joueur pour charger (studs)
+	windup: number, -- durée du signal avant la charge (s)
+	distance: number, -- longueur de la charge (studs)
+	speed: number, -- vitesse pendant la charge (studs/s)
+	hitRadius: number, -- un joueur à cette distance de lui pendant la charge est touché (studs)
+	damage: number, -- dégâts de la charge (avant le multiplicateur de la vague)
+	cooldown: number, -- temps entre deux charges (s)
+}
+
+-- Aspiration puis onde de choc du boss Capitaine Vortex.
+export type VortexConfig = {
+	triggerRange: number, -- un joueur doit être à cette distance pour qu'il lance l'attaque (studs)
+	cooldown: number, -- temps entre deux attaques (s)
+	pullWindup: number, -- durée du signal avant l'aspiration (s)
+	pullRadius: number, -- les joueurs à cette distance sont attirés (studs)
+	pullDuration: number, -- durée de l'aspiration (s)
+	pullSpeed: number, -- vitesse d'attraction (studs/s), plus faible que la marche : on peut s'éloigner
+	shockWindup: number, -- durée du signal avant l'onde de choc (s)
+	shockRadius: number, -- rayon de l'onde de choc (studs)
+	shockDamage: number, -- dégâts de l'onde (avant le multiplicateur de la vague)
+}
+
 export type EnemyConfig = {
 	displayName: string,
 	maxHealth: number,
@@ -34,6 +59,10 @@ export type EnemyConfig = {
 	firstWave: number?, -- première vague où il peut apparaître
 	spawnWeight: number?, -- part des ennemis de la vague (plus c'est grand, plus il y en a)
 	knockbackResistance: number?, -- 0 = recule normalement (par défaut), 1 = ne recule pas (boss)
+	-- Boss seulement :
+	behavior: string?, -- module de ServerScriptService.Enemies.Bosses (sinon : EnemyAI)
+	charge: ChargeConfig?, -- Brisecoque
+	vortex: VortexConfig?, -- Capitaine Vortex
 }
 
 export type WaveConfig = {

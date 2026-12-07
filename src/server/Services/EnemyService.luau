@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local Types = require(ReplicatedStorage.Shared.Types)
 local Enemies = require(ReplicatedStorage.Shared.Data.Enemies)
 local EnemyAI = require(ServerScriptService.Enemies.EnemyAI)
 
@@ -19,6 +20,17 @@ local EnemyService = {}
 
 local enemiesFolder: Folder
 local aliveEnemies: { Model } = {}
+
+-- Un comportement d'ennemi : EnemyAI ou un module de Enemies/Bosses.
+type Behavior = {
+	start: (model: Model, config: Types.EnemyConfig, damageMultiplier: number) -> (),
+}
+
+local function getBossBehavior(name: string): Behavior
+	local module = ServerScriptService.Enemies.Bosses:FindFirstChild(name)
+	assert(module and module:IsA("ModuleScript"), "Comportement de boss manquant dans Enemies.Bosses : " .. name)
+	return (require :: any)(module) :: Behavior
+end
 
 -- Fait apparaître un ennemi de la config à la position donnée et renvoie son modèle.
 -- Les multiplicateurs viennent de la vague (1 = valeurs de la config).
@@ -36,6 +48,9 @@ function EnemyService.spawn(
 	local model = template:Clone()
 	model.Name = config.displayName -- affiché au-dessus de sa tête
 	model:SetAttribute("EnemyId", enemyId)
+	if config.behavior then
+		model:SetAttribute("IsBoss", true) -- pour l'affichage (barre de boss, etc.)
+	end
 
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local maxHealth = math.round(config.maxHealth * (healthMultiplier or 1))
@@ -63,7 +78,9 @@ function EnemyService.spawn(
 		end)
 	end)
 
-	EnemyAI.start(model, config, damageMultiplier or 1)
+	-- Comportement : celui du boss s'il en a un (Enemies/Bosses), sinon l'IA normale.
+	local behavior = if config.behavior then getBossBehavior(config.behavior) else EnemyAI
+	behavior.start(model, config, damageMultiplier or 1)
 	return model
 end
 
