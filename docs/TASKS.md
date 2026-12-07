@@ -24,7 +24,7 @@
 
 ## M1 : Combat de base
 
-- [ ] **T1.1 : Config des armes et des ennemis**
+- [x] **T1.1 : Config des armes et des ennemis**
   - Scripts : `ReplicatedStorage.Shared.Data.Weapons`, `ReplicatedStorage.Shared.Data.Enemies`, `ReplicatedStorage.Shared.Data.Rarities`, `ReplicatedStorage.Shared.Types`
   - Dépend de : T0.3
   - Contenu : Épée, Katana, Lance (dégâts, portée, cooldown) et un ennemi « Pirate de faille » (PV, dégâts, vitesse, portée).
