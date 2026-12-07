@@ -5,6 +5,7 @@
 | 2026-12-07 | ~~Code synchronisé par Rojo ; map et modèles dans la place Studio via MCP.~~ Remplacée le même jour par la ligne suivante. | – |
 | 2026-12-07 | ~~**Pas de Rojo.** Tout le code est écrit dans Studio via le MCP ; git ne garde que la doc.~~ Remplacée le même jour par la ligne suivante. | Choix du développeur : un seul outil, pas de synchronisation à gérer. |
 | 2026-12-07 | **Retour à Rojo.** Le code vit dans `src/` (git), synchronisé vers Studio par `rojo serve`. Map et modèles restent dans la place. | Permettre plusieurs sessions Claude en parallèle : chacune travaille dans son propre worktree git, et les branches se fusionnent. Sans fichiers, tous les agents écrivaient au même endroit dans Studio. |
+| 2026-12-07 | **Joueur en R6** (comme les ennemis). Marche par défaut, course en tenant Shift (clavier) ou L3 (manette). L'esquive devient une roulade animée. | Les références d'animation sont en R6 ; le R6 est beaucoup plus simple à animer. La marche garde la vitesse 16 pour ne pas changer l'équilibrage des ennemis. |
 | 2026-12-07 | Pas de bibliothèque externe (Knit, ProfileService…) au départ. | Garder le code simple et compréhensible pour un débutant en Luau. |
 | 2026-12-07 | Hub et arène dans la même place, Portail = déplacement du joueur. | La téléportation entre places est complexe à tester seul et inutile pour le MVP. |
 | 2026-12-07 | Une partie de vagues par serveur, partagée par tous ses joueurs. | Évite de gérer plusieurs arènes en parallèle. |

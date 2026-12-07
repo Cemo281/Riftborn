@@ -196,8 +196,45 @@ Règle commune : le client joue les animations et les effets tout de suite ; le 
   - Contenu : bref arrêt sur image (hitstop), petites particules et son à l'impact, léger tremblement de caméra.
   - Test : chaque coup qui touche montre l'effet ; pas de baisse de FPS avec 10 ennemis ; aucune erreur.
 
+### Animations (références : `docs/REFERENCES.md`)
+
+Méthode commune pour les animations :
+1. Les poses clés sont écrites en Luau, dans le module de la tâche.
+2. Le module construit une `KeyframeSequence` R6 dans Studio (via MCP), que l'on vérifie à l'œil avec des captures d'écran.
+3. On publie l'animation pour obtenir un ID : par Open Cloud si c'est possible (skill `rbx-open-cloud-usage`), sinon l'utilisateur fait clic droit > « Save to Roblox ».
+4. On range l'ID dans `ReplicatedStorage.Shared.Data.Animations`, chaque lot dans sa section.
+
+On s'inspire du rythme et des poses des références, sans copier leurs animations.
+
+- [ ] **T2b.9 : Passage du joueur en R6**
+  - Scripts : aucun (réglage de la place : Game Settings > Avatar > R6), puis vérification
+  - Dépend de : –
+  - Contenu : le joueur passe en R6, comme les ennemis. On vérifie que tout marche encore : combo, élan, double saut, esquive, arrêt sur image.
+  - Test : en Play, le personnage est R6 ; toutes les actions de M2b marchent, sans erreur.
+
+- [ ] **T2b.10 : Marche, course (sprint) et leurs animations**
+  - Scripts : `StarterPlayerScripts.Controllers.MovementController` (partie course seulement), `ReplicatedStorage.Shared.Data.Animations` (section `Locomotion`)
+  - Dépend de : T2b.9
+  - Contenu :
+    - Sans appui, le joueur **marche** (vitesse 16, inchangée pour garder l'équilibrage des ennemis). En tenant **Shift** (clavier) ou **L3** (manette), il **court** (vitesse 24, valeur en config). Sur mobile, un bouton à l'écran active ou coupe la course.
+    - Animations R6 de marche (calme, ~1 s pour deux pas, léger dandinement) et de course (corps penché en avant, bras qui pompent, ~0,5 s pour deux pas). Elles remplacent celles du script `Animate`.
+    - Optionnel : petit effet de vent ou de poussière au démarrage de la course.
+  - Test : sans Shift, la marche s'anime et va à 16 ; avec Shift ou L3, la course s'anime et va à 24 ; relâcher repasse à la marche ; aucune erreur.
+
+- [ ] **T2b.11 : Animations du combo d'épée et traînée de lame**
+  - Scripts : `StarterPlayerScripts.Controllers.CombatController`, `ReplicatedStorage.Shared.Data.Animations` (section `Combat`)
+  - Dépend de : T2b.9
+  - Contenu : 3 animations R6 où tout le corps bouge (pivot, jambes fléchies), une direction par coup (horizontal, diagonale vers le bas, par-dessus la tête). Rythme : préparation courte, coup très rapide, bref arrêt sur la pose. Elles remplacent `Slash` et `Lunge`. Traînée sur la lame pendant le coup (créée par le code, pas dans le modèle). Les autres joueurs voient les animations (`Animator` du personnage).
+  - Test : 3 clics donnent 3 animations différentes et la traînée suit la lame ; le rythme reste celui du cooldown ; un 2e joueur voit les animations.
+
+- [ ] **T2b.12 : Roulade (esquive animée)**
+  - Scripts : `StarterPlayerScripts.Controllers.MovementController` (partie esquive seulement), `ReplicatedStorage.Shared.Data.Animations` (section `Roll`)
+  - Dépend de : T2b.9, et T2b.10 ramenée dans `main` (même fichier `MovementController`)
+  - Contenu : l'esquive actuelle (dash, invincibilité, cooldown) devient une roulade animée en R6, dans le même style que les autres animations. Même distance et même durée d'invincibilité : on change ce qu'on voit, pas les règles.
+  - Test : Q ou B déclenche la roulade ; l'animation dure tout le dash ; l'invincibilité marche toujours ; aucune erreur.
+
 - [ ] **T2b.8 : Validation du ressenti**
-  - Scripts : réglages dans `Weapons` et les constantes des controllers
-  - Dépend de : T2b.1 à T2b.7
+  - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers
+  - Dépend de : T2b.1 à T2b.7, T2b.9 à T2b.12
   - Contenu : test en jeu par le développeur (ressenti, contrôles, mobile), puis réglages.
   - Test : le développeur valide le ressenti.

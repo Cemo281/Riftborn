@@ -1,4 +1,30 @@
-# RIFTBORN : Travail en parallèle (M2 + M2b)
+# RIFTBORN : Travail en parallèle
+
+## Tour 2 : animations R6 (M2b)
+
+**Avant de lancer les agents :** T2b.9 (passage en R6) doit être fait et vérifié.
+
+| Lot | Branche | Tâche | Fichiers du lot (les seuls qu'il modifie) | Quand |
+|---|---|---|---|---|
+| **F : Déplacement** | `feat/marche-course` | T2b.10 (marche + course + sprint) | `MovementController` (course seulement), `Data/Animations` (section `Locomotion`), nouveaux modules de son choix | Tout de suite |
+| **G : Combat** | `feat/anim-combat` | T2b.11 (3 coups + traînée) | `CombatController`, `Data/Animations` (section `Combat`), nouveaux modules de son choix | Tout de suite |
+| **H : Roulade** | `feat/roulade` | T2b.12 | `MovementController` (esquive seulement), `Data/Animations` (section `Roll`) | **Après** que F est ramené dans `main` |
+
+Marche et course forment un seul lot : ce sont deux animations du même système (`Animate`), avec la même touche de course.
+
+**Contrats :**
+- Chaque lot n'écrit que dans **sa section** de `Data/Animations`. Une valeur `""` signifie que l'animation n'est pas encore publiée, et le code garde l'animation de Roblox.
+- Le code qui charge et joue une animation (construction de la `KeyframeSequence`, publication) : F et G le font **chacun dans leur propre module** (ex. `Controllers/LocomotionAnimations`, `Controllers/SwordAnimations`). On fusionnera plus tard si c'est utile.
+- La publication d'une animation peut demander une action de l'utilisateur (« Save to Roblox »). Dans ce cas, regrouper les demandes, pour ne pas le déranger 3 fois.
+
+**Messages :**
+- **F** : `Charge le skill riftborn-dev. Tu es l'agent du lot F de docs/PARALLELE.md (tour 2) : crée ton worktree et ta branche feat/marche-course, puis fais T2b.10. Lis docs/REFERENCES.md et regarde les vidéos de mouvement. Ne modifie que les fichiers de ton lot.`
+- **G** : `Charge le skill riftborn-dev. Tu es l'agent du lot G de docs/PARALLELE.md (tour 2) : crée ton worktree et ta branche feat/anim-combat, puis fais T2b.11. Lis docs/REFERENCES.md et regarde la vidéo d'épée. Ne modifie que les fichiers de ton lot.`
+- **H** (après F) : `Charge le skill riftborn-dev. Tu es l'agent du lot H de docs/PARALLELE.md (tour 2) : crée ton worktree et ta branche feat/roulade, puis fais T2b.12. Lis docs/REFERENCES.md. Ne modifie que les fichiers de ton lot.`
+
+---
+
+## Tour 1 : M2 + M2b (terminé)
 
 Chaque lot = **1 agent = 1 branche**. Les lots ne modifient pas les mêmes fichiers, donc ils peuvent tourner en même temps.
 Les règles (worktree, ports Rojo, retour dans `main`) sont dans le skill `riftborn-dev`, section « Travail en parallèle ».
