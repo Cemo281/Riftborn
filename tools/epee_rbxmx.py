@@ -1,4 +1,4 @@
-"""Construit swing1..3.rbxmx (KeyframeSequence) à partir des poses de src/client/Controllers/SwordAnimations.luau,
+"""Construit swing1..3.rbxmx et stance.rbxmx (KeyframeSequence) à partir des poses de src/client/Controllers/SwordAnimations.luau,
 pour les publier comme animations (Open Cloud). Reprend exactement les calculs du module (p/r, toTransform).
 Usage : python tools/epee_rbxmx.py src/client/Controllers/SwordAnimations.luau ../Riftborn-uploads/animations"""
 import math, re, sys, os
@@ -30,7 +30,7 @@ def transform(part, pos, R):
     J = JR[part]
     return J.T @ pos, J.T @ R @ J
 
-swings_src = src[src.index('local SWINGS'):src.index('SwordAnimations.SWINGS = SWINGS')]
+swings_src = src[src.index('local CLIPS'):src.index('SwordAnimations.CLIPS = CLIPS')]
 blocks = re.split(r'\n\t\{\n\t\tname = ', swings_src)[1:]
 ref = [0]
 def item(cls, name, props, children):
@@ -68,7 +68,9 @@ for b in blocks:
         torso = pose_item('Torso', *poses['Torso'], ease, limbs)
         root = pose_item('HumanoidRootPart', np.zeros(3), np.eye(3), ease, [torso])
         kfs.append(item('Keyframe', 'Keyframe', f'<float name="Time">{t}</float>', [root]))
-    seq = item('KeyframeSequence', name, '<bool name="Loop">false</bool><token name="Priority">2</token>', kfs)
+    looped = 'true' if re.search(r'looped = true', b) else 'false'
+    priority = 0 if re.search(r'priority = "Idle"', b) else 2  # Idle = 0, Action = 2
+    seq = item('KeyframeSequence', name, f'<bool name="Loop">{looped}</bool><token name="Priority">{priority}</token>', kfs)
     xml = '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">' + seq + '</roblox>'
     open(os.path.join(out, name + '.rbxmx'), 'w', encoding='utf-8').write(xml)
     print(name, len(kfs), 'keyframes')

@@ -2,7 +2,8 @@
 --[[
 	SwordAnimations
 
-	Les 3 coups du combo d'épée (R6) et la traînée de la lame.
+	Les 3 coups du combo d'épée (R6), la garde (pose tenue quand l'épée est en main)
+	et la traînée de la lame.
 
 	- Coup publié (ID dans Data/Animations, section Combat) : chargé dans l'Animator du personnage,
 	  donc vu par tous les joueurs.
@@ -31,11 +32,13 @@ local SwordAnimations = {}
 
 type Poses = { [string]: CFrame }
 type Key = { time: number, poses: Poses, ease: string? }
-export type Swing = {
-	name: string,
+export type Clip = {
+	name: string, -- clé dans Data/Animations (section Combat)
 	keys: { Key },
-	length: number, -- fin de la pose tenue (secondes) : on relâche ensuite en fondu
-	trail: { number }, -- fenêtre de la traînée : { début, fin } en secondes
+	length: number?, -- coups : fin de la pose tenue (secondes), on relâche ensuite en fondu
+	trail: { number }?, -- coups : fenêtre de la traînée, { début, fin } en secondes
+	looped: boolean?, -- garde : rejouée en boucle
+	priority: string?, -- "Idle" pour la garde (la marche et la course passent par-dessus), sinon Action
 }
 
 local function p(x: number, y: number, z: number, rx: number, ry: number, rz: number): CFrame
@@ -46,7 +49,7 @@ local function r(rx: number, ry: number, rz: number): CFrame
 end
 
 -- Rythme (vidéo de référence) : préparation courte, coup en 1 ou 2 images, arrêt ~0,13 s sur la pose.
-local SWINGS: { Swing } = {
+local CLIPS: { Clip } = {
 	-- Coup 1 : horizontal, de droite à gauche, le corps pivote de droite à gauche.
 	{
 		name = "swing1",
@@ -132,8 +135,34 @@ local SWINGS: { Swing } = {
 			} },
 		},
 	},
+	-- Garde : bras le long du corps, légèrement écartés (gauche un peu en avant, droit un peu
+	-- en arrière, la lame pointe vers le sol devant), pieds écartés, torse de trois quarts.
+	-- Une respiration lente (2 s) pour ne pas rester figé.
+	{
+		name = "stance",
+		looped = true,
+		priority = "Idle",
+		keys = {
+			{ time = 0, poses = {
+				Torso = p(0, 0, 0, -3, -40, 0), Head = r(0, 32, 0),
+				["Right Arm"] = r(-20, 0, 10), ["Left Arm"] = r(15, 0, -10),
+				["Right Leg"] = r(-6, 25, 6), ["Left Leg"] = r(6, 25, -6),
+			} },
+			{ time = 1, poses = {
+				Torso = p(0, 0, 0, -5, -40, 0), Head = r(-2, 32, 0),
+				["Right Arm"] = r(-22, 0, 12), ["Left Arm"] = r(17, 0, -12),
+				["Right Leg"] = r(-6, 25, 6), ["Left Leg"] = r(6, 25, -6),
+			} },
+			{ time = 2, poses = {
+				Torso = p(0, 0, 0, -3, -40, 0), Head = r(0, 32, 0),
+				["Right Arm"] = r(-20, 0, 10), ["Left Arm"] = r(15, 0, -10),
+				["Right Leg"] = r(-6, 25, 6), ["Left Leg"] = r(6, 25, -6),
+			} },
+		},
+	},
 }
-SwordAnimations.SWINGS = SWINGS
+SwordAnimations.CLIPS = CLIPS
+local STANCE = #CLIPS -- la garde est la dernière entrée ; les coups sont 1, 2, 3
 
 local FADE_IN = 0.05
 local FADE_OUT = 0.15
@@ -164,14 +193,18 @@ local function newPose(name: string, cframe: CFrame, ease: string?): Pose
 	return pose
 end
 
--- Construit la KeyframeSequence d'un coup (aussi utilisée pour publier l'animation).
+local function priorityOf(clip: Clip): Enum.AnimationPriority
+	return if clip.priority == "Idle" then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Action
+end
+
+-- Construit la KeyframeSequence d'une animation (aussi utilisée pour la publier).
 function SwordAnimations.buildSequence(index: number): KeyframeSequence
-	local swing = SWINGS[index]
+	local clip = CLIPS[index]
 	local sequence = Instance.new("KeyframeSequence")
-	sequence.Name = swing.name
-	sequence.Loop = false
-	sequence.Priority = Enum.AnimationPriority.Action
-	for _, key in swing.keys do
+	sequence.Name = clip.name
+	sequence.Loop = clip.looped == true
+	sequence.Priority = priorityOf(clip)
+	for _, key in clip.keys do
 		local keyframe = Instance.new("Keyframe")
 		keyframe.Time = key.time
 		local root = newPose("HumanoidRootPart", CFrame.identity, key.ease)
@@ -196,7 +229,7 @@ local function normalizeId(id: string): string
 end
 
 local function animationId(index: number): string?
-	local published = (Animations.Combat :: { [string]: string })[SWINGS[index].name]
+	local published = (Animations.Combat :: { [string]: string })[CLIPS[index].name]
 	if published and published ~= "" then
 		return if string.find(published, "://") then published else "rbxassetid://" .. published
 	end
@@ -226,15 +259,8 @@ local function getAnimator(character: Model): Animator?
 	return humanoid and humanoid:FindFirstChildOfClass("Animator")
 end
 
--- Joue le coup `index` sur le personnage. false = pas d'animation disponible (garder celle de Roblox).
-function SwordAnimations.play(character: Model, index: number): boolean
-	local swing = SWINGS[index]
-	local animator = getAnimator(character)
-	local id = swing and animator and animationId(index)
-	if not (animator and id) then
-		return false
-	end
-
+-- Piste chargée (une fois par Animator) pour l'animation `index`, ou nil si aucune n'est disponible.
+local function getTrack(animator: Animator, index: number): AnimationTrack?
 	local tracks = loadedTracks[animator]
 	if not tracks then
 		tracks = {}
@@ -246,12 +272,28 @@ function SwordAnimations.play(character: Model, index: number): boolean
 	end
 	local track = tracks[index]
 	if not track then
+		local id = animationId(index)
+		if not id then
+			return nil
+		end
+		local clip = CLIPS[index]
 		local animation = Instance.new("Animation")
 		animation.AnimationId = id
 		track = animator:LoadAnimation(animation)
-		track.Priority = Enum.AnimationPriority.Action
-		track.Looped = false
+		track.Priority = priorityOf(clip)
+		track.Looped = clip.looped == true
 		tracks[index] = track
+	end
+	return track
+end
+
+-- Joue le coup `index` sur le personnage. false = pas d'animation disponible (garder celle de Roblox).
+function SwordAnimations.play(character: Model, index: number): boolean
+	local swing = CLIPS[index]
+	local animator = getAnimator(character)
+	local track = swing and index ~= STANCE and animator and getTrack(animator, index)
+	if not (animator and track) then
+		return false
 	end
 
 	-- Deux coups de même priorité se mélangeraient : on coupe le précédent.
@@ -262,12 +304,62 @@ function SwordAnimations.play(character: Model, index: number): boolean
 	playingTrack[animator] = track
 	track:Play(FADE_IN)
 	local thisTrack = track
-	task.delay(swing.length, function()
+	task.delay(swing.length or 0, function()
 		if playingTrack[animator] == thisTrack then
 			thisTrack:Stop(FADE_OUT)
 		end
 	end)
 	return true
+end
+
+-- Garde ------------------------------------------------------------------------------------
+
+-- « toolnone » du script Animate : bras tendu à l'horizontale quand un outil est en main.
+-- Même priorité (Idle) que la garde : on la coupe pour qu'elles ne se mélangent pas.
+local ROBLOX_TOOL_NONE = "182393478"
+local STANCE_FADE = 0.2
+local stanceOn: { [Animator]: boolean } = {}
+local stanceWatched: { [Animator]: boolean } = {}
+
+local function stopToolNone(animator: Animator)
+	for _, track in animator:GetPlayingAnimationTracks() do
+		if normalizeId(track.Animation and track.Animation.AnimationId or "") == ROBLOX_TOOL_NONE then
+			track:Stop(STANCE_FADE)
+		end
+	end
+end
+
+-- Met ou retire la garde (épée en main / rangée). Sans animation disponible : rien ne change.
+function SwordAnimations.setStance(character: Model, on: boolean)
+	local animator = getAnimator(character)
+	local track = animator and getTrack(animator, STANCE)
+	if not (animator and track) then
+		return
+	end
+	local wasOn = stanceOn[animator] == true
+	stanceOn[animator] = on
+	if not on then
+		track:Stop(STANCE_FADE)
+		return
+	end
+	if not stanceWatched[animator] then
+		stanceWatched[animator] = true
+		animator.AnimationPlayed:Connect(function(played)
+			if stanceOn[animator] and normalizeId(played.Animation and played.Animation.AnimationId or "") == ROBLOX_TOOL_NONE then
+				played:Stop(STANCE_FADE)
+			end
+		end)
+		animator.Destroying:Connect(function()
+			stanceOn[animator] = nil
+			stanceWatched[animator] = nil
+		end)
+	end
+	stopToolNone(animator)
+	-- Une piste en train de s'éteindre (fondu de Stop) compte encore comme « IsPlaying » :
+	-- si la garde vient d'être retirée, on la relance quand même.
+	if not (wasOn and track.IsPlaying) then
+		track:Play(STANCE_FADE)
+	end
 end
 
 -- Traînée ---------------------------------------------------------------------------------
@@ -330,7 +422,10 @@ local function onAnimationPlayed(character: Model, track: AnimationTrack)
 	if not trail then
 		return
 	end
-	local window = SWINGS[index].trail
+	local window = CLIPS[index].trail
+	if not window then
+		return -- la garde n'a pas de traînée
+	end
 	local speed = if track.Speed > 0 then track.Speed else 1
 	task.delay(window[1] / speed, function()
 		if track.IsPlaying then
@@ -363,8 +458,8 @@ end
 
 function SwordAnimations.init()
 	-- Les ID publiés sont connus de tous les clients : la traînée suit aussi les autres joueurs.
-	for index, swing in SWINGS do
-		local published = (Animations.Combat :: { [string]: string })[swing.name]
+	for index, clip in CLIPS do
+		local published = (Animations.Combat :: { [string]: string })[clip.name]
 		if published and published ~= "" then
 			local id = animationId(index)
 			if id then

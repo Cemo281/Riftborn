@@ -175,12 +175,43 @@ local function hookTool(child: Instance)
 	end)
 end
 
+local function isWeapon(child: Instance): boolean
+	return child:IsA("Tool") and child:GetAttribute("WeaponId") ~= nil
+end
+
+-- Garde : tant qu'une arme est en main (rangée dans le personnage).
+local function updateStance(character: Model)
+	local armed = false
+	for _, child in character:GetChildren() do
+		armed = armed or isWeapon(child)
+	end
+	SwordAnimations.setStance(character, armed)
+end
+
 local function onCharacterAdded(character: Model)
 	-- Une arme en main est rangée dans le personnage.
-	character.ChildAdded:Connect(hookTool)
+	character.ChildAdded:Connect(function(child)
+		hookTool(child)
+		if isWeapon(child) then
+			updateStance(character)
+		end
+	end)
+	character.ChildRemoved:Connect(function(child)
+		if isWeapon(child) then
+			updateStance(character)
+		end
+	end)
 	for _, child in character:GetChildren() do
 		hookTool(child)
 	end
+	-- L'arme est souvent déjà en main à l'apparition, avant que l'Animator existe côté client :
+	-- on l'attend avant de mettre la garde.
+	task.spawn(function()
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:WaitForChild("Animator", 10) then
+			updateStance(character)
+		end
+	end)
 end
 
 function CombatController.init()

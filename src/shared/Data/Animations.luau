@@ -19,6 +19,7 @@ local Animations = {
 		swing1 = "92421006924959",
 		swing2 = "86727074055081",
 		swing3 = "99932929797123",
+		stance = "109439835560818", -- garde, épée en main
 	},
 
 	-- T2b.12 : roulade (esquive)
