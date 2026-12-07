@@ -23,7 +23,6 @@ local Movement = require(ReplicatedStorage.Shared.Data.Movement)
 local player = Players.LocalPlayer
 
 -- Réglages
-local SAMPLES = 24 -- poses clés par cycle (interpolation linéaire : la courbe est déjà échantillonnée)
 local MIN_MOVE_SPEED = 0.5 -- studs/s en dessous desquels on ne joue rien (Animate fait l'idle)
 local FADE = 0.15 -- secondes de fondu entre marche, course et arrêt
 
@@ -54,6 +53,7 @@ type Cycle = {
 	duration: number, -- secondes pour deux pas
 	speed: number, -- vitesse (studs/s) à laquelle la durée ci-dessus est juste
 	pose: (phase: number) -> BodyPose, -- phase de 0 à 2π
+	samples: number, -- poses clés par cycle (interpolation linéaire : la courbe est déjà échantillonnée)
 }
 
 local function limb(swing: number, inward: number?, forward: number?, up: number?, out: number?): Limb
@@ -79,47 +79,55 @@ local function walkPose(p: number): BodyPose
 	}
 end
 
--- Course (référence course.mp4, relevée image par image à 30 i/s) : sprint d'anime.
--- Le cycle est fait de DEUX POSES, avec une bascule entre elles. Dans la référence, la bascule
--- dure 1 à 2 images ; trop brutal en jeu (retour du développeur) : elle prend ici ~40 % du pas,
--- pour qu'on voie le bras partir en avant et la jambe partir en arrière. Les bras suivent les
--- jambes avec un petit retard. Pendant une pose, les membres continuent de dériver lentement
--- (la jambe arrière part de plus en plus loin, la jambe avant descend vers le sol).
+-- Course (référence course.mp4, relevée image par image à 30 i/s : 9 images par pas, 18 par cycle).
+-- Chaque tableau ci-dessous est une image de la vidéo, de la bascule (1re valeur) à l'appui (9e).
 -- Angles « vus du sol » (0 = vertical, + = vers l'avant) ; le code ajoute l'inclinaison du buste.
---   buste ~45° ; jambe avant +18° → +46° ; jambe arrière −60° → −88° (presque à l'horizontale) ;
---   bras avant à l'horizontale (+80° → +95°), avancé devant la poitrine ;
---   bras arrière à l'horizontale, un peu au-dessus de l'épaule (−90° → −105°).
--- Le corps reste en l'air pendant les poses et ne descend qu'au moment de la bascule (appui).
-local RUN_LEAN = 45
-local SWITCH_SHARPNESS = 1.3 -- plus grand = bascule plus rapide entre les deux poses (3 = référence)
-local ARM_LAG = 0.3 -- radians de phase : retard des bras sur les jambes
+-- Ce qui se passe pendant un pas :
+--   - juste après la bascule, le buste est plus droit ; puis le corps se rebaisse et se penche ;
+--   - la jambe arrière remonte au-dessus de l'horizontale, la jambe avant monte très haut devant ;
+--   - à l'appui (fin du pas), le buste se redresse, puis tout bascule en 1 à 2 images.
+local RUN_FRAMES = 9 -- images par pas
+local RUN_LEAN = { 32, 40, 45, 47, 50, 50, 48, 45, 38 } -- buste
+local RUN_BOB = { 0.1, 0, -0.1, -0.15, -0.2, -0.2, -0.15, -0.05, 0.05 } -- hauteur du corps (studs)
+local RUN_LEG_FRONT = { -10, 10, 25, 38, 50, 60, 56, 45, 20 } -- jambe qui part devant
+local RUN_LEG_BACK = { -15, -40, -85, -98, -88, -80, -75, -72, -65 } -- jambe qui part derrière
+local RUN_ARM_FRONT = { 10, 80, 90, 92, 92, 92, 90, 85, 55 } -- bras devant (côté opposé à la jambe avant)
+local RUN_ARM_BACK = { -15, -100, -112, -116, -118, -116, -112, -108, -80 } -- bras derrière, au-dessus du dos
 -- Buste (avec tête et bras) descendu vers les jambes, le long de sa propre inclinaison, en studs.
 -- Les jambes sont compensées : elles ne bougent pas, le corps est juste plus ramassé (comme la référence).
 local TORSO_SINK = 0.4
 
--- Mélange entre l'angle « derrière » et l'angle « devant », avec la dérive pendant la pose.
--- w : 0 = membre derrière, 1 = membre devant ; d : 0..1, avancement dans la pose.
-local function held(w: number, d: number, back0: number, back1: number, front0: number, front1: number): number
-	local back = back0 + (back1 - back0) * d
-	local front = front0 + (front1 - front0) * d
-	return back + (front - back) * w
+local function concat(a: { number }, b: { number }): { number }
+	local out = table.clone(a)
+	table.move(b, 1, #b, #out + 1, out)
+	return out
 end
 
--- Position dans le pas pour une phase : f (-1..1, qui est devant) et d (0..1, avancement dans la pose).
-local function stride(p: number): (number, number)
-	local f = math.tanh(SWITCH_SHARPNESS * math.sin(p)) / math.tanh(SWITCH_SHARPNESS)
-	return f, (p % math.pi) / math.pi
+-- Un cycle = deux pas : pendant le 1er, la jambe droite part devant ; pendant le 2e, la gauche.
+local RUN_CYCLE = {
+	lean = concat(RUN_LEAN, RUN_LEAN),
+	bob = concat(RUN_BOB, RUN_BOB),
+	rightLeg = concat(RUN_LEG_FRONT, RUN_LEG_BACK),
+	leftLeg = concat(RUN_LEG_BACK, RUN_LEG_FRONT),
+	rightArm = concat(RUN_ARM_BACK, RUN_ARM_FRONT),
+	leftArm = concat(RUN_ARM_FRONT, RUN_ARM_BACK),
+}
+
+-- Courbe lisse (Catmull-Rom) qui passe par chaque image ; u de 0 à #keys, en boucle.
+local function smooth(keys: { number }, u: number): number
+	local n = #keys
+	local i = math.floor(u)
+	local t = u - i
+	local function k(j: number): number
+		return keys[(j % n) + 1]
+	end
+	local p0, p1, p2, p3 = k(i - 1), k(i), k(i + 1), k(i + 2)
+	return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
 end
 
 local function runPose(p: number): BodyPose
-	local f, d = stride(p) -- f > 0 : jambe droite devant, bras gauche devant
-	local fa, da = stride(p - ARM_LAG) -- les bras suivent avec un petit retard
-	local rightLegFront = (f + 1) / 2 -- 0..1
-	local leftLegFront = 1 - rightLegFront
-	local leftArmFront = (fa + 1) / 2 -- bras opposé à la jambe
-	local rightArmFront = 1 - leftArmFront
-	local hold = math.abs(f) -- 1 pendant une pose, 0 au moment de la bascule
-	local lean = RUN_LEAN - 4 * (1 - hold) -- se redresse un peu à l'appui
+	local u = p / (2 * math.pi) * 2 * RUN_FRAMES
+	local lean = smooth(RUN_CYCLE.lean, u)
 
 	-- Membres « décollés » du corps (comme dans la référence) : décalages donnés par rapport au sol
 	-- (vers l'avant, vers le haut, en studs), convertis dans le repère du buste penché.
@@ -129,41 +137,42 @@ local function runPose(p: number): BodyPose
 		local up = worldForward * math.sin(a) + worldUp * math.cos(a)
 		return limb(swing, inward, forward, up, out)
 	end
-	local function leg(front: number): Limb
-		-- jambe avant : avancée sous le devant du buste ; jambe arrière : détachée loin derrière les hanches
+	local function leg(keys: { number }): Limb
+		-- jambe avant : avancée sous le devant du buste ; jambe arrière : détachée derrière les hanches
+		local angle = smooth(keys, u)
+		local front = math.clamp((angle + 70) / 120, 0, 1)
 		local back = 1 - front
-		local l = shifted(RUN_LEAN + held(front, d, -65, -98, 26, 58), 0,
-			0.5 * front - 0.6 * back, -0.15 * front + 0.1 * back, 0)
+		local l = shifted(lean + angle, 0, 0.5 * front - 0.6 * back, -0.15 * front + 0.1 * back, 0)
 		l.up += TORSO_SINK -- compense la descente du buste : les jambes restent en place
 		return l
 	end
-	local function arm(front: number): Limb
-		-- bras avant : descendu à mi-poitrine et poussé loin devant ;
-		-- bras arrière : flotte au-dessus des épaules, un peu en arrière
+	local function arm(keys: { number }): Limb
+		-- bras avant : à hauteur d'épaule, poussé loin devant ; bras arrière : flotte au-dessus du dos
+		local angle = smooth(keys, u)
+		local front = math.clamp((angle + 110) / 200, 0, 1)
 		local back = 1 - front
-		return shifted(RUN_LEAN + held(front, da, -88, -96, 86, 100), 30 * front - 5,
+		return shifted(lean + angle, 30 * front - 5,
 			0.55 * front - 0.7 * back, 0.05 * front + 0.75 * back, -0.45 * front + 0.1 * back)
 	end
 
 	return {
 		lean = lean,
-		roll = 4 * f,
+		roll = 0,
 		yaw = 0, -- buste de profil (une rotation envoie les bras en profondeur)
-		-- en l'air pendant les poses, descend à l'appui ; puis buste glissé vers les jambes (TORSO_SINK)
-		bob = -0.2 + 0.25 * hold - TORSO_SINK * math.cos(math.rad(lean)),
+		bob = smooth(RUN_CYCLE.bob, u) - TORSO_SINK * math.cos(math.rad(lean)),
 		forward = 0.15 - TORSO_SINK * math.sin(math.rad(lean)),
-		headUp = RUN_LEAN + 3,
+		headUp = lean + 3, -- la tête reste tournée vers l'avant
 		headYaw = 0,
-		rightArm = arm(rightArmFront),
-		leftArm = arm(leftArmFront),
-		rightLeg = leg(rightLegFront),
-		leftLeg = leg(leftLegFront),
+		rightArm = arm(RUN_CYCLE.rightArm),
+		leftArm = arm(RUN_CYCLE.leftArm),
+		rightLeg = leg(RUN_CYCLE.rightLeg),
+		leftLeg = leg(RUN_CYCLE.leftLeg),
 	}
 end
 
 local CYCLES: { [string]: Cycle } = {
-	walk = { duration = 1.0, speed = Movement.walkSpeed, pose = walkPose },
-	run = { duration = 0.6, speed = Movement.runSpeed, pose = runPose },
+	walk = { duration = 1.0, speed = Movement.walkSpeed, pose = walkPose, samples = 24 },
+	run = { duration = 0.6, speed = Movement.runSpeed, pose = runPose, samples = 36 }, -- 2 poses par image de la vidéo
 }
 
 ----------------------------------------------------------------------
@@ -217,8 +226,8 @@ function LocomotionAnimations.build(name: string): KeyframeSequence
 	sequence.Loop = true
 	sequence.Priority = Enum.AnimationPriority.Movement
 
-	for i = 0, SAMPLES do
-		local t = i / SAMPLES
+	for i = 0, cycle.samples do
+		local t = i / cycle.samples
 		local joints = jointCFrames(cycle.pose(t * 2 * math.pi))
 		local keyframe = Instance.new("Keyframe")
 		keyframe.Time = t * cycle.duration
