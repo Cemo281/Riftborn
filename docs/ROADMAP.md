@@ -4,7 +4,7 @@
 
 | Jalon | Nom | Statut | Tâches faites |
 |---|---|---|---|
-| M0 | Setup | 🟨 en cours | 0 / 5 |
+| M0 | Setup | 🟨 en cours | 0 / 3 |
 | M1 | Combat de base | ⬜ | 0 / 9 |
 | M2 | Vagues | ⬜ | – |
 | M3 | Progression | ⬜ | – |
@@ -38,7 +38,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     section Fondations
-    M0 Setup              :m0, 2026-12-08, 2d
+    M0 Setup              :m0, 2026-12-08, 1d
     M1 Combat de base     :m1, after m0, 7d
     section Boucle
     M2 Vagues             :m2, after m1, 7d
@@ -53,17 +53,16 @@ gantt
 ---
 
 ## M0 : Setup
-**Objectif :** avoir un projet Rojo propre, versionné avec git, qui se synchronise avec Studio.
+**Objectif :** avoir une structure de scripts propre dans Studio, écrite via le MCP, et une doc versionnée avec git.
 
-**Contenu :** installation de Rojo, structure `src/`, plugin Rojo dans Studio, git, une Baseplate de test.
+**Contenu :** structure des scripts dans Studio, messages de démarrage, Baseplate de test, sauvegarde de la place.
 
 **C'est fini quand…**
-- `rojo serve` tourne et le plugin Rojo de Studio affiche « Connected » ;
-- `ServerScriptService.Server`, `StarterPlayerScripts.Client` et `ReplicatedStorage.Shared` apparaissent dans l'Explorer ;
+- `ServerScriptService.Main`, `StarterPlayerScripts.Main` et `ReplicatedStorage.Shared` apparaissent dans l'Explorer ;
 - en mode Play, l'Output affiche `[Riftborn] Serveur démarré` et `[Riftborn] Client démarré`, sans erreur ;
-- modifier ce message dans VS Code le met à jour dans Studio sans rien faire d'autre.
+- la place est sauvegardée (nouvelle version dans l'historique).
 
-**Ce que je peux jouer :** rien de nouveau, une Baseplate. Mais la chaîne d'outils marche.
+**Ce que je peux jouer :** rien de nouveau, une Baseplate. Mais la base est prête.
 
 ---
 
@@ -77,7 +76,7 @@ gantt
 - une attaque trop rapide (spam) ou hors de portée est refusée par le serveur ;
 - l'ennemi suit le joueur le plus proche et l'attaque au corps à corps ;
 - le joueur mort réapparaît après quelques secondes ; un ennemi mort disparaît et un nouveau apparaît ;
-- changer `baseDamage` dans `Weapons.luau` change les dégâts, sans toucher à la logique ;
+- changer `baseDamage` dans `Weapons` change les dégâts, sans toucher à la logique ;
 - aucune erreur dans l'Output pendant 2 minutes de jeu.
 
 **Ce que je peux jouer :** un duel joueur contre ennemi sur la Baseplate, en boucle.
@@ -87,7 +86,7 @@ gantt
 ## M2 : Vagues
 **Objectif :** enchaîner les vagues 1 à 20 avec une difficulté qui monte, un mini-boss et un boss.
 
-**Contenu :** `WaveService` (états : attente → combat → pause → vague suivante), config `Waves.luau` (nombre d'ennemis, multiplicateur de PV et de dégâts), points d'apparition, plusieurs types d'ennemis, mini-boss **Quartier-maître Brisecoque** (vague 5), boss **Capitaine Vortex** (vague 10), affichage du numéro de vague, arène Archipel Brisé (première version).
+**Contenu :** `WaveService` (états : attente → combat → pause → vague suivante), config `Waves` (nombre d'ennemis, multiplicateur de PV et de dégâts), points d'apparition, plusieurs types d'ennemis, mini-boss **Quartier-maître Brisecoque** (vague 5), boss **Capitaine Vortex** (vague 10), affichage du numéro de vague, arène Archipel Brisé (première version).
 
 **C'est fini quand…**
 - les vagues s'enchaînent seules et le numéro s'affiche à l'écran ;
@@ -126,7 +125,7 @@ gantt
 - avec un plan et les matériaux, on fabrique le Katana ou la Lance ; l'arme entre dans le Codex ;
 - l'amélioration consomme matériaux + or et augmente les dégâts ; elle s'arrête à +10 ;
 - tout est sauvegardé ;
-- ajouter une 4e arme dans `Weapons.luau` la rend fabricable sans changer le code.
+- ajouter une 4e arme dans `Weapons` la rend fabricable sans changer le code.
 
 **Ce que je peux jouer :** la boucle complète « combattre → récolter → forger → aller plus loin ».
 
