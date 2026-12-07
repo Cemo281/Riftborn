@@ -157,8 +157,49 @@ end
 
 -- Végétation -----------------------------------------------------------------------
 
--- Arbre détaillé : racines, tronc coudé, branches qui portent des grappes de feuillage
--- (vivant) ou branches nues avec rameaux (mort).
+-- Arbres vivants : modèles 3D de ServerStorage.DecorModels.Arbres (Toolbox, asset 987080597,
+-- vérifié : seulement des MeshParts, aucun script). Le modèle est choisi d'après la position
+-- et mis à l'échelle d'après la hauteur tirée : la ville se reconstruit à l'identique.
+local MODELES_ARBRES = game:GetService("ServerStorage").DecorModels.Arbres:GetChildren()
+table.sort(MODELES_ARBRES, function(a, b)
+	return a.Name < b.Name
+end)
+
+local function arbreVivant(parent, base: CFrame, h: number, diam: number): Model
+	local pos = base.Position
+	local idx = math.abs(math.round(pos.X) * 7 + math.round(pos.Z) * 13) % #MODELES_ARBRES + 1
+	local m = MODELES_ARBRES[idx]:Clone()
+	m.Name = "Arbre"
+	local _, taille = m:GetBoundingBox()
+	m:ScaleTo(h * 1.7 / taille.Y)
+	m:PivotTo(CFrame.new(pos) * base.Rotation)
+	local c2, t2 = m:GetBoundingBox()
+	m:PivotTo(m:GetPivot() + Vector3.new(pos.X - c2.X, pos.Y - (c2.Y - t2.Y / 2) - 0.3, pos.Z - c2.Z))
+	-- feuillage sans collision ; un tronc invisible garde l'obstacle au sol
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = true
+		end
+	end
+	local tronc = Instance.new("Part")
+	tronc.Name = "Tronc"
+	tronc.Shape = Enum.PartType.Cylinder
+	tronc.Anchored = true
+	tronc.Size = Vector3.new(h * 0.5, diam, diam)
+	tronc.CFrame = base * CFrame.new(0, h * 0.25, 0) * CFrame.Angles(0, 0, math.rad(90))
+	tronc.Transparency = 1
+	tronc.CanQuery = false
+	tronc.CastShadow = false
+	tronc.Parent = m
+	m.Parent = parent
+	return m
+end
+
+-- Arbre : vivant = modèle 3D ci-dessus ; mort = branches nues avec rameaux, en pièces.
 -- Les tirages du générateur principal sont les mêmes, dans le même ordre, que ceux du premier
 -- arbre simple : la disposition de toute la ville en dépend. Le détail vient d'un second générateur.
 local function arbre(parent, cf: CFrame, echelle: number?)
@@ -186,8 +227,14 @@ local function arbre(parent, cf: CFrame, echelle: number?)
 		return g:NextNumber(a, b)
 	end
 
-	local m = modele(parent, "Arbre")
 	local base = cf * penche
+	if not mort then
+		-- deux tirages de l'ancien arbre en pièces (mousse, touffe du sommet) : gardés pour la disposition
+		pick(C.lierre)
+		pick(C.feuille)
+		return arbreVivant(parent, base, h, diam)
+	end
+	local m = modele(parent, "Arbre")
 	local ecorce = C.tronc:Lerp(Color3.fromRGB(28, 24, 20), 0.35)
 
 	-- racines qui sortent du sol (sans collision : on ne trébuche pas dessus)
@@ -212,11 +259,6 @@ local function arbre(parent, cf: CFrame, echelle: number?)
 	-- mousse sur le tronc
 	deco(part(m, Vector3.new(diam * 0.55, h1 * rr(0.3, 0.6), 0.3), base * CFrame.Angles(0, rr(0, 6.28), 0) * CFrame.new(0, h1 * 0.35, -diam * 0.42), pick(C.lierre), M.Grass))
 
-	local function branche(depuis: Vector3, vers: Vector3, epaisseur: number, couleur: Color3)
-		local l = (vers - depuis).Magnitude
-		cylindre(m, l, epaisseur, CFrame.lookAt(depuis:Lerp(vers, 0.5), vers) * CFrame.Angles(-math.pi / 2, 0, 0), couleur, M.Wood)
-	end
-
 	if mort then
 		for _, b in branchesMortes do
 			local pied = base * CFrame.new(0, b.hauteur, 0) * CFrame.Angles(0, b.cap, b.incl)
@@ -232,33 +274,6 @@ local function arbre(parent, cf: CFrame, echelle: number?)
 				deco(part(m, Vector3.new(0.5, rr(2, 4) * s, 0.3), CFrame.new(bout.Position) * CFrame.new(0, -1.5 * s, 0), pick(C.lierre), M.Grass))
 			end
 		end
-	else
-		local sommet = coude * CFrame.new(0, h2 * 0.6, 0)
-		for _, gr in grappes do
-			-- grappes écartées et un peu plus basses que les tirages bruts : on voit les branches
-			local centre = (base * CFrame.new(gr.pos.X * 1.9, gr.pos.Y - 1.5 * s, gr.pos.Z * 1.9)).Position
-			-- branche du tronc jusqu'à la grappe
-			local depart = (coude * CFrame.new(0, h2 * rr(0.2, 0.7), 0)).Position
-			branche(depart, centre - Vector3.new(0, gr.d * 0.2, 0), diam * 0.32, C.tronc)
-			-- feuillage : une masse sombre dessous, une masse principale, des touffes plus claires autour
-			local sombre = gr.couleur:Lerp(Color3.fromRGB(14, 22, 14), 0.45)
-			local clair = gr.couleur:Lerp(Color3.fromRGB(92, 112, 60), 0.3)
-			local dessous = boule(m, gr.d * 0.62, CFrame.new(centre - Vector3.new(0, gr.d * 0.18, 0)), sombre, M.Grass)
-			dessous.CanCollide = false
-			local masse = boule(m, gr.d * 0.64, CFrame.new(centre), gr.couleur, M.Grass)
-			masse.CanCollide = false
-			for _ = 1, 3 do
-				local dir = Vector3.new(rr(-1, 1), rr(-0.2, 1), rr(-1, 1)).Unit
-				deco(boule(m, gr.d * rr(0.32, 0.48), CFrame.new(centre + dir * gr.d * 0.33), if g:NextNumber() < 0.5 then clair else gr.couleur, M.Grass), true)
-			end
-			-- mousse qui pend sous la grappe
-			if g:NextNumber() < 0.5 then
-				local lp = rr(2, 4.5) * s
-				deco(part(m, Vector3.new(rr(0.4, 0.8), lp, 0.3), CFrame.new(centre + Vector3.new(rr(-1, 1) * gr.d * 0.25, -gr.d * 0.35 - lp / 2, rr(-1, 1) * gr.d * 0.25)), sombre, M.Grass))
-			end
-		end
-		-- petite touffe au sommet
-		deco(boule(m, 3.5 * s, sommet * CFrame.new(0, 2 * s, 0), pick(C.feuille), M.Grass), true)
 	end
 	return m
 end
