@@ -56,7 +56,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Services/CombatService` | Valide les attaques (cooldown, portée) et applique tous les dégâts (aucun si le personnage a l'attribut `Invincible`). |
 | `Services/MovementService` | Valide les esquives (cooldown) et rend le personnage invincible un court instant (attribut `Invincible`). |
 | `Services/EnemyService` | Fait apparaître, suit et retire les ennemis ; choisit leur comportement (`behavior` de la config : module de `Bosses/`, sinon `EnemyAI`). |
-| `Services/WaveService` | Gère les états des vagues et la montée de la difficulté. |
+| `Services/WaveService` | Gère les états des vagues, la montée de la difficulté, la défaite et la réapparition des joueurs (`CharacterAutoLoads` coupé) ; commande de debug `/vague N` dans Studio. |
 | `Services/ProgressionService` | XP, niveaux, points de stats, effets des stats, remise à zéro. |
 | `Services/LootService` | Tire au sort les drops (or, matériaux, plans) à la mort d'un ennemi. |
 | `Services/InventoryService` | Matériaux, plans, armes possédées, équipement. |

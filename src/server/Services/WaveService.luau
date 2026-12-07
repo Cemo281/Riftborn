@@ -2,11 +2,15 @@
 --[[
 	WaveService
 
-	Gère les états d'une partie (attente, combat, pause, fin) et la montée de la difficulté, d'après Data/Waves.
+	Gère les états d'une partie (attente, combat, pause, défaite) et la montée de la difficulté, d'après Data/Waves.
+	Gère aussi la réapparition des joueurs : un joueur mort en combat attend la vague suivante,
+	et si tous les joueurs sont morts, la partie s'arrête (retour à la vague 1).
+	Dans Studio seulement : commande de debug pour sauter à une vague.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Waves = require(ReplicatedStorage.Shared.Data.Waves)
@@ -22,14 +26,30 @@ local EnemyService = require(ServerScriptService.Services.EnemyService)
 		 EnemiesLeft : ennemis à tuer dans la vague
 ]]
 
+local DEFEAT_DURATION = 5 -- secondes d'écran « Défaite » avant la remise à zéro
+local JUMP_DELAY = 3 -- secondes de pause avant la vague choisie par la commande de debug
+local CHECK_INTERVAL = 0.25 -- secondes entre deux vérifications (fin de vague, défaite, saut)
+
+-- Commande de debug (Studio seulement) :
+--   - dans le chat : /vague 12
+--   - dans la barre de commande (côté serveur, en Play) :
+--     game.ServerScriptService:SetAttribute("DebugWave", 12)
+local DEBUG_ATTRIBUTE = "DebugWave"
+local DEBUG_CHAT_PREFIX = "/vague"
+
+type Outcome = "Cleared" | "Defeat" | "Jump"
+
 local WaveService = {}
 
 local spawnPoints: { BasePart } = {}
 local arenaCenter = Vector3.zero
 local warnedMissing: { [string]: boolean } = {}
 local rng = Random.new()
+local currentState = "Attente"
+local pendingJump: number? = nil -- vague demandée par la commande de debug
 
 local function setState(state: string, wave: number, endsAt: number?)
+	currentState = state
 	ReplicatedStorage:SetAttribute("WaveState", state)
 	ReplicatedStorage:SetAttribute("Wave", wave)
 	ReplicatedStorage:SetAttribute("WaveEndsAt", endsAt or 0)
@@ -39,14 +59,87 @@ local function setEnemiesLeft(count: number)
 	ReplicatedStorage:SetAttribute("EnemiesLeft", count)
 end
 
+local function isAlive(player: Player): boolean
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
 local function hasAlivePlayer(): boolean
 	for _, player in Players:GetPlayers() do
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if humanoid and humanoid.Health > 0 then
+		if isAlive(player) then
 			return true
 		end
 	end
 	return false
+end
+
+-- Fait réapparaître un joueur mort (ou sans personnage). Bloque jusqu'à ce que le personnage existe.
+local function respawn(player: Player)
+	if player.Parent ~= Players or isAlive(player) then
+		return
+	end
+	local ok, err = pcall(player.LoadCharacter, player)
+	if not ok then
+		warn(("[Vagues] réapparition de %s impossible : %s"):format(player.Name, tostring(err)))
+	end
+end
+
+local function respawnAllDead()
+	for _, player in Players:GetPlayers() do
+		respawn(player)
+	end
+end
+
+-- Mort d'un joueur : hors combat, il revient après Players.RespawnTime.
+-- En combat, il attend la vague suivante (respawnAllDead au début de la pause).
+local function onCharacterAdded(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	if not humanoid then
+		return
+	end
+	humanoid.Died:Connect(function()
+		task.delay(Players.RespawnTime, function()
+			if player.Character == character and (currentState == "Attente" or currentState == "Pause") then
+				respawn(player)
+			end
+		end)
+	end)
+end
+
+local function onPlayerAdded(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		onCharacterAdded(player, character)
+	end)
+	if player.Character then
+		task.spawn(onCharacterAdded, player, player.Character)
+	else
+		-- Un joueur qui arrive entre directement, même en plein combat.
+		respawn(player)
+	end
+end
+
+-- Ce qui doit interrompre la vague en cours : un saut de debug, ou plus aucun joueur en vie.
+local function interruption(): Outcome?
+	if pendingJump then
+		return "Jump"
+	end
+	if not hasAlivePlayer() then
+		return "Defeat"
+	end
+	return nil
+end
+
+-- Attend `duration` secondes, ou moins si la vague est interrompue.
+local function waitOrInterrupt(duration: number): Outcome?
+	local endsAt = os.clock() + duration
+	repeat
+		local outcome = interruption()
+		if outcome then
+			return outcome
+		end
+		task.wait(math.min(CHECK_INTERVAL, math.max(0, endsAt - os.clock())))
+	until os.clock() >= endsAt
+	return interruption()
 end
 
 -- Un point d'apparition au hasard, un peu décalé, tourné vers le centre de l'arène.
@@ -83,8 +176,8 @@ local function buildQueue(wave: number): { string }
 	return queue
 end
 
--- Joue une vague jusqu'à ce que tous ses ennemis soient morts.
-local function runWave(wave: number)
+-- Joue une vague jusqu'à ce que tous ses ennemis soient morts, ou qu'elle soit interrompue.
+local function runWave(wave: number): Outcome
 	local config = Waves.get(wave)
 	local queue = buildQueue(wave)
 	local remaining = #queue
@@ -92,6 +185,11 @@ local function runWave(wave: number)
 
 	local nextIndex = 1
 	while remaining > 0 do
+		local outcome = interruption()
+		if outcome then
+			return outcome
+		end
+
 		if nextIndex <= #queue and EnemyService.countAlive() < Waves.MAX_ALIVE then
 			local model = EnemyService.spawn(
 				queue[nextIndex],
@@ -117,13 +215,49 @@ local function runWave(wave: number)
 
 			task.wait(Waves.SPAWN_INTERVAL)
 		else
-			task.wait(0.25)
+			task.wait(CHECK_INTERVAL)
 		end
 	end
+	return "Cleared"
 end
 
--- Boucle principale : attente -> (pause -> combat) x vagues.
--- T2.8 : la mort des joueurs arrêtera la partie.
+-- Pause avant une vague. Interrompue par un saut de debug, ou si plus personne n'est connecté.
+local function runPause(wave: number, delay: number): Outcome?
+	setState("Pause", wave, workspace:GetServerTimeNow() + delay)
+	local endsAt = os.clock() + delay
+	while os.clock() < endsAt do
+		if pendingJump then
+			return "Jump"
+		end
+		if #Players:GetPlayers() == 0 then
+			return "Defeat"
+		end
+		task.wait(CHECK_INTERVAL)
+	end
+	return nil
+end
+
+-- Défaite : ennemis retirés, écran de défaite, puis tout le monde revient (retour à l'Attente).
+local function runDefeat(wave: number)
+	EnemyService.clearAll()
+	setEnemiesLeft(0)
+	setState("Defaite", wave)
+	print(("[Vagues] défaite à la vague %d"):format(wave))
+	task.wait(DEFEAT_DURATION)
+	respawnAllDead()
+end
+
+-- Saut de debug : la vague en cours est abandonnée, la vague choisie commence après une courte pause.
+local function takeJump(): number
+	local wave = pendingJump :: number
+	pendingJump = nil
+	EnemyService.clearAll()
+	setEnemiesLeft(0)
+	print(("[Vagues] debug : saut à la vague %d"):format(wave))
+	return wave
+end
+
+-- Boucle principale : attente -> (pause -> combat) x vagues -> défaite -> attente.
 local function runGame()
 	while true do
 		setState("Attente", 0)
@@ -134,15 +268,75 @@ local function runGame()
 
 		local wave = 1
 		local delay = Waves.FIRST_WAVE_DELAY
+		if pendingJump then
+			wave = takeJump()
+			delay = JUMP_DELAY
+		end
+
 		while true do
-			setState("Pause", wave, workspace:GetServerTimeNow() + delay)
-			task.wait(delay)
-			setState("Combat", wave)
-			runWave(wave)
-			wave += 1
-			delay = Waves.PAUSE_DURATION
+			-- Les joueurs morts pendant la vague précédente reviennent pour la suivante.
+			respawnAllDead()
+			local outcome = runPause(wave, delay)
+			if not outcome then
+				respawnAllDead() -- mort pendant la pause (chute…) : il ne rate pas la vague
+				setState("Combat", wave)
+				outcome = runWave(wave)
+			end
+
+			if outcome == "Defeat" then
+				runDefeat(wave)
+				break
+			elseif outcome == "Jump" then
+				wave = takeJump()
+				delay = JUMP_DELAY
+			else
+				wave += 1
+				delay = Waves.PAUSE_DURATION
+			end
 		end
 	end
+end
+
+-- Demande de saut, validée (nombre entier >= 1). Ignorée hors de Studio.
+local function requestJump(value: any)
+	if not RunService:IsStudio() then
+		return
+	end
+	local wave = tonumber(value)
+	if not wave or wave < 1 or wave % 1 ~= 0 then
+		warn(("[Vagues] debug : vague invalide (%s)"):format(tostring(value)))
+		return
+	end
+	pendingJump = wave
+end
+
+local function setupDebugCommand()
+	if not RunService:IsStudio() then
+		return
+	end
+
+	ServerScriptService:SetAttribute(DEBUG_ATTRIBUTE, 0)
+	ServerScriptService:GetAttributeChangedSignal(DEBUG_ATTRIBUTE):Connect(function()
+		local value = ServerScriptService:GetAttribute(DEBUG_ATTRIBUTE)
+		if value and value ~= 0 then
+			requestJump(value)
+			ServerScriptService:SetAttribute(DEBUG_ATTRIBUTE, 0)
+		end
+	end)
+
+	local function listen(player: Player)
+		player.Chatted:Connect(function(message)
+			local prefix, argument = message:match("^(%S+)%s+(%S+)")
+			if prefix and prefix:lower() == DEBUG_CHAT_PREFIX then
+				requestJump(argument)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(listen)
+	for _, player in Players:GetPlayers() do
+		listen(player)
+	end
+	print("[Vagues] debug Studio : « /vague N » dans le chat pour sauter à la vague N")
 end
 
 function WaveService.init()
@@ -155,6 +349,14 @@ function WaveService.init()
 	end
 	assert(#spawnPoints > 0, "Aucun point d'apparition dans Arena.SpawnPoints")
 
+	-- La réapparition est gérée ici (un mort en combat attend la vague suivante).
+	Players.CharacterAutoLoads = false
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+
+	setupDebugCommand()
 	task.spawn(runGame)
 end
 
