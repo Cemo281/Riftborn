@@ -1,0 +1,12 @@
+# Fichiers générés par Rojo
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Éditeur / système
+.DS_Store
+Thumbs.db
+sourcemap.json

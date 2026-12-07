@@ -1,0 +1,172 @@
+# RIFTBORN : Roadmap
+
+## Avancement
+
+| Jalon | Nom | Statut | Tâches faites |
+|---|---|---|---|
+| M0 | Setup | 🟨 en cours | 0 / 5 |
+| M1 | Combat de base | ⬜ | 0 / 9 |
+| M2 | Vagues | ⬜ | – |
+| M3 | Progression | ⬜ | – |
+| M4 | Forge | ⬜ | – |
+| M5 | Pouvoirs | ⬜ | – |
+| M6 | Hub et polish (**MVP**) | ⬜ | – |
+
+Légende : ⬜ pas commencé · 🟨 en cours · ✅ terminé
+
+## Ordre et dépendances
+
+```mermaid
+flowchart LR
+    M0[M0 Setup] --> M1[M1 Combat de base]
+    M1 --> M2[M2 Vagues]
+    M2 --> M3[M3 Progression<br/>+ sauvegarde]
+    M3 --> M4[M4 Forge]
+    M3 --> M5[M5 Pouvoirs]
+    M4 --> M6[M6 Hub + polish<br/>= MVP]
+    M5 --> M6
+```
+
+M4 et M5 dépendent tous les deux de M3 (ils ont besoin des stats et de la sauvegarde), mais pas l'un de l'autre. On peut donc les faire dans n'importe quel ordre.
+
+### Calendrier indicatif
+Hypothèse : environ 1 h à 2 h de travail par jour. C'est une estimation, on l'ajustera à la fin de chaque jalon.
+
+```mermaid
+gantt
+    title RIFTBORN : planning indicatif du MVP
+    dateFormat YYYY-MM-DD
+    axisFormat %d/%m
+    section Fondations
+    M0 Setup              :m0, 2026-12-08, 2d
+    M1 Combat de base     :m1, after m0, 7d
+    section Boucle
+    M2 Vagues             :m2, after m1, 7d
+    M3 Progression        :m3, after m2, 6d
+    section Systèmes
+    M4 Forge              :m4, after m3, 8d
+    M5 Pouvoirs           :m5, after m4, 7d
+    section MVP
+    M6 Hub et polish      :m6, after m5, 8d
+```
+
+---
+
+## M0 : Setup
+**Objectif :** avoir un projet Rojo propre, versionné avec git, qui se synchronise avec Studio.
+
+**Contenu :** installation de Rojo, structure `src/`, plugin Rojo dans Studio, git, une Baseplate de test.
+
+**C'est fini quand…**
+- `rojo serve` tourne et le plugin Rojo de Studio affiche « Connected » ;
+- `ServerScriptService.Server`, `StarterPlayerScripts.Client` et `ReplicatedStorage.Shared` apparaissent dans l'Explorer ;
+- en mode Play, l'Output affiche `[Riftborn] Serveur démarré` et `[Riftborn] Client démarré`, sans erreur ;
+- modifier ce message dans VS Code le met à jour dans Studio sans rien faire d'autre.
+
+**Ce que je peux jouer :** rien de nouveau, une Baseplate. Mais la chaîne d'outils marche.
+
+---
+
+## M1 : Combat de base
+**Objectif :** frapper un ennemi simple avec une arme, et se faire frapper par lui.
+
+**Contenu :** config des armes et des ennemis, Remotes, attaque côté client → validation et dégâts côté serveur, un ennemi (modèle Toolbox) qui poursuit et attaque, PV, mort, réapparition, barre de PV simple.
+
+**C'est fini quand…**
+- un clic fait une attaque avec l'Épée, et un ennemi à portée perd des PV (visible dans l'Output ou au-dessus de sa tête) ;
+- une attaque trop rapide (spam) ou hors de portée est refusée par le serveur ;
+- l'ennemi suit le joueur le plus proche et l'attaque au corps à corps ;
+- le joueur mort réapparaît après quelques secondes ; un ennemi mort disparaît et un nouveau apparaît ;
+- changer `baseDamage` dans `Weapons.luau` change les dégâts, sans toucher à la logique ;
+- aucune erreur dans l'Output pendant 2 minutes de jeu.
+
+**Ce que je peux jouer :** un duel joueur contre ennemi sur la Baseplate, en boucle.
+
+---
+
+## M2 : Vagues
+**Objectif :** enchaîner les vagues 1 à 20 avec une difficulté qui monte, un mini-boss et un boss.
+
+**Contenu :** `WaveService` (états : attente → combat → pause → vague suivante), config `Waves.luau` (nombre d'ennemis, multiplicateur de PV et de dégâts), points d'apparition, plusieurs types d'ennemis, mini-boss **Quartier-maître Brisecoque** (vague 5), boss **Capitaine Vortex** (vague 10), affichage du numéro de vague, arène Archipel Brisé (première version).
+
+**C'est fini quand…**
+- les vagues s'enchaînent seules et le numéro s'affiche à l'écran ;
+- la vague 5 fait apparaître le mini-boss et la vague 10 le Capitaine Vortex, avec son aspiration et son onde de choc ;
+- après la vague 20, les vagues continuent avec une difficulté qui monte ;
+- la mort de tous les joueurs arrête la partie et la remet à zéro ;
+- on peut sauter à une vague précise pour tester (commande de debug réservée à Studio).
+
+**Ce que je peux jouer :** une vraie partie de vague infinie dans l'Archipel Brisé (sans récompenses).
+
+---
+
+## M3 : Progression
+**Objectif :** gagner de l'XP, monter de niveau, répartir ses stats et tout retrouver à la reconnexion.
+
+**Contenu :** `DataService` (DataStore, `UpdateAsync`, `BindToClose`, version du schéma), `ProgressionService` (XP, niveaux, 3 points par niveau, effets des stats, remise à zéro), or gagné par ennemi, écran de stats.
+
+**C'est fini quand…**
+- tuer des ennemis donne de l'XP et de l'or, et le niveau monte ;
+- répartir un point en Vitalité augmente les PV max, et en Force les dégâts ;
+- le client ne peut pas tricher (dépenser des points qu'il n'a pas) ;
+- quitter puis revenir (avec « Enable Studio Access to API Services ») restaure niveau, stats et or ;
+- la remise à zéro rend tous les points.
+
+**Ce que je peux jouer :** des parties qui comptent : on devient plus fort à chaque fois.
+
+---
+
+## M4 : Forge
+**Objectif :** ramasser des plans et des matériaux, fabriquer et améliorer ses armes.
+
+**Contenu :** `LootService` (tables de drops dans la config ennemis), inventaire (matériaux, plans, armes), `ForgeService` (fabriquer, améliorer +1 à +10), Codex (débloqué à la première fabrication), raretés, interface de la Forge, équipement d'arme.
+
+**C'est fini quand…**
+- les ennemis lâchent des matériaux et parfois des plans, ramassés automatiquement ;
+- avec un plan et les matériaux, on fabrique le Katana ou la Lance ; l'arme entre dans le Codex ;
+- l'amélioration consomme matériaux + or et augmente les dégâts ; elle s'arrête à +10 ;
+- tout est sauvegardé ;
+- ajouter une 4e arme dans `Weapons.luau` la rend fabricable sans changer le code.
+
+**Ce que je peux jouer :** la boucle complète « combattre → récolter → forger → aller plus loin ».
+
+---
+
+## M5 : Pouvoirs
+**Objectif :** équiper un pouvoir en plus de l'arme : le Fruit de Feu ou l'Écho Gardien.
+
+**Contenu :** `PowerService`, Fruit de Feu (boule de feu + brûlure, faiblesse à l'eau), Écho Gardien (esprit à côté du joueur qui bloque une partie des coups), effets des stats Énergie et Esprit, choix du pouvoir.
+
+**C'est fini quand…**
+- la touche E lance une boule de feu (Fruit) ou active la garde (Écho), avec un cooldown visible ;
+- l'Énergie augmente les dégâts du Fruit et l'Esprit la puissance de l'Écho ;
+- dans l'eau, le Fruit ne marche pas ;
+- un seul pouvoir à la fois, et le choix est sauvegardé.
+
+**Ce que je peux jouer :** des builds différents (Force + arme, Énergie + Fruit, Esprit + Écho).
+
+---
+
+## M6 : Hub et polish = MVP
+**Objectif :** un MVP complet et agréable, prêt à être montré à des testeurs.
+
+**Contenu :** Nexus minimal (Forge + Portail), retour au hub à la mort, interface propre (PV, vague, XP, or), sons et effets simples (impacts, nombres de dégâts), équilibrage des vagues 1 à 20, tests à 2 joueurs, publication en privé.
+
+**C'est fini quand…**
+- un nouveau joueur apparaît au Nexus, peut forger, passer par le Portail et jouer sans aide ;
+- une partie de 20 vagues est faisable par un joueur qui a progressé, mais difficile ;
+- test à 2 joueurs sans bug bloquant ;
+- aucune erreur dans l'Output pendant une partie complète.
+
+**Ce que je peux jouer :** **le MVP.** 🎉
+
+---
+
+## Après le MVP
+À ne pas commencer avant que M6 soit ✅ :
+- Évolution des armes (branches)
+- Bonus de partie (1 parmi 3 toutes les 5 vagues)
+- Arènes Néo-Shibuya, Temple Gelé, Cœur de la Faille, et leurs boss
+- Codex complet, Mur des Légendes (classement)
+- Raids de boss à 4, Défi de la semaine, PvP
+- Autres Fruits et Échos, XP propre aux Échos, esquive
