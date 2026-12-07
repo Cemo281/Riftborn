@@ -48,7 +48,7 @@
   - Contenu : vérif du cooldown de l'arme, zone de frappe devant le joueur, dégâts lus dans `Weapons`.
   - Test dans Studio : un mannequin (Humanoid) à portée perd des PV ; spammer le clic ne dépasse pas le cooldown ; un mannequin loin ne perd rien.
 
-- [ ] **T1.5 : Faire apparaître un ennemi**
+- [x] **T1.5 : Faire apparaître un ennemi**
   - Scripts : `ServerScriptService.Services.EnemyService`, place Studio (`ServerStorage.EnemyModels`)
   - Dépend de : T1.1
   - Contenu : modèle de la Toolbox (scripts retirés) rangé dans `ServerStorage` ; l'ennemi apparaît avec les PV de la config.
