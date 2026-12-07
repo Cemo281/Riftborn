@@ -42,7 +42,7 @@
   - Contenu : le serveur donne un Tool « Épée » (modèle Toolbox nettoyé) ; au clic, le client envoie `AttackRequest`.
   - Test dans Studio : en Play, l'Épée est dans la main ; chaque clic affiche `[Combat] attaque reçue de <joueur>` dans l'Output serveur.
 
-- [ ] **T1.4 : Le serveur valide l'attaque et applique les dégâts**
+- [x] **T1.4 : Le serveur valide l'attaque et applique les dégâts**
   - Scripts : `ServerScriptService.Services.CombatService`, `ServerScriptService.Util.RateLimit`
   - Dépend de : T1.3
   - Contenu : vérif du cooldown de l'arme, zone de frappe devant le joueur, dégâts lus dans `Weapons`.
