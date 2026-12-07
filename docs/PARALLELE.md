@@ -28,11 +28,15 @@ Ce sur quoi les lots se mettent d'accord à l'avance, pour ne pas s'attendre :
 
 ## Ordre conseillé
 
-Il n'y a qu'un Studio : un seul lot teste à la fois. Au-delà de 3 agents, ils passent leur temps à attendre Studio.
+Il n'y a qu'un Studio : un seul lot teste à la fois, grâce au verrou de `tools/studio.ps1` (voir le skill). Studio reste toujours connecté au port 34872 : les agents se le passent sans que le développeur ait à intervenir. Au-delà de 3 agents, ils passent leur temps à attendre Studio.
 
 1. **Tout de suite : A, C, D** (les plus gros).
 2. **Dès qu'un agent a fini : B, puis E** (petits et rapides).
 3. **À la fin, une seule session** sur `main` : T2.10 (équilibrage des vagues) puis T2b.8 (ton test du ressenti). Ces deux tâches ont besoin de tout le reste.
+
+## Fenêtre Rojo
+
+La fenêtre « Rojo Studio (34872) - ne pas fermer » doit rester ouverte. Si elle est fermée (redémarrage du PC…), la relancer : ouvrir PowerShell dans `Documents\Roblox\Riftborn-studio`, taper `rojo serve --port 34872`, puis reconnecter Studio au port 34872.
 
 ## Message à donner à chaque agent
 
