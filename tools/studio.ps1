@@ -56,11 +56,13 @@ switch ($Action) {
 		}
 		Copy-Src $source
 		"OK : Studio est à $Nom, code de $source envoyé"
+		exit 0 # robocopy laisse un code 1 (« fichiers copiés ») qui ferait croire à un échec
 	}
 	'sync' {
 		Assert-Owner
 		Copy-Src $source
 		"OK : code recopié"
+		exit 0
 	}
 	'rendre' {
 		Assert-Owner
