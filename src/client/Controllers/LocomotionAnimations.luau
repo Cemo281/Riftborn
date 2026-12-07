@@ -23,69 +23,102 @@ local Movement = require(ReplicatedStorage.Shared.Data.Movement)
 local player = Players.LocalPlayer
 
 -- Réglages
-local SAMPLES = 16 -- poses clés par cycle (interpolées en douceur entre elles)
+local SAMPLES = 24 -- poses clés par cycle (interpolation linéaire : la courbe est déjà échantillonnée)
 local MIN_MOVE_SPEED = 0.5 -- studs/s en dessous desquels on ne joue rien (Animate fait l'idle)
 local FADE = 0.15 -- secondes de fondu entre marche, course et arrêt
 local DUST_LIFETIME = 0.5
 
-type Angles = {
+-- Un membre : angle de balancier, angle vers l'intérieur, et décalage (membre « disloqué »).
+type Limb = {
+	swing: number, -- vers l'avant (+) ou l'arrière (-), en degrés, par rapport au buste
+	inward: number, -- vers le milieu du corps (+) ou vers l'extérieur (-)
+	forward: number, -- décalages en studs : vers l'avant
+	up: number, -- vers le haut
+	out: number, -- vers l'extérieur
+}
+
+type BodyPose = {
 	lean: number, -- buste penché vers l'avant (degrés)
 	roll: number, -- buste incliné sur le côté
-	yaw: number, -- buste tourné (épaules qui suivent la foulée)
+	yaw: number, -- buste tourné (+ = épaule droite vers l'avant)
 	bob: number, -- buste monté (+) ou baissé (-), en studs
-	head: number, -- tête relevée (+)
-	rightArm: number, -- bras vers l'avant (+) ou l'arrière (-)
-	leftArm: number,
-	rightLeg: number, -- jambe vers l'avant (+) ou l'arrière (-)
-	leftLeg: number,
-	legSpread: number, -- jambes écartées (+) ou croisées (-)
-	armSpread: number, -- bras écartés du corps
+	forward: number, -- buste avancé (+), en studs
+	headUp: number, -- tête relevée (+)
+	headYaw: number, -- tête tournée (+ = vers la gauche)
+	rightArm: Limb,
+	leftArm: Limb,
+	rightLeg: Limb,
+	leftLeg: Limb,
 }
 
 type Cycle = {
 	duration: number, -- secondes pour deux pas
 	speed: number, -- vitesse (studs/s) à laquelle la durée ci-dessus est juste
-	pose: (phase: number) -> Angles, -- phase de 0 à 2π
+	pose: (phase: number) -> BodyPose, -- phase de 0 à 2π
 }
+
+local function limb(swing: number, inward: number?, forward: number?, up: number?, out: number?): Limb
+	return { swing = swing, inward = inward or 0, forward = forward or 0, up = up or 0, out = out or 0 }
+end
+
+-- Sinus « appuyé » : reste plus longtemps près des extrêmes, passe vite au milieu (mouvement plus nerveux).
+local function snap(x: number, power: number): number
+	return math.sign(x) * math.abs(x) ^ power
+end
 
 -- Marche (référence marche.mp4) : calme et souple, ~1 s pour deux pas,
 -- bras qui se balancent peu, léger dandinement, jambes qui se croisent un peu.
-local function walkPose(p: number): Angles
+local function walkPose(p: number): BodyPose
 	local s = math.sin(p)
 	return {
 		lean = 3,
 		roll = 4 * s,
 		yaw = 5 * s,
 		bob = 0.08 * math.cos(2 * p),
-		head = 0,
-		rightArm = -18 * s,
-		leftArm = 18 * s,
-		rightLeg = 28 * s,
-		leftLeg = -28 * s,
-		legSpread = -3,
-		armSpread = 4,
+		forward = 0,
+		headUp = 0,
+		headYaw = -2.5 * s,
+		rightArm = limb(-18 * s, 4),
+		leftArm = limb(18 * s, 4),
+		rightLeg = limb(28 * s, -3),
+		leftLeg = limb(-28 * s, -3),
 	}
 end
 
--- Course (référence course.mp4) : buste très penché, tête en avant mais relevée,
--- bras qui pompent fort, grandes foulées, ~0,5 s pour deux pas.
-local function runPose(p: number): Angles
-	local s = math.sin(p)
+-- Course (référence course.mp4) : sprint d'anime.
+-- Buste penché à ~40°, tête relevée. Les angles « vus du sol » = angle du membre + inclinaison du buste.
+-- Bras : ~90° devant (passe devant la poitrine, vers le milieu) et ~80° derrière.
+-- Jambes : la jambe d'appui part loin derrière (pied qui pousse), l'autre revient sous le corps,
+-- genou haut (jambe remontée et avancée). Les membres se décalent un peu : effet de vitesse.
+-- Le corps décolle entre deux appuis (plus haut quand les jambes sont écartées).
+local RUN_LEAN = 40
+local function runPose(p: number): BodyPose
+	local s = math.sin(p) -- +1 : jambe droite devant, bras gauche devant
+	local f = snap(s, 0.6)
+	local rightFront = math.max(f, 0) -- 0..1 : jambe droite devant
+	local leftFront = math.max(-f, 0)
+	local spread = math.abs(f)
+	-- Bras un peu en retard sur les jambes : le haut du corps suit, plus fluide.
+	local a = snap(math.sin(p - 0.35), 0.6)
+	local rightArmFront = math.max(-a, 0)
+	local leftArmFront = math.max(a, 0)
+
+	local legCenter = -25 + RUN_LEAN -- jambes en moyenne vers l'arrière (pieds qui poussent)
+	local armCenter = 5 + RUN_LEAN
 	return {
-		lean = 32,
-		roll = 0,
-		yaw = 10 * s,
-		-- buste plus bas en pleine foulée : les pieds restent près du sol
-		bob = -0.425 + 0.325 * math.cos(2 * p),
-		head = 30,
-		-- Le buste penché envoie bras et jambes vers l'arrière : la base vers l'avant compense.
-		-- Bras : ~60° devant, ~55° derrière (vus du sol) ; jambe montée plus haut devant.
-		rightArm = 35 - 60 * s,
-		leftArm = 35 + 60 * s,
-		rightLeg = 32 + 50 * s + 10 * math.max(s, 0),
-		leftLeg = 32 - 50 * s + 10 * math.max(-s, 0),
-		legSpread = 0,
-		armSpread = 8,
+		lean = RUN_LEAN + 4 * math.cos(2 * p), -- plonge un peu plus à chaque appui
+		roll = 5 * s,
+		yaw = -16 * a, -- les épaules suivent les bras
+		bob = -0.15 + 0.05 * spread, -- pieds au sol au passage des jambes, en l'air entre deux appuis
+		forward = 0.15,
+		headUp = RUN_LEAN + 2,
+		headYaw = 8 * a,
+		-- bras : swing, vers le milieu quand il passe devant, avancé et remonté devant, reculé derrière
+		rightArm = limb(armCenter - 88 * a, 30 * rightArmFront - 5, 0.35 * rightArmFront - 0.2 * leftArmFront, 0.25 * rightArmFront + 0.15 * leftArmFront, -0.45 * rightArmFront),
+		leftArm = limb(armCenter + 88 * a, 30 * leftArmFront - 5, 0.35 * leftArmFront - 0.2 * rightArmFront, 0.25 * leftArmFront + 0.15 * rightArmFront, -0.45 * leftArmFront),
+		-- jambes : devant = genou monté (remontée et avancée) ; derrière = tendue loin en arrière
+		rightLeg = limb(legCenter + 55 * f, 0, 0.3 * rightFront - 0.15 * leftFront + 0.15, 0.45 * rightFront, 0),
+		leftLeg = limb(legCenter - 55 * f, 0, 0.3 * leftFront - 0.15 * rightFront + 0.15, 0.45 * leftFront, 0),
 	}
 end
 
@@ -98,18 +131,29 @@ local CYCLES: { [string]: Cycle } = {
 -- Construction des KeyframeSequence
 ----------------------------------------------------------------------
 
--- Transform de chaque Motor6D du R6. Les axes viennent des C0 des joints R6 :
--- épaule et hanche droites : +Z = vers l'avant ; gauches : -Z = vers l'avant ;
--- RootJoint et Neck : +X = penché en avant, +Y = incliné, +Z = tourné.
-local function jointCFrames(a: Angles): { [string]: CFrame }
+-- Transform de chaque Motor6D du R6, d'après les C0 des joints R6 :
+-- - épaules et hanches : rotation Z = balancier (droite : + vers l'avant ; gauche : - vers l'avant),
+--   rotation X (membre qui pend) et Y (membre levé) = vers le milieu du corps ; position : X = avant (droite) / arrière (gauche), Y = haut, Z = extérieur ;
+-- - RootJoint et Neck : X = penché en avant, Y = incliné, Z = tourné ; position : Y = arrière, Z = haut.
+local function limbCFrame(l: Limb, isRight: boolean): CFrame
+	local r = math.rad
+	local side = if isRight then 1 else -1
+	-- « Vers le milieu » : autour de l'axe avant pour un membre qui pend, autour de l'axe vertical
+	-- pour un membre levé à l'horizontale (sinon un bras tendu devant tournerait sur lui-même).
+	return CFrame.new(side * l.forward, l.up, l.out)
+		* CFrame.Angles(0, r(side * l.inward), 0)
+		* CFrame.Angles(r(l.inward), 0, r(side * l.swing))
+end
+
+local function jointCFrames(b: BodyPose): { [string]: CFrame }
 	local r = math.rad
 	return {
-		Torso = CFrame.new(0, 0, a.bob) * CFrame.Angles(r(a.lean), r(a.roll), r(a.yaw)),
-		Head = CFrame.Angles(r(-a.head), 0, r(-a.yaw * 0.5)),
-		["Right Arm"] = CFrame.Angles(r(a.armSpread), 0, r(a.rightArm)),
-		["Left Arm"] = CFrame.Angles(r(a.armSpread), 0, r(-a.leftArm)),
-		["Right Leg"] = CFrame.Angles(r(a.legSpread), 0, r(a.rightLeg)),
-		["Left Leg"] = CFrame.Angles(r(a.legSpread), 0, r(-a.leftLeg)),
+		Torso = CFrame.new(0, -b.forward, b.bob) * CFrame.Angles(r(b.lean), r(b.roll), r(b.yaw)),
+		Head = CFrame.Angles(r(-b.headUp), 0, r(b.headYaw)),
+		["Right Arm"] = limbCFrame(b.rightArm, true),
+		["Left Arm"] = limbCFrame(b.leftArm, false),
+		["Right Leg"] = limbCFrame(b.rightLeg, true),
+		["Left Leg"] = limbCFrame(b.leftLeg, false),
 	}
 end
 
@@ -117,8 +161,7 @@ local function makePose(name: string, cframe: CFrame, parent: Instance): Pose
 	local pose = Instance.new("Pose")
 	pose.Name = name
 	pose.CFrame = cframe
-	pose.EasingStyle = Enum.PoseEasingStyle.Cubic
-	pose.EasingDirection = Enum.PoseEasingDirection.InOut
+	pose.EasingStyle = Enum.PoseEasingStyle.Linear
 	pose.Parent = parent
 	return pose
 end
