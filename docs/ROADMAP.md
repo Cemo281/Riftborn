@@ -5,8 +5,8 @@
 | Jalon | Nom | Statut | Tâches faites |
 |---|---|---|---|
 | M0 | Setup | ✅ | 3 / 3 |
-| M1 | Combat de base | 🟨 | 5 / 9 |
-| M2 | Vagues | ⬜ | – |
+| M1 | Combat de base | ✅ | 9 / 9 |
+| M2 | Vagues | ⬜ | 0 / 9 |
 | M3 | Progression | ⬜ | – |
 | M4 | Forge | ⬜ | – |
 | M5 | Pouvoirs | ⬜ | – |
@@ -66,7 +66,7 @@ gantt
 
 ---
 
-## M1 : Combat de base
+## M1 : Combat de base ✅
 **Objectif :** frapper un ennemi simple avec une arme, et se faire frapper par lui.
 
 **Contenu :** config des armes et des ennemis, Remotes, attaque côté client → validation et dégâts côté serveur, un ennemi (modèle Toolbox) qui poursuit et attaque, PV, mort, réapparition, barre de PV simple.
