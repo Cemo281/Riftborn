@@ -61,11 +61,6 @@ local function limb(swing: number, inward: number?, forward: number?, up: number
 	return { swing = swing, inward = inward or 0, forward = forward or 0, up = up or 0, out = out or 0 }
 end
 
--- Sinus « appuyé » : reste plus longtemps près des extrêmes, passe vite au milieu (mouvement plus nerveux).
-local function snap(x: number, power: number): number
-	return math.sign(x) * math.abs(x) ^ power
-end
-
 -- Marche (référence marche.mp4) : calme et souple, ~1 s pour deux pas,
 -- bras qui se balancent peu, léger dandinement, jambes qui se croisent un peu.
 local function walkPose(p: number): BodyPose
@@ -85,46 +80,64 @@ local function walkPose(p: number): BodyPose
 	}
 end
 
--- Course (référence course.mp4) : sprint d'anime.
--- Buste penché à ~40°, tête relevée. Les angles « vus du sol » = angle du membre + inclinaison du buste.
--- Bras : ~90° devant (passe devant la poitrine, vers le milieu) et ~80° derrière.
--- Jambes : la jambe d'appui part loin derrière (pied qui pousse), l'autre revient sous le corps,
--- genou haut (jambe remontée et avancée). Les membres se décalent un peu : effet de vitesse.
--- Le corps décolle entre deux appuis (plus haut quand les jambes sont écartées).
-local RUN_LEAN = 40
-local function runPose(p: number): BodyPose
-	local s = math.sin(p) -- +1 : jambe droite devant, bras gauche devant
-	local f = snap(s, 0.6)
-	local rightFront = math.max(f, 0) -- 0..1 : jambe droite devant
-	local leftFront = math.max(-f, 0)
-	local spread = math.abs(f)
-	-- Bras un peu en retard sur les jambes : le haut du corps suit, plus fluide.
-	local a = snap(math.sin(p - 0.35), 0.6)
-	local rightArmFront = math.max(-a, 0)
-	local leftArmFront = math.max(a, 0)
+-- Course (référence course.mp4, relevée image par image à 30 i/s) : sprint d'anime.
+-- Le cycle (~0,55 s) est fait de DEUX POSES TENUES, avec une bascule très rapide entre elles
+-- (1 à 2 images sur ~8,5 par pas). Pendant une pose, les membres continuent de dériver lentement
+-- (la jambe arrière part de plus en plus loin, la jambe avant descend vers le sol).
+-- Angles « vus du sol » (0 = vertical, + = vers l'avant) ; le code ajoute l'inclinaison du buste.
+--   buste ~45° ; jambe avant +18° → +46° ; jambe arrière −60° → −88° (presque à l'horizontale) ;
+--   bras avant à l'horizontale (+80° → +95°), avancé devant la poitrine ;
+--   bras arrière à l'horizontale, un peu au-dessus de l'épaule (−90° → −105°).
+-- Le corps reste en l'air pendant les poses et ne descend qu'au moment de la bascule (appui).
+local RUN_LEAN = 45
+local SWITCH_SHARPNESS = 3 -- plus grand = bascule plus rapide entre les deux poses
 
-	local legCenter = -25 + RUN_LEAN -- jambes en moyenne vers l'arrière (pieds qui poussent)
-	local armCenter = 5 + RUN_LEAN
+-- Mélange entre l'angle « derrière » et l'angle « devant », avec la dérive pendant la pose.
+-- w : 0 = membre derrière, 1 = membre devant ; d : 0..1, avancement dans la pose.
+local function held(w: number, d: number, back0: number, back1: number, front0: number, front1: number): number
+	local back = back0 + (back1 - back0) * d
+	local front = front0 + (front1 - front0) * d
+	return back + (front - back) * w
+end
+
+local function runPose(p: number): BodyPose
+	local s = math.sin(p) -- > 0 : jambe droite devant, bras gauche devant
+	local f = math.tanh(SWITCH_SHARPNESS * s) / math.tanh(SWITCH_SHARPNESS) -- presque carré : poses tenues
+	local d = (p % math.pi) / math.pi -- avancement dans la pose en cours (0 → 1)
+	local rightLegFront = (f + 1) / 2 -- 0..1
+	local leftLegFront = 1 - rightLegFront
+	local rightArmFront = leftLegFront -- bras opposé à la jambe
+	local leftArmFront = rightLegFront
+	local hold = math.abs(f) -- 1 pendant une pose, 0 au moment de la bascule
+
+	local function leg(front: number): Limb
+		-- jambe arrière remontée au niveau de la hanche, jambe avant un peu avancée
+		return limb(RUN_LEAN + held(front, d, -65, -98, 22, 54), 0, 0.2 * front - 0.1 * (1 - front), 0.35 * (1 - front), 0)
+	end
+	local function arm(front: number): Limb
+		-- bras avant : avancé, devant la poitrine ; bras arrière : remonté au-dessus de l'épaule
+		return limb(RUN_LEAN + held(front, d, -95, -112, 86, 104), 30 * front - 5,
+			0.45 * front - 0.15 * (1 - front), 0.1 * front + 0.35 * (1 - front), -0.45 * front)
+	end
+
 	return {
-		lean = RUN_LEAN + 4 * math.cos(2 * p), -- plonge un peu plus à chaque appui
-		roll = 5 * s,
-		yaw = -16 * a, -- les épaules suivent les bras
-		bob = -0.15 + 0.05 * spread, -- pieds au sol au passage des jambes, en l'air entre deux appuis
+		lean = RUN_LEAN - 4 * (1 - hold), -- se redresse un peu à l'appui
+		roll = 4 * f,
+		yaw = 8 * f, -- épaule du bras avant légèrement avancée
+		bob = -0.2 + 0.25 * hold, -- en l'air pendant les poses, descend à l'appui
 		forward = 0.15,
-		headUp = RUN_LEAN + 2,
-		headYaw = 8 * a,
-		-- bras : swing, vers le milieu quand il passe devant, avancé et remonté devant, reculé derrière
-		rightArm = limb(armCenter - 88 * a, 30 * rightArmFront - 5, 0.35 * rightArmFront - 0.2 * leftArmFront, 0.25 * rightArmFront + 0.15 * leftArmFront, -0.45 * rightArmFront),
-		leftArm = limb(armCenter + 88 * a, 30 * leftArmFront - 5, 0.35 * leftArmFront - 0.2 * rightArmFront, 0.25 * leftArmFront + 0.15 * rightArmFront, -0.45 * leftArmFront),
-		-- jambes : devant = genou monté (remontée et avancée) ; derrière = tendue loin en arrière
-		rightLeg = limb(legCenter + 55 * f, 0, 0.3 * rightFront - 0.15 * leftFront + 0.15, 0.45 * rightFront, 0),
-		leftLeg = limb(legCenter - 55 * f, 0, 0.3 * leftFront - 0.15 * rightFront + 0.15, 0.45 * leftFront, 0),
+		headUp = RUN_LEAN + 3,
+		headYaw = -4 * f,
+		rightArm = arm(rightArmFront),
+		leftArm = arm(leftArmFront),
+		rightLeg = leg(rightLegFront),
+		leftLeg = leg(leftLegFront),
 	}
 end
 
 local CYCLES: { [string]: Cycle } = {
 	walk = { duration = 1.0, speed = Movement.walkSpeed, pose = walkPose },
-	run = { duration = 0.5, speed = Movement.runSpeed, pose = runPose },
+	run = { duration = 0.55, speed = Movement.runSpeed, pose = runPose },
 }
 
 ----------------------------------------------------------------------

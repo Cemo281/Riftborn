@@ -11,7 +11,7 @@ local Animations = {
 	-- T2b.10 : marche et course
 	Locomotion = {
 		walk = "rbxassetid://120155682100676",
-		run = "rbxassetid://78811015501315",
+		run = "rbxassetid://102932235256836",
 	},
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)

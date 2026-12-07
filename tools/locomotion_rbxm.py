@@ -13,22 +13,23 @@ puis, pour chaque nom (walk, run) :
 import math, json, sys, os
 SAMPLES=24
 def limb(swing,inward=0,forward=0,up=0,out=0):return dict(swing=swing,inward=inward,forward=forward,up=up,out=out)
-def snap(x,p):return math.copysign(abs(x)**p,x) if x!=0 else 0.0
 def walk(p):
     s=math.sin(p)
     return dict(lean=3,roll=4*s,yaw=5*s,bob=0.08*math.cos(2*p),forward=0,headUp=0,headYaw=-2.5*s,
         rightArm=limb(-18*s,4),leftArm=limb(18*s,4),rightLeg=limb(28*s,-3),leftLeg=limb(-28*s,-3))
-RL=40
+RL=45
+SHARP=3
+def held(w,d,b0,b1,f0,f1):
+    b=b0+(b1-b0)*d; fr=f0+(f1-f0)*d
+    return b+(fr-b)*w
 def run(p):
-    s=math.sin(p); f=snap(s,0.6); rF=max(f,0); lF=max(-f,0); spread=abs(f)
-    a=snap(math.sin(p-0.35),0.6); rA=max(-a,0); lA=max(a,0)
-    lc=-25+RL; ac=5+RL
-    return dict(lean=RL+4*math.cos(2*p),roll=5*s,yaw=-16*a,bob=-0.15+0.05*spread,forward=0.15,headUp=RL+2,headYaw=8*a,
-      rightArm=limb(ac-88*a,30*rA-5,0.35*rA-0.2*lA,0.25*rA+0.15*lA,-0.45*rA),
-      leftArm=limb(ac+88*a,30*lA-5,0.35*lA-0.2*rA,0.25*lA+0.15*rA,-0.45*lA),
-      rightLeg=limb(lc+55*f,0,0.3*rF-0.15*lF+0.15,0.45*rF,0),
-      leftLeg=limb(lc-55*f,0,0.3*lF-0.15*rF+0.15,0.45*lF,0))
-CYCLES={"walk":(1.0,walk),"run":(0.5,run)}
+    s=math.sin(p); f=math.tanh(SHARP*s)/math.tanh(SHARP); d=(p%math.pi)/math.pi
+    rL=(f+1)/2; lL=1-rL; rA=lL; lA=rL; hold=abs(f)
+    def leg(fr):return limb(RL+held(fr,d,-65,-98,22,54),0,0.2*fr-0.1*(1-fr),0.35*(1-fr),0)
+    def arm(fr):return limb(RL+held(fr,d,-95,-112,86,104),30*fr-5,0.45*fr-0.15*(1-fr),0.1*fr+0.35*(1-fr),-0.45*fr)
+    return dict(lean=RL-4*(1-hold),roll=4*f,yaw=8*f,bob=-0.2+0.25*hold,forward=0.15,headUp=RL+3,headYaw=-4*f,
+      rightArm=arm(rA),leftArm=arm(lA),rightLeg=leg(rL),leftLeg=leg(lL))
+CYCLES={"walk":(1.0,walk),"run":(0.55,run)}
 def rx(a):c,s=math.cos(a),math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]]
 def ry(a):c,s=math.cos(a),math.sin(a);return [[c,0,s],[0,1,0],[-s,0,c]]
 def rz(a):c,s=math.cos(a),math.sin(a);return [[c,-s,0],[s,c,0],[0,0,1]]
