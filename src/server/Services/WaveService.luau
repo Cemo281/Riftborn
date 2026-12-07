@@ -16,6 +16,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Waves = require(ReplicatedStorage.Shared.Data.Waves)
 local Enemies = require(ReplicatedStorage.Shared.Data.Enemies)
 local EnemyService = require(ServerScriptService.Services.EnemyService)
+local CharacterService = require(ServerScriptService.Services.CharacterService)
 
 --[[
 	État de la partie, publié en attributs sur ReplicatedStorage. Les attributs sont
@@ -78,10 +79,7 @@ local function respawn(player: Player)
 	if player.Parent ~= Players or isAlive(player) then
 		return
 	end
-	local ok, err = pcall(player.LoadCharacter, player)
-	if not ok then
-		warn(("[Vagues] réapparition de %s impossible : %s"):format(player.Name, tostring(err)))
-	end
+	CharacterService.load(player) -- en R6, avec l'apparence du joueur
 end
 
 local function respawnAllDead()

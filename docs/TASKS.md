@@ -206,10 +206,10 @@ Méthode commune pour les animations :
 
 On s'inspire du rythme et des poses des références, sans copier leurs animations.
 
-- [ ] **T2b.9 : Passage du joueur en R6**
-  - Scripts : aucun (réglage de la place : Game Settings > Avatar > R6), puis vérification
+- [x] **T2b.9 : Passage du joueur en R6**
+  - Scripts : `ServerScriptService.Services.CharacterService` (nouveau), `ServerScriptService.Services.WaveService` (`respawn`), `ServerScriptService.Main`
   - Dépend de : –
-  - Contenu : le joueur passe en R6, comme les ennemis. On vérifie que tout marche encore : combo, élan, double saut, esquive, arrêt sur image.
+  - Contenu : le joueur passe en R6, comme les ennemis. Le réglage R6 étant introuvable dans les « Paramètres de l'avatar » de Studio, c'est le code qui le fait : `CharacterService.load` construit un R6 à partir de l'avatar du joueur et le pose un instant comme `StarterCharacter` avant `LoadCharacter`. On vérifie que tout marche encore : combo, élan, double saut, esquive, arrêt sur image.
   - Test : en Play, le personnage est R6 ; toutes les actions de M2b marchent, sans erreur.
 
 - [ ] **T2b.10 : Marche, course (sprint) et leurs animations**

@@ -53,6 +53,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 |---|---|
 | `Main` | Démarre tous les services dans le bon ordre. |
 | `Services/DataService` | Charge et sauvegarde les données des joueurs (seul accès au DataStore). |
+| `Services/CharacterService` | Fait apparaître les joueurs en R6 avec l'apparence de leur avatar (utilisé par `WaveService` à chaque apparition). |
 | `Services/CombatService` | Valide les attaques (cooldown, portée) et applique tous les dégâts (aucun si le personnage a l'attribut `Invincible`). |
 | `Services/MovementService` | Valide les esquives (cooldown) et rend le personnage invincible un court instant (attribut `Invincible`). |
 | `Services/EnemyService` | Fait apparaître, suit et retire les ennemis ; choisit leur comportement (`behavior` de la config : module de `Bosses/`, sinon `EnemyAI`). |
