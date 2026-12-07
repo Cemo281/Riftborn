@@ -10,13 +10,13 @@
   - Dépend de : –
   - Test dans Studio : l'Explorer montre `ServerScriptService.Main`, `StarterPlayerScripts.Main`, `ReplicatedStorage.Shared` et leurs dossiers ; un playtest se lance sans erreur.
 
-- [ ] **T0.2 : Messages de démarrage**
+- [x] **T0.2 : Messages de démarrage**
   - Scripts : `ServerScriptService.Main`, `StarterPlayerScripts.Main`
   - Dépend de : T0.1
   - Faire : un `print` de démarrage dans les deux scripts.
   - Test dans Studio : en Play, l'Output affiche `[Riftborn] Serveur démarré` et `[Riftborn] Client démarré`.
 
-- [ ] **T0.3 : Baseplate de test et sauvegarde**
+- [x] **T0.3 : Baseplate de test et sauvegarde**
   - Scripts : aucun (place Studio)
   - Dépend de : T0.2
   - Faire : garder la Baseplate et le SpawnLocation, sauvegarder la place (elle devient la référence du code).
