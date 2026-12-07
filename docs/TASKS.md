@@ -223,11 +223,12 @@ On s'inspire du rythme et des poses des références, sans copier leurs animatio
   - Fait (chiffres tirés des vidéos) : marche 1 s pour deux pas, jambes ±28°, bras ±18°, dandinement 4° ; course 0,5 s, buste penché 32°, bras +63°/−58°, jambes +60°/−50° (vus du sol), buste qui descend en pleine foulée. Petit nuage de poussière au démarrage de la course. Testé en Play : 16 → 24 → 16 → arrêt avec les bonnes animations, L3 OK, aucune erreur.
   - Publiées par Open Cloud (marche `92603504496279`, course `129266689572676`) et vérifiées en Play. Méthode : poses → `.model.json` → `rojo build` en `.rbxm` dans `Documents\Roblox\Riftborn-animations\` (dossier autorisé pour les envois MCP) → `POST /assets/v1/assets` (type `Animation`). Bouton de course mobile non testé par MCP (pas de toucher simulé).
 
-- [ ] **T2b.11 : Animations du combo d'épée et traînée de lame**
+- [x] **T2b.11 : Animations du combo d'épée et traînée de lame**
   - Scripts : `StarterPlayerScripts.Controllers.CombatController`, `ReplicatedStorage.Shared.Data.Animations` (section `Combat`)
   - Dépend de : T2b.9
   - Contenu : 3 animations R6 où tout le corps bouge (pivot, jambes fléchies), une direction par coup (horizontal, diagonale vers le bas, par-dessus la tête). Rythme : préparation courte, coup très rapide, bref arrêt sur la pose. Elles remplacent `Slash` et `Lunge`. Traînée sur la lame pendant le coup (créée par le code, pas dans le modèle). Les autres joueurs voient les animations (`Animator` du personnage).
   - Test : 3 clics donnent 3 animations différentes et la traînée suit la lame ; le rythme reste celui du cooldown ; un 2e joueur voit les animations.
+  - Fait : module `Controllers/SwordAnimations` (poses dans le code, lecture dans l'Animator). Chiffres tirés de la vidéo : préparation 0,1 s (0,18 s au coup final, pendant le tour sur soi-même), coup 0,07 s, pose tenue 0,13 s, fondu de sortie 0,15 s ; traînée violette allumée 0,15 s pendant le coup. Animations publiées (ID dans `Data/Animations`), régénérées avec `tools/epee_rbxmx.py` après un changement de pose.
 
 - [ ] **T2b.12 : Roulade (esquive animée)**
   - Scripts : `StarterPlayerScripts.Controllers.MovementController` (partie esquive seulement), `ReplicatedStorage.Shared.Data.Animations` (section `Roll`)
