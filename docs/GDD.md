@@ -60,7 +60,7 @@ flowchart LR
 | Esprit | + puissance de l'Écho |
 | Énergie | + dégâts des Fruits |
 | Vitalité | + PV max |
-| Agilité | + vitesse de déplacement (+ esquive, hors MVP) |
+| Agilité | + vitesse de déplacement (et plus tard : esquive plus rapide) |
 
 - On peut **remettre les stats à zéro** (gratuit dans le MVP).
 
@@ -113,10 +113,10 @@ Ces points du concept sont réduits pour rester faisables seul (détails dans `D
 3. **L'Écho Gardien monte de niveau avec la stat Esprit.** Il n'a pas encore d'XP à lui.
 4. **Les stats changent seulement les valeurs** (dégâts, PV, vitesse). Le « type de dégâts selon les stats » viendra plus tard.
 5. **La faiblesse à l'eau est simple :** dans l'eau, le pouvoir du Fruit ne marche pas.
-6. **Pas d'esquive** dans le MVP. L'Agilité donne seulement de la vitesse.
+6. **Mouvement :** double saut et esquive (dash avec un court instant d'invincibilité) font partie du MVP. L'Agilité donne de la vitesse.
 
 ## 5. Après le MVP
-Évolution des armes · bonus de partie (1 parmi 3, style roguelite) · autres arènes et boss · Codex complet · classement mondial (Mur des Légendes) · Raids de boss à 4 · Défi de la semaine · PvP · esquive · XP propre aux Échos · autres Fruits et Échos.
+Évolution des armes · bonus de partie (1 parmi 3, style roguelite) · autres arènes et boss · Codex complet · classement mondial (Mur des Légendes) · Raids de boss à 4 · Défi de la semaine · PvP · XP propre aux Échos · autres Fruits et Échos.
 
 ## 6. Règles de contenu
 - **Noms 100 % originaux** : pas de noms, personnages ou marques existants.

@@ -9,7 +9,7 @@
 | 2026-12-07 | Une partie de vagues par serveur, partagée par tous ses joueurs. | Évite de gérer plusieurs arènes en parallèle. |
 | 2026-12-07 | L'Écho Gardien monte de niveau avec la stat Esprit (pas d'XP propre dans le MVP). | Un 2e système d'XP double le travail pour peu de gain au début. |
 | 2026-12-07 | Les stats changent les valeurs, pas encore le type de dégâts. | Le « type de dégâts selon les stats » demande des résistances par ennemi : à faire après le MVP. |
-| 2026-12-07 | Pas d'esquive dans le MVP ; l'Agilité donne de la vitesse. | L'esquive demande animations et i-frames : polish à faire plus tard. |
+| 2026-12-07 | ~~Pas d'esquive dans le MVP ; l'Agilité donne de la vitesse.~~ Remplacée par la ligne « M2b » plus bas. | – |
 | 2026-12-07 | Fruit de Feu et Écho Gardien choisis gratuitement au Nexus dans le MVP. | Il faut pouvoir les tester sans système d'obtention (drop de fruit, invocation) : à concevoir après le MVP. |
 | 2026-12-07 | Scripts retirés de tous les modèles de la Toolbox. | Les modèles gratuits contiennent parfois des scripts malveillants (backdoors). |
 | 2026-12-07 | Identifiants de config sans accents (`Epee`, `FerDeFaille`) + champ `displayName`. | Évite les soucis d'encodage dans les clés et le DataStore. |
@@ -20,3 +20,5 @@
 | 2026-12-07 | L'état des vagues passe par des **attributs** sur ReplicatedStorage, pas par un Remote `WaveChanged`. | Les attributs arrivent aussi chez un joueur qui rejoint en cours de partie, sans code en plus. |
 | 2026-12-07 | L'arène est au centre de la place ; la Baseplate de test est retirée. Le Nexus (M6) sera construit à part. | Tester les vagues dans le vrai décor dès M2. |
 | 2026-12-07 | Composition des vagues calculée par formule (`firstWave` + `spawnWeight` dans Enemies) plutôt qu'une liste écrite à la main. | Ajouter un ennemi = une entrée dans Enemies, il entre seul dans les vagues. |
+| 2026-12-07 | **Nouveau jalon M2b « Sensations de combat »** après M2 : portée plus généreuse, combo, élan, recul, double saut et **esquive dans le MVP**. | Retour de test : combat trop simple, pas fluide, il faut être collé pour toucher. Le combat est le cœur du jeu : à régler avant d'empiler la progression. |
+| 2026-12-07 | Arène actuelle (4 îles rondes) gardée pour les tests ; une arène détaillée, avec un thème lié au jeu à définir, viendra en M6. L'affichage des vagues (simple) plaît : on garde ce style. | Retour de test du développeur. |

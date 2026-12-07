@@ -7,6 +7,7 @@
 | M0 | Setup | ✅ | 3 / 3 |
 | M1 | Combat de base | ✅ | 9 / 9 |
 | M2 | Vagues | 🟨 | 4 / 9 |
+| M2b | Sensations de combat | ⬜ | – |
 | M3 | Progression | ⬜ | – |
 | M4 | Forge | ⬜ | – |
 | M5 | Pouvoirs | ⬜ | – |
@@ -20,7 +21,8 @@ Légende : ⬜ pas commencé · 🟨 en cours · ✅ terminé
 flowchart LR
     M0[M0 Setup] --> M1[M1 Combat de base]
     M1 --> M2[M2 Vagues]
-    M2 --> M3[M3 Progression<br/>+ sauvegarde]
+    M2 --> M2b[M2b Sensations<br/>de combat]
+    M2b --> M3[M3 Progression<br/>+ sauvegarde]
     M3 --> M4[M4 Forge]
     M3 --> M5[M5 Pouvoirs]
     M4 --> M6[M6 Hub + polish<br/>= MVP]
@@ -42,7 +44,8 @@ gantt
     M1 Combat de base     :m1, after m0, 7d
     section Boucle
     M2 Vagues             :m2, after m1, 7d
-    M3 Progression        :m3, after m2, 6d
+    M2b Sensations combat :m2b, after m2, 5d
+    M3 Progression        :m3, after m2b, 6d
     section Systèmes
     M4 Forge              :m4, after m3, 8d
     M5 Pouvoirs           :m5, after m4, 7d
@@ -99,6 +102,25 @@ gantt
 
 ---
 
+## M2b : Sensations de combat
+**Objectif :** un combat fluide et nerveux, où l'on bouge beaucoup, au lieu de devoir être collé à l'ennemi.
+
+**Pourquoi (retour de test du 2026-12-07) :** le combat est trop simple, pas assez fluide, pas assez de mouvement ; il faut être collé à l'ennemi pour le toucher.
+
+**Contenu :** portée et zone de frappe plus généreuses ; combo de 3 coups avec des animations différentes ; petit élan vers l'avant à chaque coup ; recul (knockback) et bref arrêt sur image à l'impact ; double saut ; esquive (dash avec un court instant d'invincibilité, cooldown) ; retours visuels et sonores à l'impact.
+
+**C'est fini quand…**
+- on touche un ennemi sans être collé à lui, et un combo de 3 coups s'enchaîne au clic ;
+- chaque coup donne un léger élan, et l'ennemi touché recule un peu ;
+- le double saut marche (une seule fois en l'air) ;
+- l'esquive fait un dash dans la direction du mouvement, évite les dégâts pendant un court instant, avec un cooldown visible ;
+- le serveur valide toujours tout (portée, cooldowns, invincibilité de l'esquive) ;
+- le ressenti est validé par le développeur en jeu.
+
+**Ce que je peux jouer :** les mêmes vagues, mais avec un combat dynamique.
+
+---
+
 ## M3 : Progression
 **Objectif :** gagner de l'XP, monter de niveau, répartir ses stats et tout retrouver à la reconnexion.
 
@@ -149,7 +171,7 @@ gantt
 ## M6 : Hub et polish = MVP
 **Objectif :** un MVP complet et agréable, prêt à être montré à des testeurs.
 
-**Contenu :** Nexus minimal (Forge + Portail), retour au hub à la mort, interface propre (PV, vague, XP, or), sons et effets simples (impacts, nombres de dégâts), équilibrage des vagues 1 à 20, tests à 2 joueurs, publication en privé.
+**Contenu :** Nexus minimal (Forge + Portail), retour au hub à la mort, interface propre (PV, vague, XP, or), **arène détaillée avec un thème lié au jeu (à définir)**, sons et effets simples (impacts, nombres de dégâts), équilibrage des vagues 1 à 20, tests à 2 joueurs, publication en privé.
 
 **C'est fini quand…**
 - un nouveau joueur apparaît au Nexus, peut forger, passer par le Portail et jouer sans aide ;
@@ -168,5 +190,5 @@ gantt
 - Arènes Néo-Shibuya, Temple Gelé, Cœur de la Faille, et leurs boss
 - Codex complet, Mur des Légendes (classement)
 - Raids de boss à 4, Défi de la semaine, PvP
-- Autres Fruits et Échos, XP propre aux Échos, esquive
+- Autres Fruits et Échos, XP propre aux Échos
 - Multi : état « à terre » avec réanimation par un partenaire (sinon retour à la vague suivante)
