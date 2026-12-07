@@ -4,37 +4,34 @@
 
 1. **Le serveur décide de tout** : dégâts, XP, drops, craft, or. Le client affiche et **envoie des demandes**.
 2. **Le serveur ne fait jamais confiance au client** : il vérifie le type et la valeur de chaque argument, et limite la fréquence des demandes (`RateLimit`).
-3. **Les données du jeu sont en config** (`src/shared/Data/`). Ajouter une arme = ajouter une entrée dans `Weapons.luau`.
+3. **Les données du jeu sont en config** (`ReplicatedStorage.Shared.Data`). Ajouter une arme = ajouter une entrée dans `Data.Weapons`.
 4. **1 service = 1 responsabilité.** Seul `DataService` parle au DataStore.
-5. **Le code passe par Rojo** (`src/`). La map, les modèles et les décors vivent dans la place Studio (construits avec le MCP ou à la main) et ne sont pas dans git : **pensez à sauvegarder la place**.
+5. **Pas de Rojo : tout le code vit dans la place Studio** et il est écrit avec le MCP. La place est la référence ; son historique de versions (File > Version History) sert de filet de sécurité. Le dépôt git ne contient que la documentation. **Sauvegarder la place** après chaque tâche validée.
 
-## 2. Arborescence (Rojo)
+## 2. Arborescence (dans Studio)
 
 ```
-Riftborn/
-├── default.project.json      -> dit à Rojo où va chaque dossier dans Studio
-├── rokit.toml                -> version de Rojo utilisée (créé à la tâche T0.1)
-├── docs/                     -> GDD, ROADMAP, TASKS, ARCHITECTURE, DECISIONS
-└── src/
-    ├── server/               -> ServerScriptService.Server (Script)
-    │   ├── init.server.luau  -> point d'entrée : démarre les services
-    │   ├── Services/
-    │   ├── Enemies/
-    │   │   └── Bosses/
-    │   ├── Powers/
-    │   └── Util/
-    ├── client/               -> StarterPlayer.StarterPlayerScripts.Client (LocalScript)
-    │   ├── init.client.luau  -> point d'entrée : démarre les controllers
-    │   └── Controllers/
-    └── shared/               -> ReplicatedStorage.Shared (Folder)
-        ├── Remotes.luau
-        ├── Types.luau
-        └── Data/             -> toute la config du jeu
+ServerScriptService
+├── Main (Script)                 -> point d'entrée : démarre les services
+├── Services/      (Folder)       -> CombatService, DataService, …
+├── Enemies/       (Folder)       -> EnemyAI
+│   └── Bosses/    (Folder)       -> Brisecoque, CapitaineVortex
+├── Powers/        (Folder)       -> FruitFeu, EchoGardien
+└── Util/          (Folder)       -> RateLimit
+
+StarterPlayer.StarterPlayerScripts
+├── Main (LocalScript)            -> point d'entrée : démarre les controllers
+└── Controllers/   (Folder)       -> CombatController, HudController, …
+
+ReplicatedStorage
+└── Shared/        (Folder)
+    ├── Remotes, Types (ModuleScripts)
+    └── Data/      (Folder)       -> toute la config du jeu
 ```
 
-**Rappel Rojo :** un dossier qui contient `init.server.luau` devient un **Script** qui porte le nom du dossier ; ses autres fichiers deviennent des **ModuleScripts** enfants. Un fichier `.luau` simple devient un ModuleScript.
+Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les deux `Main`.
 
-**Dans la place Studio (hors git) :**
+**Autres éléments de la place :**
 - `Workspace.Nexus` : le hub (Forge, Portail)
 - `Workspace.Arena` : l'Archipel Brisé, avec un dossier `SpawnPoints`
 - `ServerStorage.EnemyModels` : les modèles d'ennemis (Toolbox, scripts retirés)
@@ -42,10 +39,10 @@ Riftborn/
 
 ## 3. Modules
 
-### Serveur (`src/server/`)
+### Serveur (`ServerScriptService`)
 | Module | Rôle |
 |---|---|
-| `init.server.luau` | Démarre tous les services dans le bon ordre. |
+| `Main` | Démarre tous les services dans le bon ordre. |
 | `Services/DataService` | Charge et sauvegarde les données des joueurs (seul accès au DataStore). |
 | `Services/CombatService` | Valide les attaques (cooldown, portée) et applique tous les dégâts. |
 | `Services/EnemyService` | Fait apparaître, suit et retire les ennemis. |
@@ -63,10 +60,10 @@ Riftborn/
 | `Powers/EchoGardien` | Capacité de l'Écho Gardien : esprit qui bloque une partie des coups. |
 | `Util/RateLimit` | Limite le nombre de demandes par joueur et par seconde. |
 
-### Client (`src/client/`)
+### Client (`StarterPlayerScripts`)
 | Module | Rôle |
 |---|---|
-| `init.client.luau` | Démarre tous les controllers. |
+| `Main` | Démarre tous les controllers. |
 | `Controllers/CombatController` | Clic → demande d'attaque, animation de l'arme. |
 | `Controllers/PowerController` | Touche E → demande de pouvoir, affichage du cooldown. |
 | `Controllers/HudController` | Affiche PV, vague, XP, niveau, or. |
@@ -74,7 +71,7 @@ Riftborn/
 | `Controllers/StatsController` | Écran de répartition des stats. |
 | `Controllers/ForgeController` | Écran de la Forge (fabriquer, améliorer, équiper). |
 
-### Partagé (`src/shared/`)
+### Partagé (`ReplicatedStorage.Shared`)
 | Module | Rôle |
 |---|---|
 | `Remotes` | Crée (serveur) et récupère (client) tous les RemoteEvents, au même endroit. |
@@ -206,7 +203,7 @@ erDiagram
     EQUIPPED }o--|| WEAPON : "arme equipee"
     WEAPON {
         string uid
-        string id "cle dans Weapons.luau"
+        string id "cle dans Data.Weapons"
         number upgrade "0 a 10"
     }
 ```

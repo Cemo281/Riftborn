@@ -2,7 +2,8 @@
 
 | Date | Décision | Pourquoi |
 |---|---|---|
-| 2026-12-07 | Code synchronisé par Rojo ; map et modèles dans la place Studio via MCP. | Le code est versionné dans git ; le MCP ne modifie jamais de script, sinon Rojo écrase les changements. |
+| 2026-12-07 | ~~Code synchronisé par Rojo ; map et modèles dans la place Studio via MCP.~~ Remplacée le même jour par la ligne suivante. | – |
+| 2026-12-07 | **Pas de Rojo.** Tout le code est écrit dans Studio via le MCP ; git ne garde que la doc. | Choix du développeur : un seul outil, pas de synchronisation à gérer. Le filet de sécurité devient l'historique de versions de la place (sauvegarde après chaque tâche). |
 | 2026-12-07 | Pas de bibliothèque externe (Knit, ProfileService…) au départ. | Garder le code simple et compréhensible pour un débutant en Luau. |
 | 2026-12-07 | Hub et arène dans la même place, Portail = déplacement du joueur. | La téléportation entre places est complexe à tester seul et inutile pour le MVP. |
 | 2026-12-07 | Une partie de vagues par serveur, partagée par tous ses joueurs. | Évite de gérer plusieurs arènes en parallèle. |
