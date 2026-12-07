@@ -19,7 +19,6 @@ local RunService = game:GetService("RunService")
 
 local Animations = require(ReplicatedStorage.Shared.Data.Animations)
 local Movement = require(ReplicatedStorage.Shared.Data.Movement)
-local RunWind = require(script.Parent.RunWind)
 
 local player = Players.LocalPlayer
 
@@ -94,6 +93,9 @@ end
 local RUN_LEAN = 45
 local SWITCH_SHARPNESS = 1.3 -- plus grand = bascule plus rapide entre les deux poses (3 = référence)
 local ARM_LAG = 0.3 -- radians de phase : retard des bras sur les jambes
+-- Buste (avec tête et bras) descendu vers les jambes, le long de sa propre inclinaison, en studs.
+-- Les jambes sont compensées : elles ne bougent pas, le corps est juste plus ramassé (comme la référence).
+local TORSO_SINK = 0.7
 
 -- Mélange entre l'angle « derrière » et l'angle « devant », avec la dérive pendant la pose.
 -- w : 0 = membre derrière, 1 = membre devant ; d : 0..1, avancement dans la pose.
@@ -130,8 +132,10 @@ local function runPose(p: number): BodyPose
 	local function leg(front: number): Limb
 		-- jambe avant : avancée sous le devant du buste ; jambe arrière : détachée loin derrière les hanches
 		local back = 1 - front
-		return shifted(RUN_LEAN + held(front, d, -65, -98, 22, 54), 0,
+		local l = shifted(RUN_LEAN + held(front, d, -65, -98, 22, 54), 0,
 			0.35 * front - 0.7 * back, -0.15 * front + 0.35 * back, 0)
+		l.up += TORSO_SINK -- compense la descente du buste : les jambes restent en place
+		return l
 	end
 	local function arm(front: number): Limb
 		-- bras avant : descendu à mi-poitrine et poussé loin devant ;
@@ -145,8 +149,9 @@ local function runPose(p: number): BodyPose
 		lean = lean,
 		roll = 4 * f,
 		yaw = 8 * fa, -- épaule du bras avant légèrement avancée
-		bob = -0.2 + 0.25 * hold, -- en l'air pendant les poses, descend à l'appui
-		forward = 0.15,
+		-- en l'air pendant les poses, descend à l'appui ; puis buste glissé vers les jambes (TORSO_SINK)
+		bob = -0.2 + 0.25 * hold - TORSO_SINK * math.cos(math.rad(lean)),
+		forward = 0.15 - TORSO_SINK * math.sin(math.rad(lean)),
 		headUp = RUN_LEAN + 3,
 		headYaw = -4 * fa,
 		rightArm = arm(rightArmFront),
@@ -253,7 +258,6 @@ local ids: { [string]: string } = {}
 local tracks: { [string]: AnimationTrack } = {}
 local current: string? = nil
 local humanoid: Humanoid? = nil
-local lastRunPhase: number? = nil -- pour repérer chaque appui de la course
 
 local function setState(name: string?)
 	if name == current then
@@ -264,11 +268,6 @@ local function setState(name: string?)
 	end
 	if name and tracks[name] then
 		tracks[name]:Play(FADE)
-		lastRunPhase = nil
-		local h = humanoid
-		if name == "run" and h and h.RootPart then
-			RunWind.burst(h.RootPart, true)
-		end
 	end
 	current = name
 end
@@ -295,15 +294,6 @@ local function update()
 	if track then
 		-- Les pas suivent la vitesse réelle (pente, ralentissement).
 		track:AdjustSpeed(math.clamp(speed / CYCLES[name].speed, 0.5, 1.5))
-		-- Coup de vent à chaque appui : la course bascule aux phases 0 et 0,5 du cycle.
-		if name == "run" and track.Length > 0 then
-			local phase = track.TimePosition / track.Length
-			local last = lastRunPhase
-			if last and (phase < last or (last < 0.5 and phase >= 0.5)) then
-				RunWind.burst(h.RootPart)
-			end
-			lastRunPhase = phase
-		end
 	end
 end
 

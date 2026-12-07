@@ -80,7 +80,6 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Controllers/SwordAnimations` | Les 3 coups du combo d'épée et la garde (épée en main) : poses R6, lecture dans l'Animator ; traînée de la lame. |
 | `Controllers/MovementController` | Course (Shift, L3, bouton mobile) ; double saut ; esquive (Q, bouton mobile) : élan, demande au serveur, affichage du cooldown. |
 | `Controllers/LocomotionAnimations` | Animations R6 de marche et de course : poses écrites en code, `build(nom)` construit la KeyframeSequence, lecture en priorité Movement par-dessus `Animate`. |
-| `Controllers/RunWind` | Tourbillon de vent 2D autour du joueur qui court : un coup fort au démarrage, un discret à chaque appui (effet local). |
 | `Controllers/PowerController` | Touche E → demande de pouvoir, affichage du cooldown. |
 | `Controllers/HudController` | Affiche PV, vague, XP, niveau, or. |
 | `Controllers/EffectsController` | Nombres de dégâts, impacts, sons. |
