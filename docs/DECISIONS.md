@@ -1,0 +1,14 @@
+# RIFTBORN : Décisions
+
+| Date | Décision | Pourquoi |
+|---|---|---|
+| 2026-12-07 | Code synchronisé par Rojo ; map et modèles dans la place Studio via MCP. | Le code est versionné dans git ; le MCP ne modifie jamais de script, sinon Rojo écrase les changements. |
+| 2026-12-07 | Pas de bibliothèque externe (Knit, ProfileService…) au départ. | Garder le code simple et compréhensible pour un débutant en Luau. |
+| 2026-12-07 | Hub et arène dans la même place, Portail = déplacement du joueur. | La téléportation entre places est complexe à tester seul et inutile pour le MVP. |
+| 2026-12-07 | Une partie de vagues par serveur, partagée par tous ses joueurs. | Évite de gérer plusieurs arènes en parallèle. |
+| 2026-12-07 | L'Écho Gardien monte de niveau avec la stat Esprit (pas d'XP propre dans le MVP). | Un 2e système d'XP double le travail pour peu de gain au début. |
+| 2026-12-07 | Les stats changent les valeurs, pas encore le type de dégâts. | Le « type de dégâts selon les stats » demande des résistances par ennemi : à faire après le MVP. |
+| 2026-12-07 | Pas d'esquive dans le MVP ; l'Agilité donne de la vitesse. | L'esquive demande animations et i-frames : polish à faire plus tard. |
+| 2026-12-07 | Fruit de Feu et Écho Gardien choisis gratuitement au Nexus dans le MVP. | Il faut pouvoir les tester sans système d'obtention (drop de fruit, invocation) : à concevoir après le MVP. |
+| 2026-12-07 | Scripts retirés de tous les modèles de la Toolbox. | Les modèles gratuits contiennent parfois des scripts malveillants (backdoors). |
+| 2026-12-07 | Identifiants de config sans accents (`Epee`, `FerDeFaille`) + champ `displayName`. | Évite les soucis d'encodage dans les clés et le DataStore. |
