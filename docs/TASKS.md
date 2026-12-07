@@ -36,7 +36,7 @@
   - Contenu : le serveur crée les RemoteEvents dans un dossier `ReplicatedStorage.Remotes` ; le client les récupère avec `WaitForChild`.
   - Test dans Studio : en Play, `ReplicatedStorage.Remotes` contient `AttackRequest`.
 
-- [ ] **T1.3 : Donner l'Épée au joueur et envoyer l'attaque**
+- [x] **T1.3 : Donner l'Épée au joueur et envoyer l'attaque**
   - Scripts : `StarterPlayerScripts.Controllers.CombatController`, `ServerScriptService.Services.CombatService`
   - Dépend de : T1.1, T1.2
   - Contenu : le serveur donne un Tool « Épée » (modèle Toolbox nettoyé) ; au clic, le client envoie `AttackRequest`.
