@@ -154,25 +154,25 @@ stateDiagram-v2
 
 Règle commune : le client joue les animations et les effets tout de suite ; le serveur valide tout (portée, cooldowns, invincibilité).
 
-- [ ] **T2b.1 : Portée et zone de frappe plus généreuses**
+- [x] **T2b.1 : Portée et zone de frappe plus généreuses**
   - Scripts : `ServerScriptService.Services.CombatService`, `ReplicatedStorage.Shared.Data.Weapons`
   - Dépend de : M1
   - Contenu : zone de frappe plus large et un peu plus longue ; on touche sans être collé.
   - Test : un ennemi à ~2 studs de plus qu'avant est touché ; un ennemi derrière le joueur ne l'est pas.
 
-- [ ] **T2b.2 : Combo de 3 coups**
+- [x] **T2b.2 : Combo de 3 coups**
   - Scripts : `StarterPlayerScripts.Controllers.CombatController`, `ServerScriptService.Services.CombatService`, `ReplicatedStorage.Shared.Data.Weapons`, `ReplicatedStorage.Shared.Types`
   - Dépend de : T2b.1
   - Contenu : 3 coups enchaînés au clic avec 3 animations différentes ; le combo repart à zéro après une pause. Le 3e coup peut être un peu plus fort (valeur en config). Le serveur suit lui-même le combo (il ne croit pas le numéro envoyé par le client).
   - Test : 3 clics → 3 animations différentes ; après une pause, retour au coup 1 ; le spam reste limité par le cooldown.
 
-- [ ] **T2b.3 : Élan vers l'avant à chaque coup**
+- [x] **T2b.3 : Élan vers l'avant à chaque coup**
   - Scripts : `StarterPlayerScripts.Controllers.CombatController`
   - Dépend de : T2b.2
   - Contenu : petite poussée vers l'avant du personnage à chaque coup (côté client, le joueur possède la physique de son personnage).
   - Test : chaque coup avance le joueur d'environ 1 à 2 studs, sans traverser les murs.
 
-- [ ] **T2b.4 : Recul des ennemis touchés**
+- [x] **T2b.4 : Recul des ennemis touchés**
   - Scripts : `ServerScriptService.Services.CombatService`
   - Dépend de : T2b.1
   - Contenu : l'ennemi touché recule (plus fort au 3e coup) ; les boss reculent moins ou pas du tout (valeur en config).

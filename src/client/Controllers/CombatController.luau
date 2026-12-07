@@ -2,11 +2,13 @@
 --[[
 	CombatController
 
-	Envoie la demande d'attaque au clic et joue l'animation de l'arme. Ne calcule aucun dégât.
+	Envoie la demande d'attaque au clic, joue l'animation du coup du combo et pousse le personnage
+	vers l'avant. Ne calcule aucun dégât : le serveur suit lui-même le combo.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
@@ -15,22 +17,111 @@ local player = Players.LocalPlayer
 
 local CombatController = {}
 
+-- Un coup du combo vu par le client : animation du script « Animate », son, tour sur soi-même.
+type SwingStyle = { toolanim: string, sound: string, spin: boolean }
+
+-- Coup 1 : taille ; coup 2 : estoc ; coup 3 (final) : taille en tournant sur soi-même.
+local SWING_STYLES: { SwingStyle } = {
+	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
+	{ toolanim = "Lunge", sound = "SwordLunge", spin = false },
+	{ toolanim = "Slash", sound = "SwordSlash", spin = true },
+}
+
+-- Élan vers l'avant à chaque coup (studs), plus grand au coup final.
+local LUNGE_DISTANCE = 1.5
+local FINISHER_LUNGE_DISTANCE = 2.5
+local LUNGE_DURATION = 0.12 -- secondes
+local SPIN_DURATION = 0.25 -- secondes pour le tour complet du coup final
+-- Rayon du corps pour les murs : l'élan s'arrête avant de toucher un obstacle.
+local BODY_RADIUS = 1.2
+
 local attackRequest: RemoteEvent
 local lastAttack = 0
+local comboIndex = 0 -- dernier coup joué (le serveur garde son propre compte)
 
 -- Animation et son du coup. Le script « Animate » du personnage (fourni par Roblox)
--- joue le coup d'épée quand il voit une valeur « toolanim » dans l'outil.
-local function playSwing(tool: Tool)
+-- joue l'animation quand il voit une valeur « toolanim » dans l'outil.
+local function playSwing(tool: Tool, style: SwingStyle)
 	local anim = Instance.new("StringValue")
 	anim.Name = "toolanim"
-	anim.Value = "Slash"
+	anim.Value = style.toolanim
 	anim.Parent = tool
 
 	local handle = tool:FindFirstChild("Handle")
-	local sound = handle and handle:FindFirstChild("SwordSlash")
+	local sound = handle and handle:FindFirstChild(style.sound)
 	if sound and sound:IsA("Sound") then
 		sound:Play()
 	end
+end
+
+-- Pousse le personnage vers l'avant (et le fait tourner au coup final).
+-- Le client possède la physique de son personnage : le mouvement est répliqué aux autres.
+local function lunge(distance: number, spin: boolean)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (character and humanoid and root and root:IsA("BasePart")) then
+		return
+	end
+
+	local look = root.CFrame.LookVector
+	local forward = Vector3.new(look.X, 0, look.Z)
+	if forward.Magnitude < 0.01 then
+		return
+	end
+	forward = forward.Unit
+	local startYaw = CFrame.lookAt(Vector3.zero, forward)
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+
+	local duration = if spin then math.max(LUNGE_DURATION, SPIN_DURATION) else LUNGE_DURATION
+	local moved = 0
+	local blocked = false
+	local elapsed = 0
+	if spin then
+		humanoid.AutoRotate = false -- sinon l'Humanoid remet le personnage face à la marche
+	end
+
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function(dt)
+		elapsed = math.min(elapsed + dt, duration)
+		if not root.Parent or humanoid.Health <= 0 then
+			connection:Disconnect()
+			humanoid.AutoRotate = true
+			return
+		end
+
+		-- Avance : on vérifie d'abord qu'aucun mur n'est devant (on ne traverse rien).
+		local position = root.Position
+		if not blocked and moved < distance then
+			local step = math.min(distance * math.min(elapsed / LUNGE_DURATION, 1) - moved, distance - moved)
+			if step > 0 then
+				local hit = workspace:Spherecast(position, BODY_RADIUS, forward * (step + 0.1), params)
+				if hit then
+					blocked = true
+					step = math.max(hit.Distance - 0.1, 0)
+				end
+				position += forward * step
+				moved += step
+			end
+		end
+
+		-- Orientation : face à l'avant, ou un tour complet pendant le coup final.
+		local rotation = startYaw
+		if spin and elapsed < duration then
+			rotation = startYaw * CFrame.Angles(0, -2 * math.pi * (elapsed / duration), 0)
+		end
+		if spin or moved > 0 then
+			root.CFrame = CFrame.new(position) * rotation
+		end
+
+		if elapsed >= duration then
+			connection:Disconnect()
+			humanoid.AutoRotate = true
+		end
+	end)
 end
 
 -- Armes déjà branchées. On retire l'arme de la table quand elle est détruite.
@@ -61,10 +152,19 @@ local function hookTool(child: Instance)
 		if now - lastAttack < weapon.cooldown then
 			return
 		end
+		-- Même règle que le serveur : après une pause trop longue ou un combo fini, on repart au coup 1.
+		if now - lastAttack > weapon.cooldown + weapon.comboWindow or comboIndex >= #weapon.combo then
+			comboIndex = 1
+		else
+			comboIndex += 1
+		end
 		lastAttack = now
 
-		playSwing(tool)
 		attackRequest:FireServer()
+		local style = SWING_STYLES[(comboIndex - 1) % #SWING_STYLES + 1]
+		local isFinisher = comboIndex == #weapon.combo
+		playSwing(tool, style)
+		lunge(if isFinisher then FINISHER_LUNGE_DISTANCE else LUNGE_DISTANCE, style.spin)
 	end)
 end
 

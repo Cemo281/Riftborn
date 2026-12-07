@@ -2,7 +2,8 @@
 --[[
 	CombatService
 
-	Valide les attaques des joueurs (cooldown, portée) et applique tous les dégâts du jeu, joueurs comme ennemis.
+	Valide les attaques des joueurs (cooldown, portée, combo), applique le recul des ennemis
+	et tous les dégâts du jeu, joueurs comme ennemis.
 ]]
 
 local Players = game:GetService("Players")
@@ -12,18 +13,27 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
+local Enemies = require(ReplicatedStorage.Shared.Data.Enemies)
 local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
 local RateLimit = require(ServerScriptService.Util.RateLimit)
 
 -- Largeur et hauteur de la zone de frappe (sa profondeur = la portée de l'arme).
-local HITBOX_WIDTH = 5
-local HITBOX_HEIGHT = 6
+-- Assez large pour toucher sans être collé ; elle commence au centre du joueur : rien derrière lui.
+local HITBOX_WIDTH = 7
+local HITBOX_HEIGHT = 7
+
+-- Durée de la poussée du recul : distance parcourue = vitesse du coup × durée.
+local KNOCKBACK_DURATION = 0.15
 
 -- Le client attend déjà le cooldown ; la marge absorbe les petits écarts du réseau.
 local COOLDOWN_TOLERANCE = 0.9
 
 local attackLimiter = RateLimit.new()
 local damageDealt: RemoteEvent
+
+-- Combo suivi par le serveur (on ne croit pas le numéro du coup que verrait le client).
+type ComboState = { index: number, lastHit: number }
+local combos: { [Player]: ComboState } = {}
 
 -- Arme donnée à chaque apparition (en M4 : l'arme équipée dans la sauvegarde).
 local STARTING_WEAPON = "Epee"
@@ -76,6 +86,69 @@ local function findTargets(character: Model, root: BasePart, range: number): { H
 	return targets
 end
 
+-- Renvoie le numéro du coup (1, 2, 3…) de cette attaque et avance le combo du joueur.
+local function nextComboHit(player: Player, comboLength: number, cooldown: number, comboWindow: number): number
+	local now = os.clock()
+	local state = combos[player]
+	if not state or now - state.lastHit > cooldown + comboWindow or state.index >= comboLength then
+		state = { index = 1, lastHit = now } -- pause trop longue ou combo terminé : on repart du coup 1
+	else
+		state = { index = state.index + 1, lastHit = now }
+	end
+	combos[player] = state
+	return state.index
+end
+
+-- Pousse l'ennemi dans la direction du coup. Sa résistance vient de sa config (boss : peu ou pas de recul).
+local function applyKnockback(target: Humanoid, from: Vector3, speed: number)
+	local model = target.Parent :: Model
+	local root = model.PrimaryPart
+	if not root or speed <= 0 then
+		return
+	end
+
+	local enemyId = model:GetAttribute("EnemyId")
+	local config = if typeof(enemyId) == "string" then Enemies[enemyId] else nil
+	local resistance = math.clamp(config and config.knockbackResistance or 0, 0, 1)
+	speed *= 1 - resistance
+	if speed <= 0 then
+		return
+	end
+
+	-- Direction horizontale du joueur vers l'ennemi.
+	local offset = root.Position - from
+	local direction = Vector3.new(offset.X, 0, offset.Z)
+	if direction.Magnitude < 0.01 then
+		return
+	end
+	direction = direction.Unit
+
+	-- Un seul recul à la fois : un nouveau coup remplace le précédent.
+	local previous = root:FindFirstChild("Knockback")
+	if previous then
+		previous:Destroy()
+	end
+
+	-- LinearVelocity : plus fort que la marche de l'Humanoid pendant la poussée, sans toucher à la gravité.
+	local attachment = root:FindFirstChild("RootAttachment") or root:FindFirstChildOfClass("Attachment")
+	if not attachment then
+		return
+	end
+	local velocity = Instance.new("LinearVelocity")
+	velocity.Name = "Knockback"
+	velocity.Attachment0 = attachment :: Attachment
+	velocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	velocity.PrimaryTangentAxis = Vector3.xAxis
+	velocity.SecondaryTangentAxis = Vector3.zAxis
+	velocity.PlaneVelocity = Vector2.new(direction.X, direction.Z) * speed
+	velocity.MaxForce = 1e5
+	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+	velocity.Parent = root
+	task.delay(KNOCKBACK_DURATION, function()
+		velocity:Destroy()
+	end)
+end
+
 -- Le client dit seulement « j'attaque » : tout le reste est vérifié et calculé ici.
 local function onAttackRequest(player: Player)
 	local character = player.Character
@@ -97,12 +170,16 @@ local function onAttackRequest(player: Player)
 		return -- trop tôt : cooldown pas fini
 	end
 
-	local damage = weapon.baseDamage * Rarities[weapon.rarity].damageMultiplier
+	local comboIndex = nextComboHit(player, #weapon.combo, weapon.cooldown, weapon.comboWindow)
+	local hit = weapon.combo[comboIndex]
+	local damage = weapon.baseDamage * Rarities[weapon.rarity].damageMultiplier * hit.damage
 	for _, target in findTargets(character, root, weapon.range) do
 		CombatService.damageHumanoid(target, damage)
+		applyKnockback(target, root.Position, hit.knockback)
 		-- Le joueur qui frappe voit le nombre de dégâts au-dessus de la cible.
+		-- 3e argument (facultatif, ajouté à la fin) : le numéro du coup dans le combo.
 		local position = (target.Parent :: Model):GetPivot().Position + Vector3.new(0, 2, 0)
-		damageDealt:FireClient(player, position, damage)
+		damageDealt:FireClient(player, position, damage, comboIndex)
 	end
 end
 
@@ -133,6 +210,9 @@ function CombatService.init()
 	Remotes.get("AttackRequest").OnServerEvent:Connect(onAttackRequest)
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player)
+		combos[player] = nil
+	end)
 	-- Les joueurs déjà là avant le démarrage du service (fréquent en Studio).
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)

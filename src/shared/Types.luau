@@ -15,12 +15,20 @@ export type RarityConfig = {
 	damageMultiplier: number,
 }
 
+-- Un coup du combo d'une arme.
+export type ComboHit = {
+	damage: number, -- multiplicateur des dégâts de base (1 = normal)
+	knockback: number, -- vitesse du recul de l'ennemi, en studs/s (0 = pas de recul)
+}
+
 export type WeaponConfig = {
 	displayName: string,
 	rarity: RarityId,
 	baseDamage: number,
 	range: number, -- en studs, devant le joueur
 	cooldown: number, -- en secondes entre deux attaques
+	combo: { ComboHit }, -- les coups enchaînés, dans l'ordre (le dernier est le coup final)
+	comboWindow: number, -- en secondes après le cooldown : au-delà, le combo repart au coup 1
 }
 
 -- Charge du mini-boss Brisecoque.

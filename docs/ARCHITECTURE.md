@@ -147,7 +147,7 @@ flowchart LR
 | `EnterPortal` | C → S | *(aucun)* | joueur au Nexus, près du Portail |
 | `GetPlayerData` | C → S (RemoteFunction) | *(aucun)* | renvoie une copie des données |
 | `PlayerDataChanged` | S → C | `data` (copie) | – |
-| `DamageDealt` | S → C | `position: Vector3, amount: number` | – |
+| `DamageDealt` | S → C | `position: Vector3, amount: number, comboIndex: number?` (numéro du coup du combo, facultatif) | – |
 | `LootPicked` | S → C | `items: {[string]: number}` | – |
 
 **État de la partie :** pas de Remote. `WaveService` publie des attributs sur `ReplicatedStorage` (`WaveState`, `Wave`, `WaveEndsAt`, `EnemiesLeft`), copiés chez tous les clients, y compris ceux qui arrivent en cours de partie.
