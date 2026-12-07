@@ -18,7 +18,9 @@
 	- Bras : rx > 0 = levé vers l'avant (180 = au-dessus de la tête), rz = écarté sur le côté
 	  (> 0 pour le bras droit, < 0 pour le gauche), ry = balayage horizontal (> 0 vers la gauche).
 	- Jambes : rx > 0 = vers l'avant. Tête : ry > 0 = regarde à gauche.
-	La lame de l'épée part du poing, perpendiculaire au bras, vers l'avant du bras.
+	La lame de l'épée part du poing, perpendiculaire au bras.
+	Les membres ont un petit décalage (x, y) : ils sont un peu décollés du corps, comme dans
+	les animations R6 soignées. Coups et garde copiés de la vidéo de référence (combat/epee.mp4).
 ]]
 
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
@@ -44,119 +46,133 @@ export type Clip = {
 local function p(x: number, y: number, z: number, rx: number, ry: number, rz: number): CFrame
 	return CFrame.new(x, y, z) * CFrame.fromEulerAnglesYXZ(math.rad(rx), math.rad(ry), math.rad(rz))
 end
-local function r(rx: number, ry: number, rz: number): CFrame
-	return p(0, 0, 0, rx, ry, rz)
-end
 
 -- Rythme (vidéo de référence) : préparation courte, coup en 1 ou 2 images, arrêt ~0,13 s sur la pose.
 local CLIPS: { Clip } = {
-	-- Coup 1 : horizontal, de droite à gauche, le corps pivote de droite à gauche.
+	-- Coup 1 (vidéo, images 10 → 21) : l'épée monte derrière, le corps pivote vers la gauche,
+	-- balaie à l'horizontale et finit accroupi, la lame basse.
 	{
 		name = "swing1",
-		length = 0.3,
-		trail = { 0.08, 0.22 },
-		keys = {
-			{ time = 0, poses = {
-				Torso = p(0, -0.3, 0, -10, -35, 0), Head = r(0, 20, 0),
-				["Right Arm"] = r(0, -45, 95), ["Left Arm"] = r(40, 0, -30),
-				["Right Leg"] = r(-20, 20, 10), ["Left Leg"] = r(25, 20, -10),
-			} },
-			{ time = 0.1, poses = {
-				Torso = p(0, -0.35, 0, -10, -45, 0), Head = r(0, 25, 0),
-				["Right Arm"] = r(0, -60, 95), ["Left Arm"] = r(45, 0, -30),
-				["Right Leg"] = r(-20, 25, 10), ["Left Leg"] = r(25, 25, -10),
-			} },
-			{ time = 0.17, ease = "CubicV2", poses = {
-				Torso = p(0, -0.45, 0, -15, 45, 0), Head = r(0, -30, 0),
-				["Right Arm"] = r(0, 95, 90), ["Left Arm"] = r(-30, 0, -50),
-				["Right Leg"] = r(-25, -25, 15), ["Left Leg"] = r(30, -25, -15),
-			} },
-			{ time = 0.3, poses = {
-				Torso = p(0, -0.45, 0, -15, 50, 0), Head = r(0, -30, 0),
-				["Right Arm"] = r(0, 100, 88), ["Left Arm"] = r(-30, 0, -50),
-				["Right Leg"] = r(-25, -30, 15), ["Left Leg"] = r(30, -30, -15),
-			} },
-		},
-	},
-	-- Coup 2 : diagonale vers le bas, du haut à gauche vers le bas à droite (revers).
-	{
-		name = "swing2",
-		length = 0.3,
-		trail = { 0.08, 0.22 },
-		keys = {
-			{ time = 0, poses = {
-				Torso = p(0, -0.2, 0, 5, 35, 8), Head = r(0, -25, 0),
-				["Right Arm"] = r(0, 90, 120), ["Left Arm"] = r(20, 0, -40),
-				["Right Leg"] = r(15, -20, 10), ["Left Leg"] = r(-20, -20, -10),
-			} },
-			{ time = 0.1, poses = {
-				Torso = p(0, -0.2, 0, 5, 45, 8), Head = r(0, -30, 0),
-				["Right Arm"] = r(0, 100, 125), ["Left Arm"] = r(25, 0, -40),
-				["Right Leg"] = r(15, -25, 10), ["Left Leg"] = r(-20, -25, -10),
-			} },
-			{ time = 0.17, ease = "CubicV2", poses = {
-				Torso = p(0, -0.55, 0, -20, -40, -10), Head = r(0, 30, 0),
-				["Right Arm"] = r(0, 35, 60), ["Left Arm"] = r(-20, 0, -60),
-				["Right Leg"] = r(35, 25, 15), ["Left Leg"] = r(-25, 25, -10),
-			} },
-			{ time = 0.3, poses = {
-				Torso = p(0, -0.6, 0, -22, -45, -10), Head = r(0, 30, 0),
-				["Right Arm"] = r(0, 30, 58), ["Left Arm"] = r(-20, 0, -60),
-				["Right Leg"] = r(35, 28, 15), ["Left Leg"] = r(-25, 28, -10),
-			} },
-		},
-	},
-	-- Coup 3 (final) : par-dessus la tête. La préparation dure le tour sur soi-même
-	-- du CombatController (0,25 s), puis l'épée s'abat, le corps plonge en avant.
-	{
-		name = "swing3",
 		length = 0.4,
-		trail = { 0.17, 0.32 },
+		trail = { 0.05, 0.25 },
 		keys = {
 			{ time = 0, poses = {
-				Torso = p(0, -0.1, 0, 15, 0, 0), Head = r(-10, 0, 0),
-				["Right Arm"] = r(170, 0, 10), ["Left Arm"] = r(165, 0, -10),
-				["Right Leg"] = r(-10, 0, 8), ["Left Leg"] = r(10, 0, -8),
+				Torso = p(0, -0.1, 0, -10, -145, 0), Head = p(0, 0.1, 0, 9, 30, 5),
+				["Right Arm"] = p(0.3, -0.1, 0, 61, -151, -118), ["Left Arm"] = p(-0.3, -0.1, 0, 8, -35, -81),
+				["Right Leg"] = p(0.15, -0.1, 0, -8, 145, -9), ["Left Leg"] = p(-0.15, -0.1, 0, 6, 55, 8),
 			} },
-			{ time = 0.18, poses = {
-				Torso = p(0, -0.15, 0, 20, 0, 0), Head = r(-10, 0, 0),
-				["Right Arm"] = r(180, 0, 5), ["Left Arm"] = r(175, 0, -5),
-				["Right Leg"] = r(-12, 0, 8), ["Left Leg"] = r(12, 0, -8),
+			{ time = 0.1, poses = {
+				Torso = p(0, -0.1, 0, -2, -6, -15), Head = p(0, 0.1, 0, 0, 6, 15),
+				["Right Arm"] = p(0.3, -0.1, 0, -5, -84, -178), ["Left Arm"] = p(-0.3, -0.1, 0, 12, 3, -13),
+				["Right Leg"] = p(0.15, -0.1, 0, 10, 12, 32), ["Left Leg"] = p(-0.15, -0.1, 0, 0, 6, 5),
 			} },
-			{ time = 0.25, ease = "CubicV2", poses = {
-				Torso = p(0, -0.75, -0.2, -35, 0, 0), Head = r(20, 0, 0),
-				["Right Arm"] = r(45, 0, 5), ["Left Arm"] = r(40, 0, -15),
-				["Right Leg"] = r(10, 0, 10), ["Left Leg"] = r(60, 0, -10),
+			{ time = 0.133, poses = {
+				Torso = p(0, -0.4, 0, -15, 90, 0), Head = p(0, 0.1, 0, 15, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, 50, 0, 0), ["Left Arm"] = p(-0.3, -0.1, 0, -15, 0, 0),
+				["Right Leg"] = p(0.15, -0.1, 0, -5, 0, 0), ["Left Leg"] = p(-0.15, -0.1, 0, 40, 0, 0),
+			} },
+			{ time = 0.233, ease = "CubicV2", poses = {
+				Torso = p(0, -0.9, 0, -27, -154, -13), Head = p(0, 0.1, 0, 24, 16, 18),
+				["Right Arm"] = p(0.3, -0.1, 0, 17, -123, -32), ["Left Arm"] = p(-0.3, -0.1, 0, 36, 67, 90),
+				["Right Leg"] = p(0.15, -0.1, 0, 24, 117, 27), ["Left Leg"] = p(-0.15, -0.1, 0, 41, 34, 49),
 			} },
 			{ time = 0.4, poses = {
-				Torso = p(0, -0.8, -0.2, -38, 0, 0), Head = r(22, 0, 0),
-				["Right Arm"] = r(40, 0, 5), ["Left Arm"] = r(38, 0, -15),
-				["Right Leg"] = r(10, 0, 10), ["Left Leg"] = r(62, 0, -10),
+				Torso = p(0, -0.95, 0, -27, -154, -13), Head = p(0, 0.1, 0, 24, 16, 18),
+				["Right Arm"] = p(0.3, -0.1, 0, 17, -123, -32), ["Left Arm"] = p(-0.3, -0.1, 0, 36, 67, 90),
+				["Right Leg"] = p(0.15, -0.1, 0, 24, 117, 27), ["Left Leg"] = p(-0.15, -0.1, 0, 41, 34, 49),
 			} },
 		},
 	},
-	-- Garde : bras le long du corps, légèrement écartés (gauche un peu en avant, droit un peu
-	-- en arrière, la lame pointe vers le sol devant), pieds écartés, torse de trois quarts.
-	-- Une respiration lente (2 s) pour ne pas rester figé.
+	-- Coup 2 (images 25 → 37) : revers ; armé dans le dos, le bras traverse vers la droite
+	-- et finit tendu, lame basse sur le côté.
+	{
+		name = "swing2",
+		length = 0.45,
+		trail = { 0.08, 0.28 },
+		keys = {
+			{ time = 0, poses = {
+				Torso = p(0, -0.5, 0, -14, -180, 14), Head = p(0, 0.1, 0, 7, -3, -7),
+				["Right Arm"] = p(0.3, -0.1, 0, 67, 103, 137), ["Left Arm"] = p(-0.3, -0.1, 0, 4, -11, -142),
+				["Right Leg"] = p(0.15, -0.1, 0, 16, -3, 11), ["Left Leg"] = p(-0.15, -0.1, 0, 27, -9, -23),
+			} },
+			{ time = 0.133, poses = {
+				Torso = p(0, -0.3, 0, -8, 105, -2), Head = p(0, 0.1, 0, 8, -15, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -1, 64, 103), ["Left Arm"] = p(-0.3, -0.1, 0, -24, -38, 38),
+				["Right Leg"] = p(0.15, -0.1, 0, 18, -15, 0), ["Left Leg"] = p(-0.15, -0.1, 0, -4, -15, 0),
+			} },
+			{ time = 0.2, ease = "CubicV2", poses = {
+				Torso = p(0, -0.4, 0, -10, -10, 2), Head = p(0, 0.1, 0, 9, -15, -4),
+				["Right Arm"] = p(0.3, -0.1, 0, -34, -116, -88), ["Left Arm"] = p(-0.3, -0.1, 0, 10, 10, -100),
+				["Right Leg"] = p(0.15, -0.1, 0, 20, 0, 0), ["Left Leg"] = p(-0.15, -0.1, 0, 2, 3, -20),
+			} },
+			{ time = 0.333, poses = {
+				Torso = p(0, -0.45, 0, -8, -35, 0), Head = p(0, 0.1, 0, 8, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -34, -115, -81), ["Left Arm"] = p(-0.3, -0.1, 0, 22, -35, -48),
+				["Right Leg"] = p(0.15, -0.1, 0, 18, 0, 2), ["Left Leg"] = p(-0.15, -0.1, 0, -7, 2, -9),
+			} },
+			{ time = 0.45, poses = {
+				Torso = p(0, -0.5, 0, -8, -35, 0), Head = p(0, 0.1, 0, 8, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -34, -115, -81), ["Left Arm"] = p(-0.3, -0.1, 0, 22, -35, -48),
+				["Right Leg"] = p(0.15, -0.1, 0, 18, 0, 2), ["Left Leg"] = p(-0.15, -0.1, 0, -7, 2, -9),
+			} },
+		},
+	},
+	-- Coup 3 (final, images 40 → 56) : lame levée en pivotant, armée derrière l'épaule, coup
+	-- de face puis le corps continue de tourner et finit accroupi, lame basse.
+	{
+		name = "swing3",
+		length = 0.5,
+		trail = { 0.12, 0.35 },
+		keys = {
+			{ time = 0, poses = {
+				Torso = p(0, -0.3, 0, -30, -90, 0), Head = p(0, 0.1, 0, 0, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, 60, -138, 126), ["Left Arm"] = p(-0.3, -0.1, 0, 49, -8, -20),
+				["Right Leg"] = p(0.15, -0.1, 0, 17, 2, -6), ["Left Leg"] = p(-0.15, -0.1, 0, 25, 2, -19),
+			} },
+			{ time = 0.133, poses = {
+				Torso = p(0, -0.2, 0, 8, -90, 0), Head = p(0, 0.1, 0, -8, 0, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -5, 177, -173), ["Left Arm"] = p(-0.3, -0.1, 0, 0, -90, -107),
+				["Right Leg"] = p(0.15, -0.1, 0, -26, 0, 0), ["Left Leg"] = p(-0.15, -0.1, 0, 7, 0, 0),
+			} },
+			{ time = 0.233, poses = {
+				Torso = p(0, -0.3, 0, 4, 0, 3), Head = p(0, 0.1, 0, -4, 0, -3),
+				["Right Arm"] = p(0.3, -0.1, 0, -4, 0, 92), ["Left Arm"] = p(-0.3, -0.1, 0, 18, -16, -36),
+				["Right Leg"] = p(0.15, -0.1, 0, 4, -1, -3), ["Left Leg"] = p(-0.15, -0.1, 0, -9, 1, -14),
+			} },
+			{ time = 0.3, ease = "CubicV2", poses = {
+				Torso = p(0, -0.8, 0, -19, 170, 17), Head = p(0, 0.1, 0, 7, -6, -7),
+				["Right Arm"] = p(0.3, -0.1, 0, -6, -71, 32), ["Left Arm"] = p(-0.3, -0.1, 0, 7, -16, -141),
+				["Right Leg"] = p(0.15, -0.1, 0, 21, -96, -6), ["Left Leg"] = p(-0.15, -0.1, 0, 36, -21, -36),
+			} },
+			{ time = 0.5, poses = {
+				Torso = p(0, -0.85, 0, -19, 170, 17), Head = p(0, 0.1, 0, 7, -6, -7),
+				["Right Arm"] = p(0.3, -0.1, 0, -6, -71, 32), ["Left Arm"] = p(-0.3, -0.1, 0, 7, -16, -141),
+				["Right Leg"] = p(0.15, -0.1, 0, 21, -96, -6), ["Left Leg"] = p(-0.15, -0.1, 0, 36, -21, -36),
+			} },
+		},
+	},
+	-- Garde (image 0 de la vidéo) : debout, jambes écartées, torse de trois quarts, bras gauche
+	-- devant, bras droit un peu en arrière, la lame basse sur le côté. Les membres sont un peu
+	-- décollés du corps (comme dans les animations R6 soignées). Respiration lente (2 s).
 	{
 		name = "stance",
 		looped = true,
 		priority = "Idle",
 		keys = {
 			{ time = 0, poses = {
-				Torso = p(0, 0, 0, -3, -40, 0), Head = r(0, 32, 0),
-				["Right Arm"] = r(-20, 0, 10), ["Left Arm"] = r(15, 0, -10),
-				["Right Leg"] = r(-6, 25, 6), ["Left Leg"] = r(6, 25, -6),
+				Torso = p(0, -0.15, 0, -8, -25, 0), Head = p(0, 0.1, 0, 0, 15, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -10, 20, 8), ["Left Arm"] = p(-0.3, -0.1, 0, 8, 45, -5),
+				["Right Leg"] = p(0.15, 0, 0, 20, -30, 3), ["Left Leg"] = p(-0.15, 0, 0, -8, 45, -3),
 			} },
 			{ time = 1, poses = {
-				Torso = p(0, 0, 0, -5, -40, 0), Head = r(-2, 32, 0),
-				["Right Arm"] = r(-22, 0, 12), ["Left Arm"] = r(17, 0, -12),
-				["Right Leg"] = r(-6, 25, 6), ["Left Leg"] = r(6, 25, -6),
+				Torso = p(0, -0.18, 0, -10, -25, 0), Head = p(0, 0.1, 0, -2, 15, 0),
+				["Right Arm"] = p(0.32, -0.1, 0, -12, 20, 10), ["Left Arm"] = p(-0.32, -0.1, 0, 10, 45, -7),
+				["Right Leg"] = p(0.15, 0, 0, 21, -30, 3), ["Left Leg"] = p(-0.15, 0, 0, -7, 45, -3),
 			} },
 			{ time = 2, poses = {
-				Torso = p(0, 0, 0, -3, -40, 0), Head = r(0, 32, 0),
-				["Right Arm"] = r(-20, 0, 10), ["Left Arm"] = r(15, 0, -10),
-				["Right Leg"] = r(-6, 25, 6), ["Left Leg"] = r(6, 25, -6),
+				Torso = p(0, -0.15, 0, -8, -25, 0), Head = p(0, 0.1, 0, 0, 15, 0),
+				["Right Arm"] = p(0.3, -0.1, 0, -10, 20, 8), ["Left Arm"] = p(-0.3, -0.1, 0, 8, 45, -5),
+				["Right Leg"] = p(0.15, 0, 0, 20, -30, 3), ["Left Leg"] = p(-0.15, 0, 0, -8, 45, -3),
 			} },
 		},
 	},

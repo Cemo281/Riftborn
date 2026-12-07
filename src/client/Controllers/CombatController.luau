@@ -22,12 +22,12 @@ local CombatController = {}
 -- (script « Animate ») gardée tant que le coup n'a pas sa propre animation publiée.
 type SwingStyle = { toolanim: string, sound: string, spin: boolean }
 
--- Coup 1 : horizontal ; coup 2 : diagonale vers le bas ; coup 3 (final) : tour sur soi-même
--- puis coup par-dessus la tête.
+-- Coup 1 : balayage horizontal ; coup 2 : revers ; coup 3 (final) : coup en pivotant.
+-- Les animations font déjà tourner le corps : plus de tour sur soi-même par le code.
 local SWING_STYLES: { SwingStyle } = {
 	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
 	{ toolanim = "Lunge", sound = "SwordLunge", spin = false },
-	{ toolanim = "Slash", sound = "SwordSlash", spin = true },
+	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
 }
 
 -- Élan vers l'avant à chaque coup (studs), plus grand au coup final.
@@ -210,6 +210,12 @@ local function onCharacterAdded(character: Model)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:WaitForChild("Animator", 10) then
 			updateStance(character)
+			-- Juste après l'apparition, la garde ne démarre pas toujours (vu en test) :
+			-- on revérifie un peu plus tard (sans effet si elle tourne déjà).
+			task.wait(1)
+			if character.Parent then
+				updateStance(character)
+			end
 		end
 	end)
 end

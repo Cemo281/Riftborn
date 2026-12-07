@@ -13,6 +13,9 @@ Right Leg = r(20, -30, 3), Left Leg = r(-8, 45, -3)
 - Coup 2 = images 22-37 : armé (25-26), bras tendu (29), fin bras tendu épée basse sur le côté (30-37).
 - Coup 3 = images 38-56 : épée levée puis armée derrière (40-46), face (47), coup accroupi (49-56). L'animation porte le pivot : couper le tour sur soi-même du CombatController.
 
-## Reste à faire
-Poser les 13 images clés (A: 9,13,14,17 ; B: 25,29,31,35 ; C: 40,44,47,49,54) sur le mannequin, mettre les poses dans SwordAnimations (coups + garde), republier (tools/epee_rbxmx.py + Open Cloud), tester.
-Outils de comparaison (mannequin coloré, poses par orientation) : à recréer, ils étaient dans le scratchpad.
+## Fait
+Les 12 poses clés (A : 10, 13, 14, 17 ; B : 25, 29, 31, 35 ; C : 40, 44, 47, 49) sont dans `SwordAnimations`.
+Caméra de comparaison : h = 35° (devant-gauche) ; gauche de l'image = h -55, droite = h 125.
+Pour une nouvelle pose : orienter chaque pièce par la direction de son bas et de son avant
+(et, pour le bras droit, chercher la rotation qui met la lame dans la direction voulue),
+puis convertir dans le format de `SwordAnimations`.
