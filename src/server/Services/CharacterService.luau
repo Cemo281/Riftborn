@@ -12,6 +12,11 @@
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+-- Corps en blocs pour tout le monde : on ignore les parties de corps et la tête de l'avatar
+-- (formes arrondies), on garde vêtements, couleurs, accessoires et visage.
+local BLOCKY_BODY = true
+local BODY_PART_FIELDS = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" }
+
 local CharacterService = {}
 
 -- Apparence de chaque joueur, chargée une seule fois (appel réseau).
@@ -33,6 +38,12 @@ local function getDescription(player: Player): HumanoidDescription
 		description = result
 	else
 		description = Instance.new("HumanoidDescription")
+	end
+	if BLOCKY_BODY then
+		local fields = description :: any
+		for _, field in BODY_PART_FIELDS do
+			fields[field] = 0
+		end
 	end
 	descriptions[player] = description
 	return description
