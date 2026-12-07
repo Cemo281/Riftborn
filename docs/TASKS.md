@@ -135,7 +135,7 @@ stateDiagram-v2
 - [ ] **T2.8 : Défaite et remise à zéro**
   - Scripts : `ServerScriptService.Services.WaveService`
   - Dépend de : T2.3
-  - Contenu : un joueur mort attend la vague suivante pour réapparaître ; si tous les joueurs sont morts, la partie s'arrête, les ennemis sont retirés et on revient à l'état Attente (vague 1).
+  - Contenu : en solo, la mort arrête la partie tout de suite. En multi, un joueur mort attend la vague suivante pour réapparaître ; si tous les joueurs sont morts, la partie s'arrête. Fin de partie : ennemis retirés, retour à l'état Attente (vague 1). Pas de réanimation dans le MVP.
   - Test : se laisser tuer seul → la partie revient à la vague 1 ; à 2 joueurs, un seul mort → la partie continue.
 
 - [ ] **T2.9 : Commande de debug et passe d'équilibrage**

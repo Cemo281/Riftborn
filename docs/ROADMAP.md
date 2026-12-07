@@ -169,3 +169,4 @@ gantt
 - Codex complet, Mur des Légendes (classement)
 - Raids de boss à 4, Défi de la semaine, PvP
 - Autres Fruits et Échos, XP propre aux Échos, esquive
+- Multi : état « à terre » avec réanimation par un partenaire (sinon retour à la vague suivante)

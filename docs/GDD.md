@@ -35,7 +35,8 @@ flowchart LR
 - Le joueur équipe **1 arme + 1 pouvoir** (un Fruit ou un Écho).
 - Attaque de base avec l'arme (clic), capacité du pouvoir (touche E).
 - **Le serveur calcule tout** : portée, cooldown, dégâts.
-- Mort : la partie s'arrête et le joueur retourne au Nexus.
+- Mort **en solo** : K.O. = mort instantanée, la partie s'arrête et le joueur retourne au Nexus.
+- Mort **en multi** : le joueur mort attend la vague suivante pour réapparaître. Si tous les joueurs sont morts, la partie s'arrête. *(Après le MVP : le joueur tombe d'abord « à terre » quelques secondes ; un partenaire peut le réanimer à temps, et il revient alors dans la vague en cours.)*
 
 ### 3.2 Vagues
 - Chaque vague fait apparaître des ennemis. Leur nombre et leurs PV augmentent avec le numéro de la vague.
