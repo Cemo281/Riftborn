@@ -2,7 +2,7 @@
 --[[
 	MovementController
 
-	Mouvements du joueur : course (sprint), double saut et esquive (dash).
+	Mouvements du joueur : course (sprint), double saut et esquive (roulade, T2b.12).
 	Le client possède la physique de son personnage : il applique lui-même le saut et l'élan.
 	Pour l'esquive, il prévient le serveur, qui valide le cooldown et rend le personnage invincible un court instant.
 ]]
@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Movement = require(ReplicatedStorage.Shared.Data.Movement)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local LocomotionAnimations = require(script.Parent.LocomotionAnimations)
+local RollAnimation = require(script.Parent.RollAnimation)
 
 local player = Players.LocalPlayer
 
@@ -23,8 +24,9 @@ local player = Players.LocalPlayer
 local DOUBLE_JUMP_DELAY = 0.15 -- secondes minimum en l'air avant le 2e saut
 local HELD_REPEAT_GAP = 0.1 -- JumpRequest se répète à chaque image tant que la touche est tenue : un écart plus court = même appui
 local DOUBLE_JUMP_POWER = 1 -- force du 2e saut, en fraction du saut normal
-local DASH_SPEED = 70 -- studs par seconde pendant l'esquive
-local DASH_DURATION = 0.18 -- secondes : 70 × 0,18 ≈ 12 studs
+local DASH_DISTANCE = 12 -- studs parcourus pendant l'esquive
+local DASH_DURATION = 0.3 -- secondes : la durée de la roulade et de l'invincibilité (serveur)
+local DASH_SLOWDOWN = 0.6 -- l'élan ralentit pendant la roulade : vitesse finale = 40 % de la vitesse de départ
 local DASH_KEY = Enum.KeyCode.Q
 local DASH_GAMEPAD = Enum.KeyCode.ButtonB
 local DEFAULT_DASH_COOLDOWN = 1 -- utilisé seulement si le serveur n'a pas encore donné le sien
@@ -227,6 +229,14 @@ local function tryDash()
 	end
 	direction = direction.Unit
 
+	-- Le personnage roule face à sa direction ; l'Humanoid ne le retourne pas pendant la roulade.
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + direction)
+	h.AutoRotate = false
+	RollAnimation.play()
+
+	-- Vitesse qui décroît en ligne droite de v0 à v0 × (1 - DASH_SLOWDOWN) : distance = v0 × durée × (1 - DASH_SLOWDOWN / 2).
+	local startSpeed = DASH_DISTANCE / (DASH_DURATION * (1 - DASH_SLOWDOWN / 2))
+
 	-- LinearVelocity dans le plan horizontal : la gravité reste libre, les murs arrêtent le joueur.
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "DashAttachment"
@@ -239,13 +249,23 @@ local function tryDash()
 	mover.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	mover.PrimaryTangentAxis = Vector3.xAxis
 	mover.SecondaryTangentAxis = Vector3.zAxis
-	mover.PlaneVelocity = Vector2.new(direction.X, direction.Z) * DASH_SPEED
+	mover.PlaneVelocity = Vector2.new(direction.X, direction.Z) * startSpeed
 	mover.MaxForce = math.huge
 	mover.Parent = root
 
-	task.delay(DASH_DURATION, function()
-		mover:Destroy()
-		attachment:Destroy()
+	local elapsed = 0
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed >= DASH_DURATION or not mover.Parent or h.Health <= 0 then
+			connection:Disconnect()
+			mover:Destroy()
+			attachment:Destroy()
+			h.AutoRotate = true
+			return
+		end
+		local speed = startSpeed * (1 - DASH_SLOWDOWN * elapsed / DASH_DURATION)
+		mover.PlaneVelocity = Vector2.new(direction.X, direction.Z) * speed
 	end)
 end
 
@@ -264,6 +284,7 @@ local function onCharacterAdded(character: Model)
 	doubleJumpUsed = false
 	airborneSince = 0
 	h.StateChanged:Connect(onStateChanged)
+	RollAnimation.load(h)
 	applySprint()
 end
 
@@ -283,6 +304,7 @@ function MovementController.init()
 	ContextActionService:SetPosition("Sprint", UDim2.new(1, -240, 1, -150))
 	sprintButton = ContextActionService:GetButton("Sprint")
 	LocomotionAnimations.init()
+	RollAnimation.init()
 
 	createCooldownGui()
 	RunService.RenderStepped:Connect(updateCooldownGui)
