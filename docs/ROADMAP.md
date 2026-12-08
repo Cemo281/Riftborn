@@ -6,8 +6,9 @@
 |---|---|---|---|
 | M0 | Setup | ✅ | 3 / 3 |
 | M1 | Combat de base | ✅ | 9 / 9 |
-| M2 | Vagues | 🟨 | 9 / 13 |
+| M2 | Vagues | 🟨 | 9 / 11 |
 | M2b | Sensations de combat | 🟨 | 10 / 12 |
+| M2c | Le Nexus (hub) | ⬜ | 0 / 8 |
 | M3 | Progression | ⬜ | – |
 | M4 | Forge | ⬜ | – |
 | M5 | Pouvoirs | ⬜ | – |
@@ -22,7 +23,9 @@ flowchart LR
     M0[M0 Setup] --> M1[M1 Combat de base]
     M1 --> M2[M2 Vagues]
     M2 --> M2b[M2b Sensations<br/>de combat]
+    M2 --> M2c[M2c Nexus<br/>hub]
     M2b --> M3[M3 Progression<br/>+ sauvegarde]
+    M2c --> M3
     M3 --> M4[M4 Forge]
     M3 --> M5[M5 Pouvoirs]
     M4 --> M6[M6 Hub + polish<br/>= MVP]
@@ -121,6 +124,25 @@ gantt
 
 ---
 
+## M2c : Le Nexus (hub)
+**Objectif :** un lieu où les joueurs se retrouvent, d'où ils partent en mission et où ils reviennent.
+
+**Pourquoi maintenant (décision du 2026-12-08) :** le développeur veut voir le hub avant la progression. On construit d'abord la map et ce qui marche sans économie (portails, entraînement) ; les stands sont des coquilles, branchées en M3, M4 et M6.
+
+**Contenu :** map du Nexus (cité en ruines high-tech qui flotte dans un vide violet), décor animé, **tout en bleu-violet** ; portails de mission (portail de groupe, une mission à la fois par serveur), la Ville envahie comme première mission ; zone d'entraînement (mannequins, DPS, sparring) ; écran titre et interface bleu-violet ; boutique, forge et déchetterie en coquilles.
+
+**C'est fini quand…**
+- un joueur qui rejoint passe l'écran titre et arrive au Nexus ;
+- se tenir à plusieurs dans le cercle d'un portail lance, après le compte à rebours, une mission dans la Ville envahie pour ce groupe ;
+- la défaite ramène le groupe au Nexus ; les joueurs restés au Nexus ne sont jamais visés ;
+- les mannequins encaissent le combo et affichent le DPS ;
+- chaque stand ouvre sa fenêtre (vide) ;
+- le développeur valide le style à l'image.
+
+**Ce que je peux jouer :** arriver au Nexus, s'entraîner, partir en mission à plusieurs et revenir.
+
+---
+
 ## M3 : Progression
 **Objectif :** gagner de l'XP, monter de niveau, répartir ses stats et tout retrouver à la reconnexion.
 
@@ -140,7 +162,7 @@ gantt
 ## M4 : Forge
 **Objectif :** ramasser des plans et des matériaux, fabriquer et améliorer ses armes.
 
-**Contenu :** `LootService` (tables de drops dans la config ennemis), inventaire (matériaux, plans, armes), `ForgeService` (fabriquer, améliorer +1 à +10), Codex (débloqué à la première fabrication), raretés, interface de la Forge, équipement d'arme.
+**Contenu :** `LootService` (tables de drops dans la config ennemis), inventaire (matériaux, plans, armes), `ForgeService` (fabriquer, améliorer +1 à +10), Codex (débloqué à la première fabrication), raretés, interface de la Forge (dans la fenêtre du stand Forge du Nexus), équipement d'arme.
 
 **C'est fini quand…**
 - les ennemis lâchent des matériaux et parfois des plans, ramassés automatiquement ;
@@ -171,10 +193,10 @@ gantt
 ## M6 : Hub et polish = MVP
 **Objectif :** un MVP complet et agréable, prêt à être montré à des testeurs.
 
-**Contenu :** Nexus minimal (Forge + Portail), retour au hub à la mort, interface propre (PV, vague, XP, or), **arène détaillée avec un thème lié au jeu (à définir)**, sons et effets simples (impacts, nombres de dégâts), équilibrage des vagues 1 à 20, tests à 2 joueurs, publication en privé.
+**Contenu :** boutique et déchetterie du Nexus branchées (la déchetterie reprend les objets lâchés contre de l'or ; contenu de la boutique à décider), interface propre (PV, vague, XP, or), **arène détaillée avec un thème lié au jeu (à définir)**, sons et effets simples (impacts, nombres de dégâts), équilibrage des vagues 1 à 20, tests à 2 joueurs, publication en privé.
 
 **C'est fini quand…**
-- un nouveau joueur apparaît au Nexus, peut forger, passer par le Portail et jouer sans aide ;
+- un nouveau joueur apparaît au Nexus, peut forger, acheter, revendre ses objets, passer par un portail et jouer sans aide ;
 - une partie de 20 vagues est faisable par un joueur qui a progressé, mais difficile ;
 - test à 2 joueurs sans bug bloquant ;
 - aucune erreur dans l'Output pendant une partie complète.

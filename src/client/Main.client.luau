@@ -13,6 +13,7 @@ local CombatController = require(Controllers:WaitForChild("CombatController"))
 local EffectsController = require(Controllers:WaitForChild("EffectsController"))
 local HudController = require(Controllers:WaitForChild("HudController"))
 local MovementController = require(Controllers:WaitForChild("MovementController"))
+local NexusDecor = require(Controllers:WaitForChild("NexusDecor"))
 
 -- Attend que le serveur ait créé les Remotes avant de lancer les controllers.
 Remotes.get("AttackRequest")
@@ -20,6 +21,7 @@ CombatController.init()
 EffectsController.init()
 HudController.init()
 MovementController.init()
+NexusDecor.init()
 -- Flou de course (Controllers/RunBlurController) coupé : jugé moche, à retravailler.
 
 print("[Riftborn] Client démarré")

@@ -72,9 +72,12 @@ flowchart LR
 - **Évolution** à +10 avec une Essence de boss, en choisissant une branche (ex. Katana de Fer → Katana Écarlate / Katana Tonnerre). **Hors MVP.**
 
 ### 3.6 Le Nexus (hub)
-Une cité en ruines qui flotte dans un vide violet. On y trouve :
-- la **Forge** (MVP) ;
-- le **Portail central**, pour lancer une partie (MVP) ;
+Une cité en ruines high-tech qui flotte dans un vide violet : le lieu où les joueurs se retrouvent. Style **futuriste, apocalyptique et animé, tout en bleu-violet** (néons, hologrammes, fissures lumineuses, débris qui flottent, portails qui tournent). On y trouve :
+- les **portails de mission** (MVP) : on se tient à plusieurs dans le cercle d'un portail, et à la fin du compte à rebours le groupe part ensemble. Un portail par map (Ville envahie ouverte ; les autres scellés au début) ;
+- la **Forge** (MVP) : fabriquer et améliorer les armes ;
+- la **Boutique** (MVP) : contenu à décider ;
+- la **Déchetterie** (MVP) : reprend contre de l'or les objets lâchés en combat ;
+- la **zone d'entraînement** (MVP) : mannequins qui affichent les dégâts et le DPS, et un adversaire pour s'entraîner à l'esquive ;
 - le **Codex**, la collection (hors MVP ; un simple écran suffit au début) ;
 - le **Mur des Légendes**, le classement (hors MVP).
 
@@ -103,13 +106,13 @@ Mini-boss du MVP (vague 5) : **Quartier-maître Brisecoque**, un pirate costaud 
 - Vagues 1 à 20 : mini-boss à la vague 5 (et 15), **Capitaine Vortex** à la vague 10 (et 20), puis difficulté qui continue de monter
 - Forge de base : **fabriquer + améliorer** (pas d'évolution)
 - Niveaux + stats + sauvegarde DataStore
-- Hub minimal : Forge + Portail
+- Nexus : portails de mission, Forge, Boutique, Déchetterie, zone d'entraînement
 - Personnages et assets gratuits de la Toolbox
 
 ### Simplifications choisies pour le MVP
 Ces points du concept sont réduits pour rester faisables seul (détails dans `DECISIONS.md`) :
 1. **Hub et arène dans la même place.** Le Portail téléporte le joueur dans l'arène (simple changement de position), sans téléportation entre places.
-2. **Une partie par serveur.** Tous les joueurs d'un serveur combattent ensemble les mêmes vagues.
+2. **Une mission à la fois par serveur.** Le groupe parti par un portail combat seul ; les autres attendent au Nexus que le portail se libère.
 3. **L'Écho Gardien monte de niveau avec la stat Esprit.** Il n'a pas encore d'XP à lui.
 4. **Les stats changent seulement les valeurs** (dégâts, PV, vitesse). Le « type de dégâts selon les stats » viendra plus tard.
 5. **La faiblesse à l'eau est simple :** dans l'eau, le pouvoir du Fruit ne marche pas.

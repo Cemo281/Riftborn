@@ -1,6 +1,40 @@
 # RIFTBORN : Travail en parallèle
 
-## Tour 3 : la ville, le bouton « Démarrer » et le style d'interface
+## Tour 4 : le Nexus (hub)
+
+Prérequis déjà fait sur `main` : le module `Controllers/NexusDecor` (vide) existe et `Main` client le lance déjà. Le lot K n'a donc pas à toucher `Main`.
+
+| Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
+|---|---|---|---|---|
+| **K : Map du Nexus** | `map/nexus` | T2c.1 → T2c.2 | `tools/map/nexus.luau` (nouveau), `Controllers/NexusDecor`, place : `Workspace.Nexus` | Beaucoup (construction, captures) |
+| **L : Missions et entraînement** | `feat/portails-mission` | T2.11 → T2c.3 → T2c.4 → T2c.5 | `WaveService`, `HubService`, `TrainingService` (nouveau), `Data/Missions` (nouveau), `Main` serveur, `Remotes`, `EnemyAI` (cible seulement), `CombatService` (cibles seulement) | Tests moyens |
+| **M : Interface** | `ui/nexus-bleu` | T2c.6 → T2c.7 → T2c.8 | `Controllers/UiStyle`, `TitleController`, `PortalController`, `StationController` (nouveaux), `HudController`, `Main` client | Tests courts + captures |
+
+Le tour 3 n'a jamais été lancé : I (ville) et J (interface) sont repris ici, avec le Nexus. La roulade (H, T2b.12) est reportée à un prochain tour.
+
+**Contrats :**
+- **Repères (K → L, M)** : K crée et sauvegarde dans la place, **en premier**, le plan en blocs simples avec ces noms exacts. Ensuite, il peut tout détailler, mais sans les renommer ni les déplacer sans prévenir.
+  - `Workspace.Nexus.Jeu.PlayerSpawn` : Part ancrée, invisible, sans collision, tournée vers la place.
+  - `Workspace.Nexus.Jeu.Portails.<id>` : un Model par mission (`VilleEnvahie`, `NeoShibuya`, `TempleGele`, `CoeurDeLaFaille`), qui contient `Zone` (Part cylindre d'environ 16 studs de diamètre, invisible, sans collision, `CanQuery` vrai : le cercle du groupe) et `Panneau` (Part où M pose son affichage).
+  - `Workspace.Nexus.Jeu.Stations.<id>` : `Boutique`, `Forge`, `Dechetterie`, chacun avec une Part `Comptoir` (où M pose l'invite).
+  - `Workspace.Nexus.Jeu.Entrainement.Mannequins` : Folder de Parts (emplacements des mannequins, face vers l'allée) ; `Workspace.Nexus.Jeu.Entrainement.Zone` : Part qui couvre la zone.
+  - `Workspace.Nexus.Ambiance` : même format que `VilleEnvahie.Ambiance`.
+- **Zone du joueur (L → K, M)** : L met l'attribut `Zone` sur le joueur (`Player`) : `"Nexus"` ou `"Mission"`. K s'en sert pour l'éclairage, M pour cacher ou montrer le HUD des vagues. Sans attribut = `"Nexus"`.
+- **Éclairage (K)** : appliqué **côté client** par `NexusDecor`, plus jamais par le serveur (des joueurs peuvent être au Nexus pendant que d'autres sont en mission). L n'applique aucun éclairage.
+- **État des portails (L → M)** : L écrit ces attributs sur chaque Model de portail : `Nom` (texte affiché), `Etat` (`"Libre"`, `"Decompte"`, `"EnMission"` ou `"Scelle"`), `Decompte` (secondes restantes), `Joueurs` (nombre dans le cercle). M les lit seulement. Avant que L soit dans `main`, M les pose à la main pour tester.
+- **WaveState** : les attributs de `ReplicatedStorage` gardent leurs valeurs. `Attente` = aucune mission en cours.
+- **Touche** : les invites des stands utilisent F (E est réservée au pouvoir).
+
+**Ordre** : les 3 tout de suite. K pose d'abord le plan et les repères, sauvegarde la place, puis rend Studio aussitôt : L et M en ont besoin pour leurs tests. En attendant, L commence par T2.11 (dans la ville) et M par T2c.6 (style et écran titre). Quand L est dans `main`, M refait un test complet des panneaux de portail avec un vrai départ.
+
+**Messages :**
+- **K** : `Charge le skill riftborn-dev. Tu es l'agent du lot K de docs/PARALLELE.md (tour 4) : crée ton worktree et ta branche map/nexus, puis fais T2c.1 et T2c.2 d'une traite. Pose d'abord le plan en blocs simples avec tous les repères du contrat, sauvegarde la place et rends Studio, puis détaille. Style : futuriste, apocalyptique, animé, tout en bleu-violet (voir M2c dans docs/TASKS.md). Montre-moi des captures de chaque zone avant de finir. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **L** : `Charge le skill riftborn-dev. Tu es l'agent du lot L de docs/PARALLELE.md (tour 4) : crée ton worktree et ta branche feat/portails-mission, puis fais T2.11, T2c.3, T2c.4 et T2c.5 d'une traite. Si Workspace.Nexus n'existe pas encore dans la place, commence par T2.11 et attends que le lot K l'ait posé. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **M** : `Charge le skill riftborn-dev. Tu es l'agent du lot M de docs/PARALLELE.md (tour 4) : crée ton worktree et ta branche ui/nexus-bleu, puis fais T2c.6, T2c.7 et T2c.8 d'une traite. Style : futuriste, apocalyptique, animé, tout en bleu-violet, HUD aussi simple qu'aujourd'hui. Montre-moi des captures de l'écran titre, du HUD, d'un panneau de portail et d'une fenêtre de stand avant de finir. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+
+---
+
+## Tour 3 : la ville, le bouton « Démarrer » et le style d'interface (jamais lancé, remplacé par le tour 4)
 
 Prérequis déjà fait sur `main` : le Remote `StartGame` est dans `Remotes` (aucun lot ne touche à ce fichier).
 

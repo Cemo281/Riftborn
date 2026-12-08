@@ -153,20 +153,12 @@ stateDiagram-v2
 - [ ] **T2.11 : Les vagues se jouent dans la Ville envahie**
   - Scripts : `ServerScriptService.Services.WaveService` (et `ServerScriptService.Main` si besoin)
   - Dépend de : T2.9
-  - Contenu : la partie utilise `Workspace.VilleEnvahie.Jeu` au lieu de `Workspace.Arena` : ennemis aux 4 portails (`Jeu.SpawnPoints`), joueurs à `Jeu.PlayerSpawn` (arrivée, réapparition, retour après une défaite). L'ambiance de la ville (`VilleEnvahie.Ambiance`, voir `tools/map/ambiance.luau`) est appliquée au démarrage du serveur. Le centre utilisé par les vagues = le centre de la place. `Arena` reste dans la place, inutilisée (elle sera retirée plus tard).
-  - Test : en Play, le joueur apparaît sur la place, les ennemis sortent des 4 portails et arrivent jusqu'à lui (pas coincés dans le décor), la vague 5 (Brisecoque) et la vague 10 (Vortex) marchent ; aucune erreur.
+  - Contenu : la mission utilise `Workspace.VilleEnvahie.Jeu` au lieu de `Workspace.Arena` : ennemis aux 4 portails (`Jeu.SpawnPoints`), joueurs de la mission à `Jeu.PlayerSpawn` (entrée dans la mission, réapparition entre deux vagues). Le centre utilisé par les vagues = le centre de la place. L'éclairage n'est **pas** appliqué par le serveur : c'est le client qui le fait selon la zone du joueur (T2c.2). `Arena` reste dans la place, inutilisée (elle sera retirée plus tard).
+  - Test : en Play (commande de debug), le joueur arrive sur la place, les ennemis sortent des 4 portails et arrivent jusqu'à lui (pas coincés dans le décor), la vague 5 (Brisecoque) et la vague 10 (Vortex) marchent ; aucune erreur.
 
-- [ ] **T2.12 : Bouton « Démarrer » (côté serveur)**
-  - Scripts : `ServerScriptService.Services.WaveService`
-  - Dépend de : T2.11
-  - Contenu : la partie ne part plus toute seule. En `Attente`, le serveur attend le Remote `StartGame` (déjà dans `Remotes`) : un joueur vivant le déclenche, la partie démarre pour tout le serveur. Ignoré hors `Attente`, limité (pas de spam). Après une défaite : retour en `Attente`, donc au menu. La commande de debug `/vague N` démarre aussi la partie directement à la vague N.
-  - Test : en Play, rien ne se passe avant `StartGame` ; `FireServer` lance la vague 1 ; un 2e appel pendant le combat est ignoré ; après une défaite, l'état repasse à `Attente` et attend un nouveau clic.
+- [ ] ~~**T2.12 : Bouton « Démarrer » (côté serveur)**~~ Remplacée par T2c.4 (portails de mission), décision du 2026-12-08.
 
-- [ ] **T2.13 : Interface futuriste, animée et apocalyptique (menu « Démarrer » + HUD des vagues)**
-  - Scripts : `StarterPlayerScripts.Controllers.UiStyle` (nouveau : couleurs, polices, effets réutilisables), `StarterPlayerScripts.Controllers.MenuController` (nouveau), `StarterPlayerScripts.Controllers.HudController`, `StarterPlayerScripts.Main`
-  - Dépend de : – (le clic ne lance une vraie partie qu'une fois T2.12 dans `main`)
-  - Contenu : écran d'accueil affiché quand `WaveState` = `Attente` : titre RIFTBORN, gros bouton DÉMARRER (`StartGame:FireServer()`), caméra qui tourne lentement au-dessus de la ville ; il disparaît en fondu quand la partie démarre et revient après une défaite. Style **futuriste** (cadres anguleux, fines lignes lumineuses, police technique), **apocalyptique** (fond sombre, orange-rouge de braises et de faille, fissures, légère usure) et **animé** (titre qui grésille comme un écran abîmé, bouton qui pulse et réagit au survol et au clic, lignes de balayage, apparitions en glissé). Le HUD des vagues (numéro, compte à rebours, ennemis restants, écran de défaite) passe dans le même style **en restant aussi lisible et simple qu'aujourd'hui** (le développeur aime l'affichage simple). Jouable au doigt (gros bouton, mobile et manette).
-  - Test : en Play, le menu s'affiche, le clic (vrai clic `user_mouse_input`) envoie `StartGame`, le menu disparaît ; le HUD montre la vague dans le nouveau style ; captures d'écran à montrer au développeur ; aucune erreur.
+- [ ] ~~**T2.13 : Interface orange-rouge et menu « Démarrer »**~~ Remplacée par T2c.6 à T2c.8 (interface bleu-violet, écran titre, panneaux des portails), décision du 2026-12-08.
 
 ## M2b : Sensations de combat
 
@@ -275,3 +267,55 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Dépend de : T2b.1 à T2b.7, T2b.9 à T2b.12
   - Contenu : test en jeu par le développeur (ressenti, contrôles, mobile), puis réglages.
   - Test : le développeur valide le ressenti.
+
+## M2c : Le Nexus (hub)
+
+Le lieu où les joueurs se retrouvent entre deux missions. **Style : futuriste, apocalyptique et animé, tout en bleu-violet** : une cité en ruines high-tech qui flotte dans un vide violet, néons et hologrammes bleu électrique et violet, fissures lumineuses, débris qui flottent, portails qui tournent. Dans ce jalon, les stands (boutique, forge, déchetterie) sont des **coquilles** : bâtiment, comptoir et fenêtre vide ; ils seront branchés quand l'or, l'inventaire et les objets lâchés existeront (M3, M4). Repères et attributs partagés : contrats du tour 4 dans `docs/PARALLELE.md`.
+
+- [ ] **T2c.1 : Plan et construction du Nexus**
+  - Scripts : `tools/map/nexus.luau` (nouveau, comme `tools/map/ville_envahie.luau`), place : `Workspace.Nexus`
+  - Dépend de : –
+  - Contenu : `Workspace.Nexus`, centré en x = −2000 (à l'écart de l'arène et de la ville), sol vers y = 100, **sans Terrain** : en dessous, le vide. Toutes les zones à moins de 15 s de marche l'une de l'autre (environ 250 × 250 studs). Zones : **place centrale** (arrivée et lieu de rencontre, grand cristal ou monolithe de faille au centre) ; **quartier des portails** : 4 portails de mission (`VilleEnvahie` ouvert, `NeoShibuya`, `TempleGele`, `CoeurDeLaFaille` scellés), chacun un grand anneau sur une estrade avec un cercle au sol où le groupe se tient ; **boutique** (échoppe high-tech, écrans holographiques) ; **forge** (enclume, foyer d'énergie bleue, bras mécaniques) ; **déchetterie** (tas de ferraille et de débris de combat, broyeur, tapis roulant) ; **zone d'entraînement** (petite arène avec emplacements de mannequins). Enseignes holographiques au-dessus de chaque zone. Repères dans `Nexus.Jeu` et éclairage dans `Nexus.Ambiance` (même format que `VilleEnvahie.Ambiance`), selon le contrat. Les pièces à animer portent un tag `CollectionService` (liste des tags notée en tête du script). **D'abord** le plan en blocs simples avec tous les repères, sauvegardé dans la place (les lots L et M en ont besoin pour tester), **puis** les détails.
+  - Test : captures d'écran de chaque zone et d'une vue d'ensemble, montrées au développeur ; on marche partout sans rester coincé ; tous les repères du contrat existent (vérifiés par `execute_luau`).
+
+- [ ] **T2c.2 : Décor animé et éclairage selon la zone**
+  - Scripts : `StarterPlayerScripts.Controllers.NexusDecor` (déjà lancé par `Main`)
+  - Dépend de : T2c.1
+  - Contenu : côté client, anime les pièces taguées : anneaux de portail qui tournent, cristaux et débris qui flottent, néons qui pulsent, hologrammes qui grésillent ; particules (étincelles de la forge, poussière d'énergie autour des portails). Rien n'est animé au-delà de ~250 studs de la caméra. Applique l'éclairage selon l'attribut `Zone` du joueur local : `Nexus` → `Nexus.Ambiance`, `Mission` → `VilleEnvahie.Ambiance` (sans attribut : `Nexus`), avec un court fondu.
+  - Test : en Play, captures et courte vidéo du décor qui bouge ; changer l'attribut `Zone` à la main change l'éclairage ; pas de baisse de FPS au Nexus ; aucune erreur.
+
+- [ ] **T2c.3 : Arrivée au Nexus et chute dans le vide**
+  - Scripts : `ServerScriptService.Services.HubService`, `ServerScriptService.Services.WaveService`, `ServerScriptService.Main`
+  - Dépend de : T2.11
+  - Contenu : un joueur qui rejoint apparaît à `Nexus.Jeu.PlayerSpawn`, avec l'attribut `Zone = "Nexus"`. Un joueur qui tombe dans le vide revient au `PlayerSpawn` sans mourir. Mort au Nexus : réapparition au Nexus. À la fin d'une mission (défaite), tous ses joueurs reviennent au Nexus (`Zone = "Nexus"`) après l'écran de défaite.
+  - Test : en Play, arrivée au Nexus ; sauter dans le vide → retour au spawn ; perdre une mission → retour au Nexus ; aucune erreur.
+
+- [ ] **T2c.4 : Portails de mission (portail de groupe)**
+  - Scripts : `ReplicatedStorage.Shared.Data.Missions` (nouveau), `ServerScriptService.Services.HubService`, `ServerScriptService.Services.WaveService`, `ServerScriptService.Enemies.EnemyAI` (choix de la cible seulement), `ReplicatedStorage.Shared.Remotes` (retrait de `StartGame`)
+  - Dépend de : T2c.3
+  - Contenu : `Data/Missions` : une entrée par portail (`displayName`, map, scellé ou non, durée du compte à rebours : 10 s, joueurs max : 4). Quand un joueur vivant entre dans la `Zone` d'un portail ouvert et libre, un compte à rebours démarre ; il repart à zéro si le cercle se vide. À 0, tous les joueurs dans le cercle partent ensemble : placés au `PlayerSpawn` de la ville, `Zone = "Mission"`, et la partie de vagues démarre pour eux seuls. **Une seule mission à la fois par serveur** : pendant une mission, les portails affichent « en mission » et refusent les autres. Les ennemis ne visent que les joueurs de la mission. Le serveur écrit l'état de chaque portail dans ses attributs (contrat). Le bouton « Démarrer » et le Remote `StartGame` sont retirés. La commande de debug `/vague N` lance directement une mission à la vague N avec le joueur qui la tape.
+  - Test : en Play, entrer dans le cercle → compte à rebours dans les attributs → départ dans la ville et vague 1 ; sortir du cercle avant la fin → annulé ; un portail scellé ne fait rien ; à 2 joueurs (un au Nexus, un en mission), les ennemis ne visent que celui de la mission ; aucune erreur.
+
+- [ ] **T2c.5 : Zone d'entraînement**
+  - Scripts : `ServerScriptService.Services.TrainingService` (nouveau), `ServerScriptService.Main`, `ServerScriptService.Services.CombatService` (choix des cibles seulement, si besoin)
+  - Dépend de : T2c.3
+  - Contenu : des mannequins R6 aux emplacements `Nexus.Jeu.Entrainement.Mannequins` : on peut les frapper avec tout le combo, ils affichent les dégâts (comme les ennemis), ne meurent jamais (PV remis au maximum) et n'attaquent pas. Au-dessus de chacun, les dégâts des 5 dernières secondes (DPS). Un mannequin « sparring » frappe lentement, avec un signal visible, pour s'entraîner à l'esquive (dégâts faibles, jamais mortels au Nexus).
+  - Test : en Play, le combo touche les mannequins, les nombres et le DPS s'affichent, ils ne meurent pas ; le sparring frappe et l'esquive l'évite ; aucune erreur.
+
+- [ ] **T2c.6 : Interface bleu-violet et écran titre**
+  - Scripts : `StarterPlayerScripts.Controllers.UiStyle` (nouveau : couleurs, polices, effets réutilisables), `StarterPlayerScripts.Controllers.TitleController` (nouveau), `StarterPlayerScripts.Controllers.HudController`, `StarterPlayerScripts.Main`
+  - Dépend de : –
+  - Contenu : style commun **futuriste** (cadres anguleux, fines lignes lumineuses, police technique), **apocalyptique** (fond sombre, fissures, légère usure, grésillements) et **animé** (apparitions en glissé, lignes de balayage, texte qui grésille), **tout en bleu électrique et violet** ; le rouge seulement pour les dégâts et les alertes. Écran titre **à la connexion seulement** : titre RIFTBORN, gros bouton ENTRER, caméra qui tourne lentement au-dessus du Nexus, fondu vers le jeu. Le HUD des vagues (numéro, compte à rebours, ennemis restants, écran de défaite) passe dans ce style **en restant aussi simple et lisible qu'aujourd'hui**, et il est caché quand le joueur est au Nexus (`Zone`). Jouable au doigt et à la manette.
+  - Test : en Play, l'écran titre s'affiche, un vrai clic (`user_mouse_input`) sur ENTRER le ferme ; le HUD apparaît avec `Zone = "Mission"` et disparaît avec `Nexus` ; captures montrées au développeur ; aucune erreur.
+
+- [ ] **T2c.7 : Panneaux des portails**
+  - Scripts : `StarterPlayerScripts.Controllers.PortalController` (nouveau)
+  - Dépend de : T2c.6 (`UiStyle`)
+  - Contenu : au-dessus de chaque portail, un panneau holographique (`BillboardGui` ou `SurfaceGui`, côté client) lu dans les attributs du portail : nom de la mission, état (ouvert, scellé, en mission), compte à rebours et nombre de joueurs dans le cercle. Quand le joueur local est dans le cercle : grand compte à rebours au centre de l'écran (« Départ dans 7 »), puis fondu au départ.
+  - Test : en changeant les attributs à la main (avant que L soit dans `main`), puis en vrai avec L : le panneau suit l'état et le compte à rebours ; captures ; aucune erreur.
+
+- [ ] **T2c.8 : Stands du Nexus (coquilles)**
+  - Scripts : `StarterPlayerScripts.Controllers.StationController` (nouveau)
+  - Dépend de : T2c.6 (`UiStyle`)
+  - Contenu : un `ProximityPrompt` (créé côté client, touche F, car E est réservée au pouvoir) sur le `Comptoir` de chaque stand (`Boutique`, `Forge`, `Dechetterie`). Il ouvre la fenêtre du stand dans le style commun : titre, onglets prévus (Boutique : Acheter ; Forge : Fabriquer, Améliorer ; Déchetterie : Vendre les objets lâchés) et un message « Bientôt disponible ». Fermeture : bouton X, Échap ou B, ou en s'éloignant. Une seule fenêtre ouverte à la fois.
+  - Test : en Play, s'approcher d'un comptoir → l'invite apparaît ; l'ouvrir (vrai clic ou touche F simulée) → la bonne fenêtre ; s'éloigner la ferme ; captures ; aucune erreur.

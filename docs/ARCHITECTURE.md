@@ -88,6 +88,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Controllers/RunBlurController` | Flou de course : copies transparentes des bras et jambes aux instants précédents. **Coupé** (pas lancé par `Main`) : jugé moche, à retravailler. |
 | `Controllers/MovementController` | Course (Shift, L3, bouton mobile) ; double saut ; esquive (Q, bouton mobile) : élan, demande au serveur, affichage du cooldown. |
 | `Controllers/LocomotionAnimations` | Animations R6 de marche et de course : poses écrites en code, `build(nom)` construit la KeyframeSequence, lecture en priorité Movement par-dessus `Animate`. |
+| `Controllers/NexusDecor` | Décor animé du Nexus (anneaux, cristaux, néons, hologrammes) et éclairage selon la zone du joueur (attribut `Zone`). |
 | `Controllers/PowerController` | Touche E → demande de pouvoir, affichage du cooldown. |
 | `Controllers/HudController` | Affiche PV, vague, XP, niveau, or. |
 | `Controllers/EffectsController` | Nombres de dégâts, impacts, sons. |
