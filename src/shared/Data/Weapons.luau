@@ -14,10 +14,12 @@ local Weapons: { [string]: Types.WeaponConfig } = {
 		baseDamage = 10,
 		range = 8,
 		cooldown = 0.5,
-		-- 2 coups (diagonale puis arc horizontal) ; d'autres viendront plus tard
+		-- 4 coups : diagonale, arc horizontal, tranche montante, coup final abattu au sol
 		combo = {
 			{ damage = 1, knockback = 20 },
-			{ damage = 1.5, knockback = 45 }, -- coup final : plus fort, recul plus grand
+			{ damage = 1, knockback = 20 },
+			{ damage = 1.2, knockback = 30 },
+			{ damage = 1.8, knockback = 50 }, -- coup final : plus fort, recul plus grand
 		},
 		comboWindow = 0.6,
 	},

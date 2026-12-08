@@ -45,6 +45,8 @@ for i, (a, b) in enumerate(SWINGS):
     out.append(f'\t\tname = "swing{i + 1}",')
     out.append(f'\t\tlength = {num((b - a) / FPS)},')
     out.append(f'\t\ttrail = {{ {num(max(t0 - a, 0) / FPS)}, {num((t1 - a) / FPS)} }},')
+    if data.get('fx') and data['fx'][i]:
+        out.append(f'\t\tfx = "{data["fx"][i]}",')
     out.append('\t\tkeys = {')
     for fr in range(a, b + 1):
         out.append(key((fr - a) / FPS, fr))

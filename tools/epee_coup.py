@@ -1,4 +1,5 @@
-"""Combo d'épée : coup 1 (tranche en diagonale du bras droit) et coup 2 (arc horizontal de gauche à droite).
+"""Combo d'épée (4 coups) : 1 diagonale descendante, 2 arc horizontal, 3 tranche montante,
+4 coup final vertical abattu vers le sol.
 Coup 1 : tranche en diagonale du bras droit.
 Garde de 3/4 → le bras se lève, l'épée verticale (manche vers le sol) → tranche en diagonale du haut à droite
 vers le bas à gauche ; le torse tourne avec le coup, la tête suit le torse, le bras gauche part derrière le dos.
@@ -130,10 +131,68 @@ A2K = [(0, R_END1), (2, arm_R(vec(-35, -35), vec(-20, -5))), (4, arm_R(vec(-40, 
 coup2 = make(K2, A2K, 20)
 coup2 += [coup2[-1]] * HOLD
 
-# garde (image 0) puis les 2 coups à la suite
-frames = coup1 + coup2
-s1 = [0, len(coup1) - 1]; s2 = [len(coup1), len(frames) - 1]
-swings = [s1, s2]
-trail = [[11, 18], [s2[0] + 9, s2[0] + 16]]
-json.dump({'frames': frames, 'swings': swings, 'trail': trail}, open(sys.argv[1], 'w'))
-print(len(frames), 'images ; coups :', swings[:2])
+# --- Coups 3 et 4 : même méthode, balayage autour d'un seul axe fixe -------------------------------------
+# La lame reste dans le plan du balayage et traîne derrière la main (comme au coup 2) : sa pointe décrit
+# un grand arc. A0 = bras armé, A1 = bras en fin de tranche (repère du torse, az, el).
+def plane(a0, a1, roll=0):
+    A0, A1 = vec(*a0), vec(*a1)
+    ax = np.cross(A0, A1); ax /= np.linalg.norm(ax)
+    th = np.arccos(np.clip(np.dot(A0, A1), -1, 1))
+    R0 = arm_R(A0, -np.cross(ax, A0))  # lame à l'opposé du mouvement : elle traîne
+    # roll : la lame tourne autour du bras (degrés), fixe pendant tout le coup ; la pointe dessine un arc plus grand
+    R0 = Rot.from_rotvec(A0 * np.radians(roll)).as_matrix() @ R0
+    return lambda k: Rot.from_rotvec(ax * th * k).as_matrix() @ R0
+
+def between(Ra, Rb, t):
+    r = Rot.from_matrix(np.array([Ra, Rb]))
+    return (r[0] * (r[0].inv() * r[1]) ** t).as_matrix()
+
+# Coup 3 : tranche montante, du bas à droite (derrière) vers le haut à gauche ; le torse se déroule
+# de la droite vers la gauche en se redressant, le bras gauche part en arrière.
+L2, R_END2 = K2[-1], A2K[-1][1]
+up3 = plane((40, -50), (-50, 45), roll=-45)  # pointe : de la taille (devant à droite) jusqu'au-dessus de la tête ; passe devant le corps (bras à l'horizontale devant à mi-course)
+K3 = [
+    (0,  L2[1],             (0, 0), (0, 0), L2[4],               L2[5],       L2[6]),
+    (5,  (-70, -12, -0.22), (0, 0), (0, 0), (0.15, -0.05, 0.1),  (-35, -25),  (-0.1, 0, -0.1)),
+    (7,  (-72, -12, -0.22), (0, 0), (0, 0), (0.15, -0.05, 0.1),  (-33, -24),  (-0.1, 0, -0.1)),
+    (9,  (-30, -4, -0.12),  (0, 0), (0, 0), (0.1, 0.05, -0.1),   (-70, -40),  (-0.12, 0, 0)),
+    (11, (15, 4, -0.03),    (0, 0), (0, 0), (0, 0.15, -0.25),   (-130, -50), (-0.15, 0, 0.1)),
+    (13, (35, 8, 0.0),      (0, 0), (0, 0), (-0.05, 0.2, -0.2),  (-155, -45), (-0.15, 0, 0.15)),
+    (16, (40, 9, 0.0),      (0, 0), (0, 0), (-0.05, 0.2, -0.15), (-160, -42), (-0.15, 0, 0.15)),
+    (18, (39, 9, 0.0),      (0, 0), (0, 0), (-0.05, 0.2, -0.15), (-158, -42), (-0.15, 0, 0.15)),
+]
+A3K = [(0, R_END2), (3, between(R_END2, up3(-0.05), 0.6)), (5, up3(-0.05)), (7, up3(-0.03)),
+       (9, up3(0.3)), (11, up3(0.78)), (13, up3(1.0)), (16, up3(1.07)), (18, up3(1.08))]
+coup3 = make(K3, A3K, 18)
+coup3 += [coup3[-1]] * HOLD
+
+# Coup 4 (final) : l'épée passe au-dessus de la tête, lame derrière le dos, puis s'abat à la verticale
+# devant ; le torse se cambre puis plonge vers l'avant en s'accroupissant. Pose finale tenue plus longtemps.
+L3, R_END3 = K3[-1], A3K[-1][1]  # le coup final part de la fin du coup 3
+slam4 = plane((5, 88), (5, -75))  # fin : bras vers le sol, lame (perpendiculaire) vers le sol devant
+K4 = [
+    (0,  L3[1],            (0, 0), (0, 0), L3[4],              L3[5],      L3[6]),
+    (6,  (-10, 12, 0.05),   (0, 0), (0, 0), (0, 0.3, 0.1),       (-60, 35),   (-0.1, 0.1, 0)),
+    (9,  (-12, 14, 0.06),   (0, 0), (0, 0), (0, 0.32, 0.12),     (-58, 38),   (-0.1, 0.1, 0)),
+    (11, (-8, -5, -0.1),    (0, 0), (0, 0), (0, 0.15, -0.2),     (-80, -10),  (-0.12, 0, 0)),
+    (13, (-5, -28, -0.38),  (0, 0), (0, 0), (0, -0.05, -0.35),   (-130, -55), (-0.15, 0, 0.1)),
+    (16, (-5, -30, -0.4),   (0, 0), (0, 0), (0, -0.05, -0.3),    (-140, -55), (-0.15, 0, 0.12)),
+    (19, (-5, -29, -0.39),  (0, 0), (0, 0), (0, -0.05, -0.3),    (-138, -55), (-0.15, 0, 0.12)),
+]
+A4K = [(0, R_END3), (3, between(R_END3, slam4(-0.08), 0.5)), (6, slam4(-0.08)), (9, slam4(-0.1)),
+       (11, slam4(0.35)), (13, slam4(1.0)), (16, slam4(1.04)), (19, slam4(1.04))]
+coup4 = make(K4, A4K, 19)
+coup4 += [coup4[-1]] * (HOLD + 4)
+
+# garde (image 0) puis les 4 coups à la suite
+coups = [coup1, coup2, coup3, coup4]
+# fenêtre de la traînée de chaque coup (images, depuis le début du coup)
+windows = [(11, 18), (9, 16), (8, 15), (10, 15)]
+# effet du pack en plus de chaque coup (PackEffects) : tranche montante, choc au sol
+fx = ['', '', 'rise', 'slam']
+frames, swings, trail = [], [], []
+for c, (w0, w1) in zip(coups, windows):
+    a = len(frames); frames += c
+    swings.append([a, len(frames) - 1]); trail.append([a + w0, a + w1])
+json.dump({'frames': frames, 'swings': swings, 'trail': trail, 'fx': fx}, open(sys.argv[1], 'w'))
+print(len(frames), 'images ; coups :', swings)

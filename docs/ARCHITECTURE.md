@@ -81,8 +81,9 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 |---|---|
 | `Main` | Démarre tous les controllers. |
 | `Controllers/CombatController` | Clic → demande d'attaque, animation de l'arme. |
-| `Controllers/SwordAnimations` | Les 2 coups du combo d'épée et la garde (épée en main) : poses R6 (écrites par `tools/epee_coup.py`), lecture dans l'Animator ; déclenche les effets de lame. |
+| `Controllers/SwordAnimations` | Les 4 coups du combo d'épée et la garde (épée en main) : poses R6 (écrites par `tools/epee_coup.py`), lecture dans l'Animator ; déclenche les effets de lame. |
 | `Controllers/SlashEffects` | Effets d'un coup d'épée : grand croissant blanc, anneaux de vent, poussière et onde au sol. |
+| `Controllers/PackEffects` | Effets repris de la banque `ReplicatedStorage.VFX` : copie, recolore aux couleurs de l'épée et lâche une bouffée (coup 3 : tranche montante ; coup 4 : choc au sol). |
 | `Controllers/RunBlurController` | Flou de course : copies transparentes des bras et jambes aux instants précédents. |
 | `Controllers/MovementController` | Course (Shift, L3, bouton mobile) ; double saut ; esquive (Q, bouton mobile) : élan, demande au serveur, affichage du cooldown. |
 | `Controllers/LocomotionAnimations` | Animations R6 de marche et de course : poses écrites en code, `build(nom)` construit la KeyframeSequence, lecture en priorité Movement par-dessus `Animate`. |

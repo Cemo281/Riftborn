@@ -2,7 +2,7 @@
 --[[
 	Vfx
 
-	Couleurs et textures des effets d'épée (SlashEffects, EffectsController).
+	Couleurs et textures des effets d'épée (SlashEffects, PackEffects, EffectsController).
 	Textures : dessinées par tools/vfx_textures.py, publiées sur Roblox ; l'ID va ici.
 	ID "" = pas encore publiée : le jeu prend la texture de secours de Roblox (moins belle).
 ]]
@@ -13,6 +13,13 @@ local Vfx = {
 		glow = Color3.fromRGB(150, 190, 255), -- lueur autour (bleu acier pâle)
 		spark = Color3.fromRGB(205, 225, 255), -- étincelles
 		dust = Color3.fromRGB(215, 215, 222), -- poussière au sol
+	},
+
+	-- Effets repris de la banque ReplicatedStorage.VFX (PackEffects) : nom de l'effet dans la banque.
+	pack = {
+		rise = "Slash Genshin Pack", -- coup 3 : demi-cercles, onde et éclats de la tranche montante
+		slam = "GiganticCrush", -- coup 4 : choc au sol
+		slamHit = "BasicHit", -- coup 4 : gros impact (bloc AttachmentBig)
 	},
 
 	textures = {

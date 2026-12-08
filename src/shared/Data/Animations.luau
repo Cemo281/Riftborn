@@ -18,6 +18,8 @@ local Animations = {
 	Combat = {
 		swing1 = "",
 		swing2 = "",
+		swing3 = "",
+		swing4 = "",
 		stance = "", -- garde, épée en main
 	},
 

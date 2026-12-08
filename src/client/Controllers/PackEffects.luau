@@ -1,0 +1,153 @@
+--!strict
+--[[
+	PackEffects
+
+	Effets tirés de la banque ReplicatedStorage.VFX (pack gratuit vérifié, sans aucun script ;
+	voir docs/ARCHITECTURE.md). Un effet du pack est copié, posé à l'endroit voulu, recoloré
+	aux couleurs de l'épée (Data/Vfx), puis on lâche UNE bouffée de chaque émetteur (:Emit).
+	Rien ne tourne en boucle : la copie est détruite quand la dernière particule a disparu.
+
+	Utilisé par SwordAnimations pour les coups 3 et 4 du combo :
+	- rise : tranche montante (demi-cercles, onde, éclats de « Slash Genshin Pack ») devant le personnage.
+	- slam : coup final abattu (choc au sol de « GiganticCrush » + gros impact de « BasicHit »).
+	Chaque client joue l'effet sur chaque personnage : les autres joueurs le voient aussi.
+	Si la banque manque (place sans le pack), les fonctions ne font rien.
+]]
+
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Vfx = require(ReplicatedStorage.Shared.Data.Vfx)
+
+local PackEffects = {}
+
+local COLORS = Vfx.colors
+local NAMES = Vfx.pack
+
+-- Sans « EmitCount » dans le pack, le nombre de particules d'une bouffée vient du débit de l'émetteur.
+local RATE_TO_BURST = 0.1
+local MAX_BURST = 30
+
+local RISE_OFFSET = CFrame.new(0, 0.8, -3) -- devant la poitrine, là où la lame remonte
+local SLAM_DISTANCE = 3.5 -- studs devant la racine : là où la pointe touche le sol
+local GROUND_RAY = 8
+local LIGHT_FADE = 0.3
+
+local function bank(): Instance?
+	return ReplicatedStorage:FindFirstChild("VFX")
+end
+
+-- Pièce invisible et ancrée qui porte une copie d'effet ; rien ne la touche.
+local function holder(cframe: CFrame): Part
+	local part = Instance.new("Part")
+	part.Name = "PackEffect"
+	part.Size = Vector3.one
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CFrame = cframe
+	return part
+end
+
+-- Couleurs de l'épée à la place de celles du pack (orange, jaune…), en gardant la variété :
+-- les émetteurs clairs prennent le cœur blanc, les autres la lueur bleutée.
+local function recolor(emitter: ParticleEmitter)
+	local first = emitter.Color.Keypoints[1].Value
+	local light = (first.R + first.G + first.B) / 3 > 0.85
+	emitter.Color = if light
+		then ColorSequence.new(COLORS.core, COLORS.glow)
+		else ColorSequence.new(COLORS.glow, COLORS.spark)
+end
+
+-- Lâche une bouffée de chaque émetteur sous `root`, puis détruit `container` à la fin.
+local function burst(root: Instance, container: Instance, scale: number?)
+	local longest = 0
+	for _, item in root:GetDescendants() do
+		if item:IsA("ParticleEmitter") then
+			item.Enabled = false
+			recolor(item)
+			if scale and scale ~= 1 then
+				local points = {}
+				for _, point in item.Size.Keypoints do
+					table.insert(points, NumberSequenceKeypoint.new(point.Time, point.Value * scale, point.Envelope * scale))
+				end
+				item.Size = NumberSequence.new(points)
+			end
+			local count = item:GetAttribute("EmitCount")
+			local n = if typeof(count) == "number"
+				then count
+				else math.clamp(math.round(item.Rate * RATE_TO_BURST), 1, MAX_BURST)
+			item:Emit(n)
+			longest = math.max(longest, item.Lifetime.Max)
+		elseif item:IsA("PointLight") then
+			item.Color = COLORS.glow
+			TweenService:Create(item, TweenInfo.new(LIGHT_FADE), { Brightness = 0 }):Play()
+		end
+	end
+	Debris:AddItem(container, longest + 0.5)
+end
+
+-- Sol sous `position` (le décor seulement, pas les personnages), sinon nil.
+local function groundBelow(position: Vector3, ignore: { Instance }): Vector3?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	local result = workspace:Raycast(position, Vector3.new(0, -GROUND_RAY, 0), params)
+	return result and result.Position
+end
+
+-- Tranche montante : demi-cercles, onde et éclats devant le personnage.
+function PackEffects.rise(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local source = bank()
+	local model = source and source:FindFirstChild(NAMES.rise)
+	local attachment = model and model:FindFirstChild("ParticleA", true)
+	if not (root and root:IsA("BasePart") and attachment and attachment:IsA("Attachment")) then
+		return
+	end
+	local part = holder(root.CFrame * RISE_OFFSET)
+	local copy = attachment:Clone()
+	copy.Parent = part
+	part.Parent = workspace
+	burst(copy, part)
+end
+
+-- Coup final : choc au sol là où la pointe arrive, et gros impact au même endroit.
+function PackEffects.slam(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local source = bank()
+	local crush = source and source:FindFirstChild(NAMES.slam)
+	local hit = source and source:FindFirstChild(NAMES.slamHit)
+	local big = hit and hit:FindFirstChild("AttachmentBig")
+	if not (root and root:IsA("BasePart") and crush and crush:IsA("BasePart")) then
+		return
+	end
+	local ahead = root.CFrame * Vector3.new(0, 0, -SLAM_DISTANCE)
+	local ground = groundBelow(ahead, { character, workspace.CurrentCamera })
+		or (ahead - Vector3.new(0, 3, 0))
+	local yaw = CFrame.lookAlong(ground, root.CFrame.LookVector * Vector3.new(1, 0, 1))
+
+	-- Le choc garde l'orientation qu'il a dans le pack (pièce retournée, attachements tournés).
+	local shock = crush:Clone()
+	shock.Anchored = true
+	shock.Transparency = 1
+	shock.CanCollide = false
+	shock.CanQuery = false
+	shock.CanTouch = false
+	shock.CFrame = yaw * crush.CFrame.Rotation
+	shock.Parent = workspace
+	burst(shock, shock)
+
+	if big and big:IsA("Attachment") then
+		local part = holder(yaw + Vector3.new(0, 0.5, 0))
+		local copy = big:Clone()
+		copy.Parent = part
+		part.Parent = workspace
+		burst(copy, part)
+	end
+end
+
+return PackEffects
