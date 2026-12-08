@@ -46,6 +46,19 @@ local function pick<T>(t: { T }): T
 	return t[rng:NextInteger(1, #t)]
 end
 
+-- Détails des façades et des toits : tirage à part, pour que le plan de la ville
+-- (tirage principal) reste le même quand on ajoute ou change un détail.
+local rngD = Random.new(GRAINE * 101)
+local function dr(a: number, b: number): number
+	return rngD:NextNumber(a, b)
+end
+local function dchance(p: number): boolean
+	return rngD:NextNumber() < p
+end
+local function dpick<T>(t: { T }): T
+	return t[rngD:NextInteger(1, #t)]
+end
+
 local M = Enum.Material
 local C = {
 	beton = {
@@ -75,6 +88,15 @@ local C = {
 	faille = Color3.fromRGB(176, 70, 255),
 	feu = Color3.fromRGB(255, 140, 60),
 	marquage = Color3.fromRGB(150, 146, 120),
+	-- détails des immeubles
+	pierre = { Color3.fromRGB(122, 116, 104), Color3.fromRGB(108, 104, 96), Color3.fromRGB(132, 126, 114) },
+	metal = Color3.fromRGB(40, 40, 43),
+	vitre = Color3.fromRGB(16, 19, 23),
+	rideau = { Color3.fromRGB(96, 84, 66), Color3.fromRGB(70, 46, 44), Color3.fromRGB(60, 66, 74) },
+	volet = { Color3.fromRGB(58, 72, 62), Color3.fromRGB(86, 66, 50), Color3.fromRGB(72, 74, 80), Color3.fromRGB(90, 58, 46) },
+	store = { Color3.fromRGB(110, 40, 36), Color3.fromRGB(40, 70, 60), Color3.fromRGB(120, 96, 50), Color3.fromRGB(46, 56, 86) },
+	enseigne = { Color3.fromRGB(54, 60, 72), Color3.fromRGB(86, 36, 34), Color3.fromRGB(34, 54, 46), Color3.fromRGB(30, 30, 32), Color3.fromRGB(104, 88, 52) },
+	lettre = Color3.fromRGB(176, 168, 146),
 }
 
 -- Petites aides -----------------------------------------------------------------
@@ -308,11 +330,15 @@ end
 
 local ETAGE = 11
 
-local function fenetres(parent, cf: CFrame, largeur: number, nEtages: number, couleur: Color3)
-	-- cf : centre bas de la face, -Z vers l'extérieur
+type Fenetre = { x: number, y: number, h: number, e: number, pas: number, etat: string }
+
+local function fenetres(parent, cf: CFrame, largeur: number, nEtages: number, couleur: Color3, sansRdc: boolean?): { Fenetre }
+	-- cf : centre bas de la face, -Z vers l'extérieur. sansRdc : pas de fenêtres au
+	-- rez-de-chaussée (vitrine de commerce à la place). Renvoie les fenêtres posées.
+	local liste = {}
 	local n = math.floor((largeur - 3) / 6)
 	if n < 1 then
-		return
+		return liste
 	end
 	local pas = (largeur - 3) / n
 	for e = 0, nEtages - 1 do
@@ -320,24 +346,268 @@ local function fenetres(parent, cf: CFrame, largeur: number, nEtages: number, co
 			local x = -largeur / 2 + 1.5 + pas * (i - 0.5)
 			local y = e * ETAGE + (e == 0 and 5 or 6)
 			local tirage = rng:NextNumber()
-			if tirage < 0.06 then
-				-- fenêtre murée / disparue : rien
+			if tirage < 0.06 or (sansRdc and e == 0) then
+				-- fenêtre murée / disparue, ou vitrine : rien
 			else
-				local p = part(parent, Vector3.new(3.4, e == 0 and 6 or 4.6, 0.3), cf * CFrame.new(x, y, -0.1), C.fenetre, M.SmoothPlastic)
+				local h = e == 0 and 6 or 4.6
+				local p = part(parent, Vector3.new(3.4, h, 0.3), cf * CFrame.new(x, y, -0.1), C.fenetre, M.SmoothPlastic)
 				deco(p)
+				local etat = "trou"
 				if tirage > 0.985 then
 					p.Color = Color3.fromRGB(120, 50, 170) -- lueur violette : un possédé à l'intérieur
 					p.Material = M.Neon
+					etat = "lueur"
 				elseif tirage > 0.96 then
 					p.Color = Color3.fromRGB(150, 80, 40) -- feu à l'intérieur
 					p.Material = M.Neon
+					etat = "lueur"
+				elseif not dchance(0.22) then
+					-- vitre restée en place (sinon : trou noir, vitre brisée)
+					etat = "vitre"
+					if dchance(0.15) then
+						p.Color = dpick(C.rideau) -- rideaux tirés
+						p.Material = M.Fabric
+					else
+						p.Color = C.vitre
+						p.Material = M.Glass
+						p.Reflectance = 0.05
+					end
 				end
 				-- appui de fenêtre
 				deco(part(parent, Vector3.new(4, 0.4, 0.8), cf * CFrame.new(x, y - (e == 0 and 3.2 or 2.5), -0.3), couleur:Lerp(C.corniche, 0.5)))
+				table.insert(liste, { x = x, y = y, h = h, e = e, pas = pas, etat = etat })
 			end
 		end
 	end
-	return n
+	return liste
+end
+
+-- Détails autour des fenêtres d'une face visible (rue ou ruelle), selon le style.
+local function detailsFenetres(parent, cf: CFrame, liste: { Fenetre }, couleur: Color3, style: string)
+	local clair = style == "brique" and dpick(C.pierre) or couleur:Lerp(Color3.new(1, 1, 1), 0.12)
+	local volets = style == "classique" and dchance(0.6)
+	local couleurVolet = dpick(C.volet)
+	for _, f in liste do
+		local x, y, h = f.x, f.y, f.h
+		local haut = y + h / 2
+		if style ~= "moderne" then
+			-- linteau et piédroits (encadrement en relief)
+			deco(part(parent, Vector3.new(4.6, style == "brique" and 1 or 0.8, 0.6), cf * CFrame.new(x, haut + 0.45, -0.3), clair))
+			deco(part(parent, Vector3.new(0.5, h, 0.4), cf * CFrame.new(x - 1.95, y, -0.2), clair))
+			deco(part(parent, Vector3.new(0.5, h, 0.4), cf * CFrame.new(x + 1.95, y, -0.2), clair))
+		end
+		if f.etat == "vitre" then
+			-- croisillons
+			deco(part(parent, Vector3.new(0.18, h, 0.14), cf * CFrame.new(x, y, -0.29), C.corniche))
+			deco(part(parent, Vector3.new(3.4, 0.18, 0.14), cf * CFrame.new(x, y + h * 0.2, -0.29), C.corniche))
+		elseif f.etat == "trou" and dchance(0.5) then
+			-- éclat de vitre resté dans le cadre
+			local eclat = deco(part(parent, Vector3.new(1.4, 0.15, dr(1.2, 2.2)), cf * CFrame.new(x + dr(-1, 1), haut - 0.6, -0.27) * CFrame.Angles(math.pi / 2, 0, dr(-0.6, 0.6)), C.vitre, M.Glass))
+			eclat.Shape = Enum.PartType.Wedge
+		end
+		if volets and f.e >= 1 and f.pas >= 7.8 and dchance(0.5) then
+			for _, s in { -1, 1 } do
+				local cfv = cf * CFrame.new(x + s * 2.95, y, -0.25)
+				if dchance(0.2) then
+					-- volet décroché qui pend de travers
+					cfv = cf * CFrame.new(x + s * 3.1, y - dr(0.5, 1.5), -0.45) * CFrame.Angles(0, 0, s * dr(0.25, 0.6))
+				end
+				deco(part(parent, Vector3.new(1.5, h, 0.2), cfv, couleurVolet, M.WoodPlanks))
+			end
+		end
+		local balcon = false
+		if style == "classique" and f.e >= 1 and dchance(0.3) then
+			balcon = true
+			local base = cf * CFrame.new(x, haut - h - 0.45, 0)
+			if dchance(0.2) then
+				-- balcon effondré : la dalle pend, la rambarde est tombée
+				deco(part(parent, Vector3.new(5.2, 0.5, 1.9), base * CFrame.Angles(dr(-0.7, -0.4), 0, dr(-0.2, 0.2)) * CFrame.new(0, 0, -0.95), clair), true)
+			else
+				deco(part(parent, Vector3.new(5.2, 0.5, 1.9), base * CFrame.new(0, 0, -0.95), clair), true)
+				deco(part(parent, Vector3.new(5.2, 0.2, 0.2), base * CFrame.new(0, 3, -1.8), C.metal, M.Metal))
+				for k = 0, 4 do
+					deco(part(parent, Vector3.new(0.14, 2.8, 0.14), base * CFrame.new(-2.5 + k * 1.25, 1.6, -1.8), C.metal, M.Metal))
+				end
+				for _, s in { -1, 1 } do
+					deco(part(parent, Vector3.new(0.2, 0.2, 1.8), base * CFrame.new(s * 2.5, 3, -0.9), C.metal, M.Metal))
+				end
+			end
+		end
+		if not balcon and f.e >= 1 and dchance(0.06) then
+			-- climatiseur sous la fenêtre
+			deco(part(parent, Vector3.new(2.4, 1.6, 1.4), cf * CFrame.new(x + dr(-0.6, 0.6), haut - h - 1.4, -0.8), Color3.fromRGB(150, 148, 140), M.Metal))
+		end
+	end
+end
+
+-- Bandeaux horizontaux d'un immeuble moderne (allèges continues et balcons filants).
+local function bandeaux(parent, cf: CFrame, largeur: number, nEtages: number, couleur: Color3)
+	local clair = couleur:Lerp(Color3.new(1, 1, 1), 0.15)
+	for e = 1, nEtages - 1 do
+		local y = e * ETAGE + 2.9
+		deco(part(parent, Vector3.new(largeur + 0.2, 1.6, 0.5), cf * CFrame.new(0, y, -0.25), clair))
+		if dchance(0.3) then
+			-- balcon filant, garde-corps en verre en partie brisé
+			local L = largeur - 2
+			deco(part(parent, Vector3.new(L, 0.5, 2), cf * CFrame.new(0, y - 1.05, -1.2), clair), true)
+			local nS = math.max(1, math.floor(L / 4))
+			for k = 1, nS do
+				if dchance(0.65) then
+					local v = deco(part(parent, Vector3.new(L / nS - 0.15, 2.6, 0.15), cf * CFrame.new(-L / 2 + (k - 0.5) * L / nS, y + 0.5, -2.1), Color3.fromRGB(120, 140, 150), M.Glass))
+					v.Transparency = 0.55
+				end
+			end
+		end
+	end
+end
+
+-- Rez-de-chaussée commerçant côté rue : vitrine, rideaux de fer, enseigne, store déchiré.
+local function commerce(parent, cf: CFrame, L: number, couleur: Color3)
+	local Lv = L - 3
+	local cadre = dchance(0.5) and C.metal or dpick(C.pierre)
+	local vitrine = deco(part(parent, Vector3.new(Lv, 6.4, 0.3), cf * CFrame.new(0, 4.4, -0.05), C.vitre, M.Glass))
+	vitrine.Reflectance = 0.08
+	deco(part(parent, Vector3.new(Lv, 1.2, 0.6), cf * CFrame.new(0, 0.6, -0.3), couleur:Lerp(Color3.new(), 0.35)))
+	deco(part(parent, Vector3.new(L - 1, 1, 0.8), cf * CFrame.new(0, 8.1, -0.4), cadre), true)
+	local nb = math.max(2, math.floor(Lv / 5))
+	local pas = Lv / nb
+	for i = 0, nb do
+		deco(part(parent, Vector3.new(0.5, 6.6, 0.5), cf * CFrame.new(-Lv / 2 + i * pas, 4.5, -0.25), cadre))
+	end
+	local porte = rngD:NextInteger(1, nb)
+	for i = 1, nb do
+		local x = -Lv / 2 + (i - 0.5) * pas
+		if i == porte then
+			deco(part(parent, Vector3.new(pas - 1, 6.2, 0.2), cf * CFrame.new(x, 4.3, -0.12), Color3.fromRGB(22, 20, 20), M.Wood))
+		elseif dchance(0.35) then
+			-- rideau de fer à moitié baissé
+			local hb = dr(2, 6.4)
+			deco(part(parent, Vector3.new(pas - 0.5, hb, 0.25), cf * CFrame.new(x, 7.6 - hb / 2, -0.2), dpick(C.rouille), M.CorrodedMetal))
+		elseif dchance(0.35) then
+			-- vitrine brisée : trou noir
+			deco(part(parent, Vector3.new(pas - 0.8, dr(2.5, 5.5), 0.32), cf * CFrame.new(x, dr(3.5, 5), -0.07), C.fenetre, M.SmoothPlastic))
+		end
+	end
+	-- enseigne avec des lettres en relief (certaines tombées)
+	local Le = math.min(L - 4, dr(8, 16))
+	local ex = dr(-(L - 4 - Le) / 2, (L - 4 - Le) / 2)
+	local enseigne = deco(part(parent, Vector3.new(Le, 1.8, 0.4), cf * CFrame.new(ex, 9.6, -0.55) * CFrame.Angles(0, 0, dchance(0.25) and dr(-0.1, 0.1) or 0), dpick(C.enseigne), M.SmoothPlastic))
+	local nl = math.floor((Le - 1.5) / 1.2)
+	for k = 1, nl do
+		if dchance(0.85) then
+			deco(part(parent, Vector3.new(dr(0.5, 0.85), dr(0.85, 1.1), 0.12), enseigne.CFrame * CFrame.new(-Le / 2 + 0.75 + (k - 0.5) * (Le - 1.5) / nl, 0, -0.25), C.lettre))
+		end
+	end
+	-- store en toile à rayures, déchiré
+	if dchance(0.55) then
+		local La = dr(math.min(8, Lv), Lv)
+		local ax = dr(-(Lv - La) / 2, (Lv - La) / 2)
+		local c1, c2 = dpick(C.store), Color3.fromRGB(150, 142, 124)
+		local nB = math.max(2, math.floor(La / 1.6))
+		local lb = La / nB
+		for k = 1, nB do
+			if dchance(0.85) then
+				local pend = dchance(0.15)
+				local cfb = cf * CFrame.new(ax - La / 2 + (k - 0.5) * lb, 8.7, -0.7) * CFrame.Angles(math.rad(pend and -75 or -24), 0, 0) * CFrame.new(0, 0, -1.6)
+				deco(part(parent, Vector3.new(lb - 0.04, 0.15, 3.2), cfb, k % 2 == 0 and c2 or c1, M.Fabric), true)
+			end
+		end
+	end
+	-- enseigne drapeau
+	if dchance(0.3) then
+		local s = dchance(0.5) and 1 or -1
+		deco(part(parent, Vector3.new(0.2, 0.2, 2.6), cf * CFrame.new(s * (L / 2 - 1.5), 12.2, -1.3), C.metal, M.Metal))
+		deco(part(parent, Vector3.new(0.3, 3, 2.2), cf * CFrame.new(s * (L / 2 - 1.5), 10.6, -1.5) * CFrame.Angles(0, 0, dchance(0.3) and dr(-0.3, 0.3) or 0), dpick(C.enseigne), M.SmoothPlastic))
+	end
+end
+
+-- Escalier de secours métallique (côté ruelle), un palier par étage.
+local function escalierSecours(parent, cf: CFrame, L: number, nEtages: number)
+	if L < 14 or nEtages < 3 then
+		return
+	end
+	local largP = 8
+	local x0 = dr(-L / 2 + 5, L / 2 - 5)
+	local function barre(size: Vector3, c: CFrame)
+		deco(part(parent, size, cf * c, C.metal, M.Metal))
+	end
+	for e = 1, nEtages - 1 do
+		local y = e * ETAGE + 3.5
+		deco(part(parent, Vector3.new(largP, 0.3, 3), cf * CFrame.new(x0, y, -1.6), C.metal, M.DiamondPlate), true)
+		barre(Vector3.new(largP, 0.2, 0.2), CFrame.new(x0, y + 3, -3))
+		barre(Vector3.new(0.2, 3, 0.2), CFrame.new(x0, y + 1.5, -3))
+		for _, sx in { -1, 1 } do
+			barre(Vector3.new(0.2, 0.2, 3), CFrame.new(x0 + sx * largP / 2, y + 3, -1.6))
+			barre(Vector3.new(0.2, 3, 0.2), CFrame.new(x0 + sx * largP / 2, y + 1.5, -3))
+		end
+		if e < nEtages - 1 then
+			-- volée de marches vers le palier du dessus, en alternant le sens
+			local s = e % 2 == 0 and 1 or -1
+			local a = Vector3.new(x0 - s * (largP / 2 - 1.2), y, -2)
+			local b = Vector3.new(x0 + s * (largP / 2 - 1.2), y + ETAGE, -2)
+			local milieu = (a + b) / 2
+			local long = (b - a).Magnitude
+			deco(part(parent, Vector3.new(1.8, 0.25, long), cf * CFrame.lookAt(milieu, b), C.metal, M.DiamondPlate), true)
+			barre(Vector3.new(0.15, 0.15, long), cf * CFrame.lookAt(milieu + Vector3.new(0, 2.6, -0.9), b + Vector3.new(0, 2.6, -0.9)))
+		else
+			-- échelle relevée jusqu'au toit
+			for _, dx in { -0.6, 0.6 } do
+				barre(Vector3.new(0.15, 8, 0.15), CFrame.new(x0 + dx, y + 4.5, -2.6))
+			end
+		end
+	end
+	-- échelle relevée sous le premier palier
+	for _, dx in { -0.6, 0.6 } do
+		barre(Vector3.new(0.15, 6, 0.15), CFrame.new(x0 + largP / 2 - 1.4 + dx, ETAGE + 3.5 - 3, -2.9))
+	end
+end
+
+-- Équipements sur le toit (y = haut du corps intact).
+local function toit(parent, cf: CFrame, w: number, d: number, couleur: Color3)
+	local function point(): CFrame
+		return cf * CFrame.new(dr(-w / 2 + 3, w / 2 - 3), 0, dr(-d / 2 + 3, d / 2 - 3)) * CFrame.Angles(0, dr(0, math.pi), 0)
+	end
+	if w > 16 and d > 14 and dchance(0.3) then
+		-- réservoir d'eau en bois sur pieds métalliques
+		local p = point()
+		for _, o in { { -1.7, -1.7 }, { 1.7, -1.7 }, { -1.7, 1.7 }, { 1.7, 1.7 } } do
+			deco(part(parent, Vector3.new(0.4, 3.2, 0.4), p * CFrame.new(o[1], 1.6, o[2]), C.metal, M.Metal))
+		end
+		deco(part(parent, Vector3.new(5, 0.3, 5), p * CFrame.new(0, 3.3, 0), C.metal, M.Metal))
+		deco(cylindre(parent, 5.5, 5.2, p * CFrame.new(0, 6.2, 0), Color3.fromRGB(86, 64, 46), M.WoodPlanks), true)
+		for _, hy in { 4.4, 8 } do
+			deco(cylindre(parent, 0.25, 5.35, p * CFrame.new(0, hy, 0), dpick(C.rouille), M.CorrodedMetal))
+		end
+		deco(cylindre(parent, 0.5, 5.6, p * CFrame.new(0, 9.2, 0), Color3.fromRGB(60, 48, 40), M.WoodPlanks))
+	end
+	for _ = 1, rngD:NextInteger(0, 3) do
+		-- climatiseur / ventilation
+		local p = point()
+		deco(part(parent, Vector3.new(2.6, 1.8, 2.6), p * CFrame.new(0, 0.9, 0), Color3.fromRGB(128, 126, 120), M.Metal), true)
+		deco(cylindre(parent, 0.15, 1.9, p * CFrame.new(0, 1.85, 0), Color3.fromRGB(30, 30, 32), M.DiamondPlate))
+	end
+	if dchance(0.4) then
+		-- cheminées en brique
+		for _ = 1, rngD:NextInteger(1, 2) do
+			local p = point()
+			deco(part(parent, Vector3.new(1.8, 3.6, 1.8), p * CFrame.new(0, 1.8, 0), dpick(C.brique), M.Brick), true)
+			deco(part(parent, Vector3.new(2.2, 0.4, 2.2), p * CFrame.new(0, 3.8, 0), C.corniche))
+		end
+	end
+	if dchance(0.35) then
+		-- antenne tordue
+		local p = point() * CFrame.Angles(dr(-0.2, 0.2), 0, dr(-0.2, 0.2))
+		deco(cylindre(parent, 8, 0.25, p * CFrame.new(0, 4, 0), C.metal, M.Metal))
+		for _, hy in { 5.5, 7.2 } do
+			deco(part(parent, Vector3.new(dr(2.5, 4), 0.15, 0.15), p * CFrame.new(0, hy, 0) * CFrame.Angles(0, 0, dr(-0.3, 0.3)), C.metal, M.Metal))
+		end
+	end
+	if dchance(0.25) then
+		-- cage d'escalier
+		local p = point()
+		deco(part(parent, Vector3.new(5, 4, 5), p * CFrame.new(0, 2, 0), couleur), true)
+		deco(part(parent, Vector3.new(2.4, 3.4, 0.2), p * CFrame.new(0, 1.7, -2.5), Color3.fromRGB(22, 20, 20), M.Wood))
+	end
 end
 
 local function immeuble(parent, cf: CFrame, w: number, d: number, h: number, opts: any?)
@@ -366,7 +636,13 @@ local function immeuble(parent, cf: CFrame, w: number, d: number, h: number, opt
 		if hh > 1 then
 			local dd = d * r(0.5, 1)
 			local dz = (d - dd) / 2 * (chance(0.5) and 1 or -1)
-			part(m, Vector3.new(sw + 0.02, hh, dd), cf * CFrame.new(-w / 2 + sw * (i - 0.5), hCorps + hh / 2, dz), couleur, mat)
+			local pan = part(m, Vector3.new(sw + 0.02, hh, dd), cf * CFrame.new(-w / 2 + sw * (i - 0.5), hCorps + hh / 2, dz), couleur, mat)
+			-- fers à béton tordus qui dépassent du mur cassé
+			for _ = 1, rngD:NextInteger(0, 3) do
+				local fer = pan.CFrame * CFrame.new(dr(-sw / 2 + 0.4, sw / 2 - 0.4), hh / 2, dr(-dd / 2 + 0.4, dd / 2 - 0.4)) * CFrame.Angles(dr(-0.6, 0.6), 0, dr(-0.6, 0.6))
+				local l = dr(1.5, 3.5)
+				deco(part(m, Vector3.new(0.18, l, 0.18), fer * CFrame.new(0, l / 2 - 0.3, 0), dpick(C.rouille), M.CorrodedMetal))
+			end
 		end
 	end
 	-- mousse sur le toit
@@ -376,6 +652,45 @@ local function immeuble(parent, cf: CFrame, w: number, d: number, h: number, opt
 	if chance(0.25) then
 		arbre(m, cf * CFrame.new(r(-w / 4, w / 4), hCorps, r(-d / 4, d / 4)), r(0.5, 0.8))
 	end
+
+	-- style des façades (tirage à part) : brique, classique (encadrements, volets, balcons)
+	-- ou moderne (bandeaux horizontaux, balcons filants)
+	local style = brique and "brique" or (dchance(0.5) and "classique" or "moderne")
+	local boutique = opts.commerces == true and dchance(0.65)
+	local principales = {}
+	-- soubassement sombre et corniche du haut plus épaisse
+	deco(part(m, Vector3.new(w + 0.6, 1.4, d + 0.6), cf * CFrame.new(0, 0.7, 0), couleur:Lerp(Color3.new(), 0.3), mat))
+	deco(part(m, Vector3.new(w + 1.4, 0.6, d + 1.4), cf * CFrame.new(0, hCorps - 0.6, 0), C.corniche, M.Concrete), true)
+	if style == "classique" then
+		-- denticules sous la corniche de la façade avant
+		local nD = math.floor(w / 1.6)
+		for k = 1, nD do
+			deco(part(m, Vector3.new(0.6, 0.6, 0.5), cf * CFrame.new(-w / 2 + (k - 0.5) * w / nD, hCorps - 1.2, -d / 2 - 0.25), C.corniche))
+		end
+		-- pilastres d'angle
+		for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			deco(part(m, Vector3.new(1.4, hCorps, 1.4), cf * CFrame.new(c[1] * (w / 2 - 0.4), hCorps / 2, c[2] * (d / 2 - 0.4)), couleur:Lerp(Color3.new(1, 1, 1), 0.08), mat))
+		end
+	elseif style == "brique" then
+		-- harpes de pierre aux deux coins de la façade avant
+		local pierre = dpick(C.pierre)
+		for _, sx in { -1, 1 } do
+			local y, alt = 1.4, false
+			while y + 2.2 <= hCorps do
+				local lx, lz = alt and 2.6 or 1.6, alt and 1.6 or 2.6
+				deco(part(m, Vector3.new(lx, 2.2, lz), cf * CFrame.new(sx * (w / 2 - lx / 2 + 0.2), y + 1.1, -d / 2 + lz / 2 - 0.2), pierre, M.Concrete))
+				y += 2.35
+				alt = not alt
+			end
+		end
+	end
+	-- gouttière (parfois arrachée en partie)
+	if dchance(0.5) then
+		local hG = dchance(0.3) and hCorps * dr(0.4, 0.8) or hCorps
+		local sx = dchance(0.5) and 1 or -1
+		deco(cylindre(m, hG, 0.6, cf * CFrame.new(sx * (w / 2 - 1.6), hCorps - hG / 2, -d / 2 - 0.45), dchance(0.5) and C.metal or dpick(C.rouille), M.Metal))
+	end
+	toit(m, cf * CFrame.new(0, hCorps, 0), w, d, couleur)
 
 	-- fenêtres
 	local faces = opts.faces or { "avant", "arriere", "gauche", "droite" }
@@ -390,13 +705,31 @@ local function immeuble(parent, cf: CFrame, w: number, d: number, h: number, opt
 		else
 			fcf, largeur = cf * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(0, 0, -w / 2), d
 		end
-		fenetres(m, fcf, largeur, nEt - 1, couleur)
+		local principale = f == "avant" or f == "arriere"
+		local rdcCommerce = boutique and f == "avant"
+		local liste = fenetres(m, fcf, largeur, nEt - 1, couleur, rdcCommerce)
+		-- les faces gauche et droite sont presque toujours collées au voisin : pas de détails
+		if principale then
+			detailsFenetres(m, fcf, liste, couleur, style)
+			if style == "moderne" then
+				bandeaux(m, fcf, largeur, nEt - 1, couleur)
+			end
+			if rdcCommerce then
+				commerce(m, fcf, largeur, couleur)
+			end
+			principales[f] = { cf = fcf, largeur = largeur }
+		end
 		-- lierre qui descend du toit
 		if chance(0.55) then
 			for _ = 1, ri(1, 3) do
 				lierre(m, fcf * CFrame.new(r(-largeur / 2 + 2, largeur / 2 - 2), hCorps, 0), r(6, hCorps * 0.9))
 			end
 		end
+	end
+	-- escalier de secours sur la brique, de préférence côté ruelle (arrière)
+	local faceEsc = principales.arriere or (not boutique and principales.avant)
+	if style == "brique" and faceEsc and dchance(0.6) then
+		escalierSecours(m, faceEsc.cf, faceEsc.largeur, nEt - 1)
 	end
 
 	-- dégâts sur la façade avant : une brèche noire et des gravats
@@ -853,10 +1186,12 @@ for q = 0, 3 do
 		-- rangée A, le long de la rue nord (façade en x = RANGEE_A, de b = BOUT vers b = PLACE)
 		rangee(f, R * repere(Vector3.new(RANGEE_A, 0, BOUT), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0)), longueur, prof, 24, 46, {
 			passage = r(25, 60),
+			commerces = true,
 		})
 		-- rangée B, le long de la rue est (façade en z = RANGEE_A, de a = PLACE vers a = BOUT)
 		rangee(f, R * repere(Vector3.new(PLACE, 0, RANGEE_A), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1)), longueur, prof, 24, 46, {
 			passage = r(25, 60),
+			commerces = true,
 		})
 		-- bloc du coin, vu depuis les ruelles : façades en x = RUELLE_FIN et en z = RUELLE_FIN
 		local profC = 30
