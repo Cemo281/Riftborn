@@ -31,6 +31,7 @@ local RUELLE_FIN = 55 -- fin de la ruelle = façade du bloc du coin
 local BOUT = 150 -- fin des immeubles le long des rues
 local FOND = 170 -- mur du fond (derrière le carrefour du portail)
 local LIMITE = 172 -- murs invisibles
+local ECHELLE_STATUE = 3.5 -- statue de la place : ~27 studs de haut, socle de ~24 de large
 
 local rng = Random.new(GRAINE)
 local function r(a: number, b: number): number
@@ -1029,13 +1030,12 @@ task.wait()
 morceau("Place", function(f, O)
 	-- monument détruit au centre
 	cylindre(f, 1.2, 30, O * CFrame.new(0, 0.6, 0), C.trottoir, M.Concrete)
-	local marche = part(f, Vector3.new(1.2, 22, 22), O * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)), C.trottoir, M.Concrete)
-	marche.Shape = Enum.PartType.Cylinder
-	part(f, Vector3.new(8, 9, 8), O * CFrame.new(0, 6.7, 0) * CFrame.Angles(0, 0.3, 0), Color3.fromRGB(72, 74, 70), M.Marble)
-	-- moignon de statue (jambes) et morceaux tombés
-	part(f, Vector3.new(2, 5, 2.4), O * CFrame.new(-1.4, 13.7, 0) * CFrame.Angles(0, 0.3, 0.1), Color3.fromRGB(66, 82, 76), M.Metal)
-	part(f, Vector3.new(2, 3.5, 2.4), O * CFrame.new(1.6, 13, 0.4) * CFrame.Angles(0, 0.3, -0.15), Color3.fromRGB(66, 82, 76), M.Metal)
-	part(f, Vector3.new(4, 8, 3), O * CFrame.new(9, 2.4, -6) * CFrame.Angles(0.4, 1.1, 1.3), Color3.fromRGB(66, 82, 76), M.Metal)
+	-- statue de pierre sur son socle rond (modèle Blender, asset 128848063695870, rangé dans
+	-- ServerStorage.DecorModels.Statue, pivot au centre du bas) : tournée vers l'arrivée des joueurs
+	local statue = game:GetService("ServerStorage").DecorModels.Statue:Clone()
+	statue:ScaleTo(ECHELLE_STATUE)
+	statue:PivotTo(O * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, math.pi, 0))
+	statue.Parent = f
 	-- colonnes tombées autour
 	for i = 1, 3 do
 		local a = i * 2.1 + r(-0.3, 0.3)

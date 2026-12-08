@@ -45,6 +45,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 - `Workspace.VilleEnvahie` : la Ville envahie (première map, en x = 2000, à l'écart de l'arène). Place centrale (combat), 4 rues, 8 ruelles, `Jeu.SpawnPoints` (4 portails, un au bout de chaque rue), `Jeu.PlayerSpawn` (arrivée des joueurs), `Ambiance` (réglages de Lighting, non appliqués). Construite par `tools/map/ville_envahie.luau` (relancer = reconstruire à l'identique ; les détails des façades et des toits ont leur propre tirage aléatoire, donc les modifier ne déplace rien dans le plan) ; `tools/map/ambiance.luau` applique ou retire son éclairage. Pas encore utilisée par `WaveService`.
 - `ServerStorage.EclairageArchipel` : l'éclairage d'origine, sauvegardé par `tools/map/ambiance.luau`
 - `ServerStorage.DecorModels.Arbres` : 7 modèles d'arbres en MeshParts (Toolbox, asset 987080597, sans script), utilisés par `tools/map/ville_envahie.luau`
+- `ServerStorage.DecorModels.Statue` : statue de pierre de la place (modèle Blender, asset 128848063695870 : MeshParts Socle, Statue, Vegetation), pivot au centre du bas, agrandie et posée par `tools/map/ville_envahie.luau`
 - `Workspace.Enemies` : créé par `EnemyService`, contient les ennemis en jeu
 - `ServerStorage.EnemyModels` : les modèles d'ennemis (Toolbox, scripts retirés)
 - `ServerStorage.WeaponModels` : les modèles 3D des armes
