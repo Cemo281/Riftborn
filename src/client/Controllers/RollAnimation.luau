@@ -3,7 +3,7 @@
 	RollAnimation (T2b.12)
 
 	Roulade avant en R6, jouée par MovementController pendant l'esquive.
-	- Le geste est décrit par quelques poses clés (intention : plonger, se mettre en boule,
+	- Le geste est décrit par quelques poses clés (intention : plonger bras devant, se mettre en boule,
 	  tourner d'un tour complet sur le buste, se réceptionner, se relever), puis lissé
 	  (courbe cubique monotone) et échantillonné à 60 poses par seconde : la vitesse ne vient
 	  que de l'écart entre les clés, et le tour complet ne prend jamais de raccourci.
@@ -50,22 +50,29 @@ local function key(t, lean, bob, forward, head, armR, armL, armIn, legR, legL): 
 end
 
 -- Rappel : un membre pointe vers l'avant de (balancier - inclinaison du buste) par rapport à la verticale.
+-- Référence : Riftborn-references/mouvement/roulade.mp4 (vers 3,8 s, vue de profil) :
+-- appel, plongeon « superman » (corps à l'horizontale, bras tendus devant, jambes derrière, en l'air ~3 images),
+-- mains puis tête au sol, demi-tour rapide en boule, sortie assise, relevé.
 local KEYS: { Key } = {
 	--  t     lean  bob    fwd   tête  brasD brasG  in   jambeD jambeG
-	-- appel : le corps se baisse et part vers l'avant, les bras se lancent
-	key(0.00, 8, -0.15, 0.0, 0, 25, 20, 5, 0, 0),
-	-- plongeon : buste très penché, mains vers le sol devant, une jambe pousse derrière
-	key(0.06, 65, -0.75, 0.35, -15, 100, 95, 10, 30, 50),
-	-- en boule : genoux à la poitrine, bras autour des jambes, tête rentrée
-	key(0.11, 140, -1.3, 0.45, -35, 75, 75, 25, 100, 105),
-	key(0.17, 225, -1.55, 0.3, -35, 70, 70, 25, 110, 110),
-	key(0.23, 300, -1.45, 0.1, -30, 70, 70, 25, 105, 105),
-	-- sortie : les jambes se déplient vers le sol
-	key(0.29, 362, -0.85, 0.0, -10, 50, 45, 15, 70, 40),
+	-- appel : petit accroupi, bras en arrière
+	key(0.00, 12, -0.3, 0.0, 0, -25, -30, 0, 0, 0),
+	-- envol : le corps bascule vers l'avant, les bras partent devant, les jambes poussent
+	key(0.05, 50, -0.4, 0.2, 15, 150, 145, 0, -10, 5),
+	-- plongeon : à l'horizontale, en l'air, bras tendus dans l'axe du corps, jambes tendues derrière, regard devant
+	key(0.10, 88, -1.65, 0.3, 30, 178, 175, -5, 0, 5),
+	key(0.15, 100, -1.95, 0.3, 20, 172, 170, -5, 5, 10),
+	-- contact : mains au sol, la tête rentre, les jambes passent par-dessus
+	key(0.20, 145, -2.0, 0.3, -30, 120, 118, 10, 45, 50),
+	-- en boule : genoux à la poitrine, bras autour des jambes
+	key(0.25, 225, -1.6, 0.2, -35, 72, 72, 25, 108, 110),
+	key(0.30, 305, -1.4, 0.05, -30, 68, 68, 25, 104, 104),
+	-- sortie assise : les jambes se déplient vers le sol
+	key(0.35, 362, -0.85, 0.0, -8, 50, 45, 15, 70, 40),
 	-- réception accroupie, une jambe devant, bras vers l'avant pour l'équilibre
-	key(0.34, 382, -0.5, 0.0, 5, 30, 25, 5, 55, -5),
+	key(0.39, 380, -0.5, 0.0, 5, 30, 25, 5, 55, -5),
 	-- relevé
-	key(0.46, 360, 0, 0, 0, 0, 0, 0, 0, 0),
+	key(0.50, 360, 0, 0, 0, 0, 0, 0, 0, 0),
 }
 local FIELDS = { "lean", "bob", "forward", "head", "armR", "armL", "armIn", "legR", "legL" }
 local DURATION = KEYS[#KEYS].t
@@ -154,8 +161,8 @@ local R6 = {
 local GROUND = -3 -- le sol, sous le centre de la racine (R6)
 local CONTACT = 0.05 -- la boule appuie à peine dans le sol
 local MAX_SINK = 0.1 -- hors de la boule : on tolère que les pieds rentrent un peu, pas plus
--- Pendant la boule (poids 1), le corps roule sur le sol ; entre deux, transition.
-local BALL_FROM, BALL_START, BALL_END, BALL_TO = 0.06, 0.09, 0.27, 0.31
+-- Pendant la boule (poids 1), le corps roule sur le sol ; entre deux, transition. Le plongeon, avant, reste en l'air.
+local BALL_FROM, BALL_START, BALL_END, BALL_TO = 0.17, 0.21, 0.33, 0.37
 
 -- Point le plus bas du corps (repère de la racine) pour une pose donnée.
 local function lowestPoint(joints: { [string]: CFrame }): number
@@ -314,7 +321,7 @@ function RollAnimation.load(humanoid: Humanoid)
 	track = loaded
 end
 
--- Joue la roulade : le tour complet finit vers 0,29 s (fin de l'élan), puis le relevé.
+-- Joue la roulade : plongeon, tour complet (fini vers 0,35 s, juste après l'élan), puis le relevé.
 function RollAnimation.play()
 	local t = track
 	if t then
