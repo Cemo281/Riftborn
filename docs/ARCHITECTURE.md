@@ -48,6 +48,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 - `Workspace.Enemies` : créé par `EnemyService`, contient les ennemis en jeu
 - `ServerStorage.EnemyModels` : les modèles d'ennemis (Toolbox, scripts retirés)
 - `ServerStorage.WeaponModels` : les modèles 3D des armes
+- `ReplicatedStorage.VFX` : banque d'effets visuels (195 effets : particules, beams, trails, lumières, sons), tirée d'un pack gratuit vérifié et nettoyé par liste blanche (aucun script ; les boucles de démo sont retirées, c'est notre code qui fait `:Emit()`). Dans `ReplicatedStorage` pour que le client puisse cloner les effets. Noms d'origine gardés : renommer un effet (sans nom d'anime ni de jeu) quand on l'utilise vraiment. Le nettoyage refait par Lune : `deserializePlace`, liste blanche des classes, `serializeModel`.
 
 ## 3. Modules
 
@@ -104,7 +105,6 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Data/Progression` | Courbe d'XP, points par niveau, effet de chaque stat. |
 | `Data/Movement` | Vitesses du joueur : marche (16) et course (24). |
 | `Data/Animations` | IDs des animations R6 du joueur, une section par tâche (`Locomotion`, `Combat`, `Roll`). |
-
 ## 4. Échanges client ↔ serveur (RemoteEvents)
 
 ```mermaid
