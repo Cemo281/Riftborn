@@ -8,7 +8,7 @@
 | M1 | Combat de base | ✅ | 9 / 9 |
 | M2 | Vagues | 🟨 | 9 / 11 |
 | M2b | Sensations de combat | 🟨 | 10 / 12 |
-| M2c | Le Nexus (hub) | ⬜ | 0 / 8 |
+| M2c | Le Nexus (hub) | ⬜ | 0 / 14 |
 | M3 | Progression | ⬜ | – |
 | M4 | Forge | ⬜ | – |
 | M5 | Pouvoirs | ⬜ | – |
@@ -129,7 +129,7 @@ gantt
 
 **Pourquoi maintenant (décision du 2026-12-08) :** le développeur veut voir le hub avant la progression. On construit d'abord la map et ce qui marche sans économie (portails, entraînement) ; les stands sont des coquilles, branchées en M3, M4 et M6.
 
-**Contenu :** map du Nexus (cité en ruines high-tech qui flotte dans un vide violet), décor animé, **tout en bleu-violet** ; portails de mission (portail de groupe, une mission à la fois par serveur), la Ville envahie comme première mission ; zone d'entraînement (mannequins, DPS, sparring) ; écran titre et interface bleu-violet ; boutique, forge et déchetterie en coquilles.
+**Contenu :** map du Nexus (cité en ruines high-tech qui flotte dans un vide violet), décor animé, **tout en bleu-violet** ; portails de mission (portail de groupe, une mission à la fois par serveur), la Ville envahie comme première mission ; zone d'entraînement (mannequins, DPS, sparring) ; écran titre et interface bleu-violet ; boutique, forge et déchetterie en coquilles ; puis passes Blender (un élément à la fois) pour le vrai style.
 
 **C'est fini quand…**
 - un joueur qui rejoint passe l'écran titre et arrive au Nexus ;

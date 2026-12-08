@@ -319,3 +319,20 @@ Le lieu où les joueurs se retrouvent entre deux missions. **Style : futuriste, 
   - Dépend de : T2c.6 (`UiStyle`)
   - Contenu : un `ProximityPrompt` (créé côté client, touche F, car E est réservée au pouvoir) sur le `Comptoir` de chaque stand (`Boutique`, `Forge`, `Dechetterie`). Il ouvre la fenêtre du stand dans le style commun : titre, onglets prévus (Boutique : Acheter ; Forge : Fabriquer, Améliorer ; Déchetterie : Vendre les objets lâchés) et un message « Bientôt disponible ». Fermeture : bouton X, Échap ou B, ou en s'éloignant. Une seule fenêtre ouverte à la fois.
   - Test : en Play, s'approcher d'un comptoir → l'invite apparaît ; l'ouvrir (vrai clic ou touche F simulée) → la bonne fenêtre ; s'éloigner la ferme ; captures ; aucune erreur.
+
+### Passes Blender (lot K, après T2c.2, une à la fois, méthode : `docs/NEXUS.md` § 8)
+
+Chaque passe : modèle Blender stylisé → rendus montrés au développeur → validation → export FBX, envoi, `DecorModels.Nexus.<Element>` → posé par `tools/map/nexus.luau` à la place des blocs → tags d'animation remis → capture en Play.
+
+- [ ] **T2c.9 : Cristal de faille et ses 3 anneaux**
+  - Test : le cristal flotte et les anneaux tournent en Play ; le développeur valide.
+- [ ] **T2c.10 : Portails (anneau segmenté, anneau intérieur, estrade, sceau des portails scellés)**
+  - Test : un portail ouvert et un portail scellé en Play ; la `Zone` et le `Panneau` n'ont pas bougé ; le développeur valide.
+- [ ] **T2c.11 : Sol de la place et fissures lumineuses**
+  - Test : on marche partout sans accroc ; les fissures pulsent ; le développeur valide.
+- [ ] **T2c.12 : Forge (halle, foyer, enclume, bras mécaniques, râteliers)**
+  - Test : le `Comptoir` n'a pas bougé ; les bras se balancent ; le développeur valide.
+- [ ] **T2c.13 : Tours brisées et débris (kit de morceaux réutilisables)**
+  - Test : les sommets flottent ; pas de baisse de FPS ; le développeur valide.
+- [ ] **T2c.14 : Boutique et déchetterie (conteneurs, vitrines, broyeur, tapis, grue, ferraille)**
+  - Test : les comptoirs n'ont pas bougé ; tout ce qui doit bouger bouge ; le développeur valide.

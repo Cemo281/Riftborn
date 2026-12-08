@@ -178,6 +178,23 @@ Particules (posées par le lot K dans la map) : étincelles bleues (forge), tour
 - Contenu pour l'instant : **BIENTÔT DISPONIBLE** (grésillement), sur un fond de grille.
 - Forge : onglets Fabriquer, Améliorer. Boutique : Acheter. Déchetterie : Vendre.
 
-## 8. Noms et repères
+## 8. Passe Blender (le vrai style)
+
+La maquette en Parts (T2c.1) sert à valider le plan et les repères. Ensuite, chaque grand élément est **modélisé dans Blender** pour donner au Nexus un vrai style, puis il remplace ses blocs dans la maquette. **Un élément à la fois**, montré au développeur (rendus Blender sous plusieurs angles, puis capture dans Studio) et validé avant le suivant.
+
+**Style des modèles :** stylisé, façon animé, pas réaliste. Silhouettes nettes et lisibles de loin, arêtes biseautées, formes un peu exagérées (anneaux épais, pointes, cassures franches). Usure visible : éclats, fissures, plaques tordues, armatures qui dépassent. Textures sobres, cuites dans la couleur (dégradés doux, bords plus clairs, creux plus sombres), aux couleurs de la palette.
+
+**Les lumières restent dans Roblox :** les bandes néon, les fissures lumineuses, les surfaces de portail et le cristal sont des **MeshParts à part**, en matériau `Neon` (ou `ForceField` pour les hologrammes), et non des textures émissives : c'est le Bloom de Roblox qui les fait rayonner. Les pièces qui bougent (anneaux, rouleaux, bras, grue, sommets de tour) sont aussi des MeshParts à part, pivot sur leur axe, pour recevoir les tags d'animation.
+
+**Circuit (le même que la statue de la ville) :**
+1. Modèle dans `C:\Users\alice\Documents\Roblox\Riftborn-modeles\nexus\<element>\<element>.blend` (hors git).
+2. Export FBX (textures intégrées, unité : stud, moins de 20 000 triangles par MeshPart, textures de 1024 au plus) dans `Riftborn-uploads\nexus\<element>\`.
+3. Envoi par Open Cloud (asset Modèle), insertion, puis vérification par liste blanche (comme pour la Toolbox).
+4. Rangement dans `ServerStorage.DecorModels.Nexus.<Element>`, avec le pivot noté (centre du bas, face vers −Z).
+5. `tools/map/nexus.luau` pose le modèle à la place de ses blocs. On règle à la main la `Color` des MeshParts (teinte moyenne) et l'ancrage, puis on remet les tags et les attributs d'animation. Les repères de `Nexus.Jeu` ne bougent pas.
+
+**Ordre des passes :** (1) cristal de faille et ses anneaux, (2) portails (anneau, estrade, sceau), (3) sol de la place et fissures, (4) forge, (5) tours brisées et débris (un kit de morceaux réutilisables), (6) boutique et déchetterie.
+
+## 9. Noms et repères
 
 Les repères de `Nexus.Jeu` et les attributs des portails sont dans les contrats du tour 4 (`docs/PARALLELE.md`). Ce document ne les change pas.
