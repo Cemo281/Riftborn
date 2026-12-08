@@ -65,12 +65,33 @@ ARM_KEYS = [(0, R_GUARD), (5, Rot.from_matrix(R_GUARD).inv().__mul__(Rot.from_ma
 ARM_KEYS[1] = (5, roll(R_UP0, ROLL * 0.3))
 ARM_SPLINE = RotationSpline([k for k, _ in ARM_KEYS], Rot.from_matrix(np.array([m for _, m in ARM_KEYS])))
 
-def make(keys, arm_keys, n, tilt=None):
+# --- Énergie du combo (version « plus énervée ») -------------------------------------------------------
+# Les arcs ne changent pas ; on change le rythme et le corps :
+# - RETIME : chaque coup est re-découpé (image d'origine -> nouvelle image). Armé tenu plus longtemps,
+#   tranche plus sèche (4 images au lieu de 6), pose d'impact tenue.
+# - CROUCH / LEAN : le corps descend et se penche plus.
+# - Jambes en fente : écartées juste assez pour que les pieds restent au sol quand le corps descend.
+CROUCH = 1.6
+LEAN = 1.25
+HEAD_FOLLOW, HEAD_DOWN = 0.6, 6   # la tête compense le buste penché (regard vers l'adversaire), menton un peu baissé
+
+def remap(x, table):
+    """image d'origine -> nouvelle image (linéaire par morceaux entre les points de table)."""
+    if table is None: return x
+    a, b = zip(*sorted(table.items()))
+    return float(np.interp(x, a, b))
+
+def make(keys, arm_keys, n, tilt=None, retime=None):
     """une pose par image, de 0 à n : torse, bras gauche et décalages interpolés depuis keys (PCHIP),
-    bras droit depuis arm_keys (rotations, RotationSpline). tilt = image où le bras penche de 5° vers la tête."""
+    bras droit depuis arm_keys (rotations, RotationSpline). tilt = image où le bras penche de 5° vers la tête.
+    retime = {image d'origine: nouvelle image} ; les images clés sont déplacées, n aussi."""
+    keys = [(remap(k[0], retime),) + tuple(k[1:]) for k in keys]
+    arm_keys = [(remap(k, retime), m) for k, m in arm_keys]
+    n = int(round(remap(n, retime)))
+    if tilt is not None: tilt = remap(tilt, retime)
     T = [k[0] for k in keys]
     def curve(vals): return PchipInterpolator(T, np.array(vals, float), axis=0)(np.arange(n + 1))
-    torso = curve([k[1] for k in keys]); roff = curve([k[4] for k in keys])
+    torso = curve([(k[1][0], k[1][1] * LEAN, k[1][2] * CROUCH) for k in keys]); roff = curve([k[4] for k in keys])
     la = curve([vec(*k[5]) for k in keys]); loff = curve([k[6] for k in keys])
     spline = RotationSpline([k for k, _ in arm_keys], Rot.from_matrix(np.array([m for _, m in arm_keys])))
     out = []
@@ -86,9 +107,12 @@ def make(keys, arm_keys, n, tilt=None):
         lv = la[i] / np.linalg.norm(la[i])
         Lr = arm_R(lv, np.cross(lv, [0, 1, 0]) if abs(lv[1]) < 0.95 else np.array([0, 0, -1.0]))
         # jambes (à reprendre plus tard) : appui fixe, elles suivent un peu la rotation du torse
-        legs = {nm: tR.T @ eul(0, -20 + (yaw + 20) * 0.3, 0) @ eul(pp, 0, r) for nm, pp, r in (('Right Leg', 6, 3), ('Left Leg', -16, -7))}
+        # fente : jambes écartées de ±a pour que les pieds restent au sol quand le corps descend de dy
+        a = float(np.degrees(np.arccos(np.clip(1 + min(dy, 0) / 2, -1, 1))))
+        stance = (('Right Leg', max(6, a), 3), ('Left Leg', -max(16, a), -7))
+        legs = {nm: tR.T @ eul(0, -20 + (yaw + 20) * 0.3, 0) @ eul(pp, 0, r) for nm, pp, r in stance}
         out.append({'Torso': [0.0, float(dy), 0.0, *to_eul(tR)],
-                    'Head': [0, 0, 0, float(-pitch * 0.4), 0.0, 0],  # la tête suit le torse
+                    'Head': [0, 0, 0, float(-pitch * HEAD_FOLLOW - HEAD_DOWN * min(1, abs(pitch) / 10)), 0.0, 0],
                     'Right Arm': [*map(float, roff[i]), *to_eul(R)], 'Left Arm': [*map(float, loff[i]), *to_eul(Lr)],
                     'Right Leg': [0, 0, 0, *to_eul(legs['Right Leg'])], 'Left Leg': [0, 0, 0, *to_eul(legs['Left Leg'])]})
     return out
@@ -100,7 +124,8 @@ HOLD = 6  # images tenues sur la pose finale de chaque coup (le coup suivant par
 END1 = 21
 K1 = [k for k in KEYS if k[0] <= END1]
 A1K = [k for k in ARM_KEYS if k[0] <= END1]
-coup1 = make(K1, A1K, END1, tilt=14)
+R1 = {0: 0, 5: 4, 8: 7, 10: 11, 12: 12.3, 14: 13.6, 16: 15, 19: 19, 21: 22}
+coup1 = make(K1, A1K, END1, tilt=14, retime=R1)
 coup1 += [coup1[-1]] * HOLD
 
 # Coup 2 : depuis la pose finale du coup 1, le sabre remonte en se mettant à plat (parallèle au sol),
@@ -128,7 +153,8 @@ K2 = [
 A2K = [(0, R_END1), (2, arm_R(vec(-35, -35), vec(-20, -5))), (4, arm_R(vec(-40, -5), vec(-80, 0))),
        (6, flat(-0.02)), (8, flat(0)), (10, flat(0.25)), (12, flat(0.6)), (14, flat(0.9)),
        (18, flat(1.05)), (20, flat(1.06))]
-coup2 = make(K2, A2K, 20)
+R2 = {0: 0, 6: 6, 8: 9, 10: 10.3, 12: 11.6, 14: 13, 18: 17, 20: 21}
+coup2 = make(K2, A2K, 20, retime=R2)
 coup2 += [coup2[-1]] * HOLD
 
 # --- Coups 3 et 4 : même méthode, balayage autour d'un seul axe fixe -------------------------------------
@@ -163,7 +189,8 @@ K3 = [
 ]
 A3K = [(0, R_END2), (3, between(R_END2, up3(-0.05), 0.6)), (5, up3(-0.05)), (7, up3(-0.03)),
        (9, up3(0.3)), (11, up3(0.78)), (13, up3(1.0)), (16, up3(1.07)), (18, up3(1.08))]
-coup3 = make(K3, A3K, 18)
+R3 = {0: 0, 5: 5, 7: 8, 9: 9.3, 11: 10.6, 13: 12, 16: 16, 18: 20}
+coup3 = make(K3, A3K, 18, retime=R3)
 coup3 += [coup3[-1]] * HOLD
 
 # Coup 4 (final) : l'épée passe au-dessus de la tête, lame derrière le dos, puis s'abat à la verticale
@@ -181,13 +208,15 @@ K4 = [
 ]
 A4K = [(0, R_END3), (3, between(R_END3, slam4(-0.08), 0.5)), (6, slam4(-0.08)), (9, slam4(-0.1)),
        (11, slam4(0.35)), (13, slam4(1.0)), (16, slam4(1.04)), (19, slam4(1.04))]
-coup4 = make(K4, A4K, 19)
+R4 = {0: 0, 6: 6, 9: 10, 11: 11, 13: 12.5, 16: 16, 19: 21}
+coup4 = make(K4, A4K, 19, retime=R4)
 coup4 += [coup4[-1]] * (HOLD + 4)
 
 # garde (image 0) puis les 4 coups à la suite
 coups = [coup1, coup2, coup3, coup4]
 # fenêtre de la traînée de chaque coup (images, depuis le début du coup)
-windows = [(11, 18), (9, 16), (8, 15), (10, 15)]
+windows = [(int(round(remap(a, r))), int(round(remap(b, r)))) for (a, b), r in
+           zip([(11, 18), (9, 16), (8, 15), (10, 15)], [R1, R2, R3, R4])]
 # effet du pack en plus de chaque coup (PackEffects) : tranche montante, choc au sol
 fx = ['', '', 'rise', 'slam']
 frames, swings, trail = [], [], []

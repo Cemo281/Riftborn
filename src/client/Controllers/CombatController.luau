@@ -31,8 +31,8 @@ local SWING_STYLES: { SwingStyle } = {
 }
 
 -- Élan vers l'avant à chaque coup (studs), plus grand au coup final.
-local LUNGE_DISTANCE = 1.5
-local FINISHER_LUNGE_DISTANCE = 2.5
+local LUNGE_DISTANCE = 2.2
+local FINISHER_LUNGE_DISTANCE = 3.5
 local LUNGE_DURATION = 0.12 -- secondes
 local SPIN_DURATION = 0.25 -- secondes pour le tour complet du coup final
 -- Rayon du corps pour les murs : l'élan s'arrête avant de toucher un obstacle.

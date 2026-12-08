@@ -15,6 +15,8 @@
 ]]
 
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -33,6 +35,10 @@ local RISE_OFFSET = CFrame.new(0, 0.8, -3) -- devant la poitrine, là où la lam
 local SLAM_DISTANCE = 3.5 -- studs devant la racine : là où la pointe touche le sol
 local GROUND_RAY = 8
 local LIGHT_FADE = 0.3
+
+-- Secousse de caméra (joueur qui frappe seulement) : décalage maximal en studs, durée en secondes
+local RISE_SHAKE, RISE_SHAKE_TIME = 0.15, 0.15
+local SLAM_SHAKE, SLAM_SHAKE_TIME = 0.45, 0.3
 
 local function bank(): Instance?
 	return ReplicatedStorage:FindFirstChild("VFX")
@@ -99,6 +105,34 @@ local function groundBelow(position: Vector3, ignore: { Instance }): Vector3?
 	return result and result.Position
 end
 
+-- Secoue la caméra du joueur local si `character` est le sien (décalage de caméra du Humanoid, qui s'amortit).
+local shakeToken = 0
+local function shake(character: Model, strength: number, duration: number)
+	if character ~= Players.LocalPlayer.Character then
+		return
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	shakeToken += 1
+	local token = shakeToken
+	local start = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		local t = (os.clock() - start) / duration
+		if token ~= shakeToken or t >= 1 or not humanoid.Parent then
+			connection:Disconnect()
+			if token == shakeToken and humanoid.Parent then
+				humanoid.CameraOffset = Vector3.zero
+			end
+			return
+		end
+		local amp = strength * (1 - t) ^ 2
+		humanoid.CameraOffset = Vector3.new((math.random() * 2 - 1) * amp, (math.random() * 2 - 1) * amp, 0)
+	end)
+end
+
 -- Tranche montante : demi-cercles, onde et éclats devant le personnage.
 function PackEffects.rise(character: Model)
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -113,6 +147,7 @@ function PackEffects.rise(character: Model)
 	copy.Parent = part
 	part.Parent = workspace
 	burst(copy, part)
+	shake(character, RISE_SHAKE, RISE_SHAKE_TIME)
 end
 
 -- Coup final : choc au sol là où la pointe arrive, et gros impact au même endroit.
@@ -140,6 +175,7 @@ function PackEffects.slam(character: Model)
 	shock.CFrame = yaw * crush.CFrame.Rotation
 	shock.Parent = workspace
 	burst(shock, shock)
+	shake(character, SLAM_SHAKE, SLAM_SHAKE_TIME)
 
 	if big and big:IsA("Attachment") then
 		local part = holder(yaw + Vector3.new(0, 0.5, 0))
