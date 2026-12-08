@@ -1,5 +1,5 @@
 <#
-	Partage de Roblox Studio entre plusieurs sessions Claude.
+	Partage de Roblox Studio entre plusieurs sessions de travail.
 
 	Un seul `rojo serve` tourne en permanence (port 34872) dans le dossier Riftborn-studio.
 	Studio y reste connecté. L'agent qui veut tester prend le verrou et copie le src/ de son

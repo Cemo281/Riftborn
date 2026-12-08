@@ -11,3 +11,6 @@ Thumbs.db
 
 # Rojo
 sourcemap.json
+
+# Outils locaux (non publiés)
+.claude/

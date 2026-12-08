@@ -66,7 +66,7 @@ La fenêtre « Rojo Studio (34872) - ne pas fermer » doit rester ouverte. Si el
 
 ## Message à donner à chaque agent
 
-Ouvre un onglet PowerShell dans le dossier `Riftborn`, lance `claude`, puis colle le message de son lot :
+Ouvre un onglet PowerShell dans le dossier `Riftborn`, lance l’agent, puis colle le message de son lot :
 
 - **A** : `Charge le skill riftborn-dev. Tu es l'agent du lot A de docs/PARALLELE.md : crée ton worktree et ta branche feat/ennemis-boss, puis fais T2.5, T2.6 et T2.7 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`
 - **B** : `Charge le skill riftborn-dev. Tu es l'agent du lot B de docs/PARALLELE.md : crée ton worktree et ta branche feat/defaite-debug, puis fais T2.8 et T2.9 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`

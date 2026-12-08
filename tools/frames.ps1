@@ -1,5 +1,5 @@
 <#
-	Extrait des images d'une vidéo de référence, pour que Claude puisse la « regarder ».
+	Extrait des images d'une vidéo de référence, pour pouvoir l’analyser image par image.
 
 	tools\frames.ps1 -Video <chemin> [-Debut 1:32] [-Fin 1:40] [-Fps 10] [-Largeur 960]
 

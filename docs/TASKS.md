@@ -1,7 +1,7 @@
 # RIFTBORN : Tâches
 
 > Seuls le jalon en cours et le suivant sont découpés. Une tâche = 30 min à 2 h.
-> La place est sauvegardée par Claude (MCP) après chaque modification. Après chaque tâche validée : case cochée + commit git de la doc `T1.3: …`.
+> La place est sauvegardée par l’agent (MCP) après chaque modification. Après chaque tâche validée : case cochée + commit git de la doc `T1.3: …`.
 
 ## M0 : Setup
 
