@@ -270,7 +270,7 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
 
 ## M2c : Le Nexus (hub)
 
-Le lieu où les joueurs se retrouvent entre deux missions. **Style : futuriste, apocalyptique et animé, tout en bleu-violet** : une cité en ruines high-tech qui flotte dans un vide violet, néons et hologrammes bleu électrique et violet, fissures lumineuses, débris qui flottent, portails qui tournent. Dans ce jalon, les stands (boutique, forge, déchetterie) sont des **coquilles** : bâtiment, comptoir et fenêtre vide ; ils seront branchés quand l'or, l'inventaire et les objets lâchés existeront (M3, M4). Repères et attributs partagés : contrats du tour 4 dans `docs/PARALLELE.md`.
+Le lieu où les joueurs se retrouvent entre deux missions. **Style : futuriste, apocalyptique et animé, tout en bleu-violet** : une cité en ruines high-tech qui flotte dans un vide violet, néons et hologrammes bleu électrique et violet, fissures lumineuses, débris qui flottent, portails qui tournent. Dans ce jalon, les stands (boutique, forge, déchetterie) sont des **coquilles** : bâtiment, comptoir et fenêtre vide ; ils seront branchés quand l'or, l'inventaire et les objets lâchés existeront (M3, M4). Repères et attributs partagés : contrats du tour 4 dans `docs/PARALLELE.md`. **Le design complet (plan, zones, palette, éclairage, animations, interface) est dans `docs/NEXUS.md` : c'est la référence à suivre.**
 
 - [ ] **T2c.1 : Plan et construction du Nexus**
   - Scripts : `tools/map/nexus.luau` (nouveau, comme `tools/map/ville_envahie.luau`), place : `Workspace.Nexus`

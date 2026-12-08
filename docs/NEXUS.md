@@ -1,0 +1,183 @@
+# RIFTBORN : Design du Nexus (hub)
+
+> Référence du jalon M2c. Le lot K construit la map d'après ce document, le lot M l'interface, le lot L s'appuie sur les repères.
+> Les chiffres sont des cibles : on peut les ajuster à l'image, mais on garde le plan, les noms et l'ambiance.
+
+## 1. L'idée
+
+**Le Nexus est le dernier refuge.** Une ancienne cité high-tech, arrachée au sol par les failles, qui flotte dans un vide violet. Des tours brisées se dressent autour de la place ; leurs sommets coupés flottent au-dessus d'elles. Des fissures lumineuses violettes courent dans le sol. Partout, la technologie tient encore : néons bleus, hologrammes qui grésillent, machines qui tournent. C'est un lieu **beau, sombre et vivant** : rien n'est immobile.
+
+Trois mots pour chaque choix : **futuriste** (lignes nettes, néons, hologrammes), **apocalyptique** (ruines, fissures, débris, usure), **animé** (tout tourne, flotte, pulse ou grésille).
+
+## 2. Palette (tout en bleu-violet)
+
+| Rôle | Couleur | Hex | Matériau conseillé |
+|---|---|---|---|
+| Vide, ciel | noir violet | `#0B0618` | – |
+| Brume, fond | violet nuit | `#1A0F3A` | – |
+| Pierre des ruines | gris bleu sombre | `#2A2D3A` | Slate, Concrete |
+| Métal | acier sombre | `#3B4252` | DiamondPlate, Metal |
+| Métal usé | acier clair | `#565E70` | CorrodedMetal |
+| Néon principal | bleu électrique | `#2E8BFF` | Neon |
+| Lueur | cyan | `#5CE1FF` | Neon |
+| Faille | violet | `#8A3FFF` | Neon |
+| Faille intense | magenta | `#C04BFF` | Neon |
+| Hologramme | blanc bleuté | `#DCEBFF` | ForceField ou Glass, très transparent |
+| Alerte, dégâts (rare) | rouge rose | `#FF3B5C` | Neon |
+
+Règles :
+- **80 % sombre, 20 % lumière.** Les néons dessinent les formes : bords des chemins, arêtes des bâtiments, contours des portails. Pas de grands aplats néon.
+- **Bleu = technologie** (machines, panneaux, chemins), **violet = faille** (fissures, portails, cristal). Le rouge seulement pour les dégâts et les alertes.
+
+## 3. Éclairage (`Nexus.Ambiance`)
+
+Même format que `VilleEnvahie.Ambiance`, appliqué côté client par `NexusDecor`.
+
+| Réglage | Valeur |
+|---|---|
+| `ClockTime` | 0 (nuit), `StarCount` 5000, soleil et lune cachés |
+| `Ambient` / `OutdoorAmbient` | `#1A1030` / `#2A1E50` |
+| `Brightness` | 1,5 |
+| `Atmosphere` | densité 0,35, `Color` `#6A4CFF`, `Decay` `#1A0F3A`, `Glare` 0,3, `Haze` 2 |
+| `Bloom` | intensité 1, taille 30, seuil 0,9 (les néons rayonnent) |
+| `ColorCorrection` | contraste 0,15, saturation 0,1, teinte `#DCD6FF` |
+
+Le sol reste lisible : quelques `PointLight` bleus (portée 20, luminosité 1,5) le long des chemins, jamais d'obscurité totale là où l'on marche.
+
+## 4. Le plan
+
+Repère : **centre C = (−2000, 100, 0)**. Nord = −Z. Coordonnées ci-dessous **relatives à C** (x, z). Sol des zones en y = 100 sauf indication.
+
+```
+                          N (−Z)
+        ┌───────────────────────────────────────────┐
+        │   PORTES DES FAILLES  (terrasse +6)        │  z −95 à −135
+        │   [Temple]  [Ville]  [Néo]  [Cœur]         │  x −66, −22, +22, +66
+        └──────────────────┬────────────────────────┘
+                           │ grand escalier (z −50 à −95)
+  ┌──────────┐      ┌──────┴──────┐      ┌──────────┐
+  │  FORGE   │══════│  PLACE DU   │══════│ BOUTIQUE │
+  │ x −100   │ pont │  CŒUR (r45) │ pont │ x +100   │
+  └──────────┘      │  ◆ cristal  │      └──────────┘
+                    │  ▲ spawn    │
+  ┌──────────┐      └──┬───────┬──┘      ┌──────────┐
+  │ENTRAÎNE- │═════════╯       ╰═════════│DÉCHETTE- │
+  │MENT      │                           │RIE       │
+  │x −90 z+85│        balcon sur le vide │x +90 z+85│
+  └──────────┘          (z +60 à +75)    └──────────┘
+                          S (+Z)
+```
+
+- **Place du Cœur** : disque de rayon 45, au centre. Arrivée et lieu de rencontre.
+- **4 avenues** (16 de large) partent de la place vers chaque zone. Sur chacune, **une brèche** de 10 à 14 studs enjambée par un **pont de lumière** (verre bleuté, bords néon, garde-corps bas). On voit le vide à travers.
+- **Portes des Failles** au nord, sur une terrasse surélevée de 6, à laquelle on monte par un grand escalier large de 30.
+- **Forge** à l'ouest, **Boutique** à l'est, **Entraînement** au sud-ouest, **Déchetterie** au sud-est.
+- **Balcon sud** : avancée en demi-lune sur le vide, avec garde-corps néon. C'est la vue « carte postale » vers les îles de débris.
+- **Autour** : 8 à 12 tours en ruine (40 à 90 de haut) sur le pourtour et des **îlots de débris** qui flottent dans le vide, jusqu'à 300 studs du centre. On ne peut pas les atteindre : c'est le décor.
+- Limites : murets et garde-corps là où l'on pourrait tomber facilement. Le reste est ouvert. Une chute renvoie au spawn (lot L).
+- Taille totale jouable : environ 260 × 260. Du spawn à la zone la plus loin : moins de 10 s de marche.
+
+## 5. Les zones
+
+### 5.1 Place du Cœur
+- Sol : dalles hexagonales de pierre sombre, joints fins en néon bleu. **Fissures violettes** qui rayonnent depuis le centre (Neon violet, fines, cassées en zigzag), comme si le cristal avait fendu le sol.
+- **Cristal de faille** au centre : grand cristal violet (environ 8 × 8 × 26, forme de losange étiré en 2 ou 3 éclats), **flotte** 6 studs au-dessus d'un socle circulaire en métal à 3 marches. Autour : **3 anneaux** fins (cyan, bleu, violet), de diamètres 18, 22 et 26, qui tournent sur des axes différents. Particules : poussière d'énergie qui monte. Lumière violette forte (portée 40).
+- Bancs en métal, bornes holographiques (petits écrans flottants) et caisses : on peut s'y retrouver et s'y asseoir.
+- **Spawn** (`Jeu.PlayerSpawn`) : à (0, +32), tourné vers le nord (on voit le cristal, et derrière lui les portails).
+
+### 5.2 Portes des Failles (missions)
+- Terrasse en dalles de métal, bord avant avec garde-corps néon. Au fond, un haut mur en ruine percé de grandes arches.
+- **4 portails** alignés en z = −115, en x = −66 (`TempleGele`), −22 (`VilleEnvahie`), +22 (`NeoShibuya`), +66 (`CoeurDeLaFaille`), tournés vers le sud.
+- Chaque portail : **estrade** octogonale de 22 de diamètre, haute de 1,5. **Anneau vertical** de 20 de diamètre fait de 24 segments de métal sombre, arêtes néon, avec un **anneau intérieur** qui tourne en sens inverse. Le **cercle du groupe** (`Zone`, 16 de diamètre) est au sol, devant l'anneau (centre à z = −103), marqué par un anneau néon au sol et des chevrons qui pointent vers le portail.
+- **Portail ouvert** (`VilleEnvahie`) : surface en tourbillon (disque de faille violet-bleu, particules aspirées vers le centre, éclairs fins), anneau néon bleu vif, lumière forte. Un **aperçu** de la mission : teinte orangée et cendres qui s'échappent par le tourbillon (la ville en feu de l'autre côté).
+- **Portails scellés** : anneau éteint (néon gris-violet très faible), surface noire avec des fissures violettes figées, **3 barres d'énergie** horizontales en travers et un sceau holographique (hexagone qui tourne lentement). Pas de particules aspirées.
+- `Panneau` : au-dessus de chaque anneau, à 4 studs (le lot M y pose l'affichage).
+- Enseigne holographique géante au-dessus de la terrasse : **PORTES DES FAILLES**.
+
+### 5.3 Forge (ouest)
+- Halle ouverte de 44 × 36 : toit en métal à moitié effondré, poutres apparentes, piliers. Ouverte côté est (vers la place).
+- **Foyer d'énergie** au centre : cylindre néon bleu-cyan (diamètre 6, haut 10) dans une cage de métal, qui **pulse**, étincelles bleues qui jaillissent, lumière cyan forte.
+- **Enclume** massive sur un socle, à côté du foyer, avec une lame posée dessus qui rougeoie en **bleu**.
+- **2 bras mécaniques** au plafond (articulés, pinces) qui **se balancent** lentement au-dessus de l'enclume.
+- Râteliers d'armes aux murs (formes d'épées, lances, katanas en métal sombre et néon), cuves de refroidissement (liquide bleu lumineux), cheminée qui crache des étincelles bleues.
+- `Comptoir` : établi de métal devant la halle, face à la place, avec un écran holographique.
+- Enseigne : **FORGE**.
+
+### 5.4 Boutique (est)
+- **Échoppe** faite de conteneurs empilés et découpés (3 conteneurs, 2 étages), auvent en tôle avec une bande néon, câbles qui pendent.
+- Vitrines holographiques : 4 à 6 **objets qui tournent** sur des socles lumineux (formes simples : fiole, cristal, caisse).
+- Écrans publicitaires holographiques **qui grésillent** sur la façade, avec des glyphes qui défilent.
+- `Comptoir` : comptoir avec une caisse holographique, sous l'auvent, face à la place.
+- Enseigne : **BOUTIQUE**.
+
+### 5.5 Déchetterie (sud-est)
+- Cour de 50 × 40 entourée de grilles et de tôles.
+- **Tas de ferraille** : débris de combat (plaques, tuyaux, morceaux d'armes cassées, carcasses de machines), avec quelques pièces néon cassées qui clignotent.
+- **Broyeur** : grande trémie, 2 rouleaux dentés qui **tournent**, lumière violette dans la fente.
+- **Tapis roulant** qui mène les débris au broyeur : des caisses et des pièces **avancent** et bouclent.
+- **Grue magnétique** : bras sur un pivot, aimant au bout, qui **pivote** lentement au-dessus des tas.
+- `Comptoir` : cabine avec une **balance holographique** (plateau qui pèse les objets), face à l'allée.
+- Enseigne : **DÉCHETTERIE**.
+
+### 5.6 Zone d'entraînement (sud-ouest)
+- **Arène ronde** de rayon 28, creusée de 2 (3 marches tout autour). Sol en **grille holographique** (dalles sombres, lignes cyan qui pulsent doucement).
+- Barrière holographique autour (anneau de verre bleuté, bas, avec des ouvertures).
+- `Entrainement.Mannequins` : **4 emplacements** en ligne au nord de l'arène (espacés de 8), tournés vers le centre, plus un emplacement **sparring** au centre.
+- Tableau holographique au bord (le lot L y montre le DPS).
+- Enseigne : **ENTRAÎNEMENT**.
+- `Entrainement.Zone` : Part invisible qui couvre l'arène.
+
+### 5.7 Ruines et vide (pourtour)
+- **Tours brisées** : blocs hauts, fenêtres en bandes sombres, quelques fenêtres éclairées en bleu, armatures qui dépassent. **Leur sommet coupé flotte** 10 à 20 studs au-dessus, et tourne très lentement.
+- **Îlots de débris** dans le vide : rochers et morceaux de rue qui flottent à différentes hauteurs, certains avec un lampadaire encore allumé.
+- **Faille dans le ciel** : grande déchirure violette au loin (au nord, derrière les portails), qui pulse lentement. Elle se voit de partout et donne la direction des missions.
+- Cendres et poussière d'énergie qui montent du vide.
+
+## 6. Animations (tags pour `NexusDecor`)
+
+Le lot K pose les tags sur les pièces (ou les Models) et les réglages en attributs. `NexusDecor` les anime côté client. Rien n'est animé à plus de 250 studs de la caméra.
+
+| Tag | Effet | Attributs (valeur par défaut) | Exemples |
+|---|---|---|---|
+| `NexusTourne` | rotation continue | `Vitesse` (°/s, 20), `Axe` (`"Y"`) | anneaux du cristal, anneau intérieur des portails, rouleaux du broyeur, sommets de tour, vitrines |
+| `NexusFlotte` | monte et descend | `Amplitude` (1), `Periode` (4 s) | cristal, débris, sommets de tour, objets des vitrines |
+| `NexusPulse` | la lumière respire | `Periode` (2 s), `Min` (0,4) | néons, fissures, foyer de la forge, grille d'entraînement |
+| `NexusGresille` | clignote et se décale (écran abîmé) | `Frequence` (0,3) | hologrammes, écrans, enseignes |
+| `NexusTapis` | avance en boucle sur un trajet | `Vitesse` (4), `Longueur` | caisses du tapis roulant |
+| `NexusBalance` | va-et-vient autour d'un pivot | `Angle` (25°), `Periode` (6 s) | grue, bras de la forge |
+
+Particules (posées par le lot K dans la map) : étincelles bleues (forge), tourbillon aspiré (portail ouvert), poussière d'énergie (cristal, portails), cendres (vide), cendres orangées (aperçu de la ville dans le portail ouvert).
+
+## 7. Interface (lot M)
+
+### 7.1 Style commun (`UiStyle`)
+- Fond des panneaux : `#0B0618` à 15 % de transparence ; bord fin (1 à 2 px) en cyan `#5CE1FF` ; **coins coupés** à 45° (cadres anguleux) ; légère lueur extérieure.
+- Titres : police **Michroma** (sinon `SciFi`), en capitales, lettres espacées. Texte : police lisible (Builder Sans ou Gotham), blanc bleuté `#DCEBFF`.
+- Accent : bleu `#2E8BFF` (boutons, sélection), violet `#8A3FFF` (faille, mission), rouge `#FF3B5C` (dégâts, échec).
+- Animations : apparition en glissé de 0,25 s, lignes de balayage horizontales très discrètes, **grésillement** (décalage bleu et violet de 2 px pendant 2 images, toutes les 3 à 6 s) sur les titres seulement.
+- Boutons : gros (au moins 64 px de haut), coins coupés, ils pulsent doucement et s'illuminent au survol ou à la sélection manette, et s'enfoncent au clic.
+
+### 7.2 Écran titre (à la connexion)
+- Caméra qui tourne lentement autour du cristal (rayon 90, hauteur 50, un tour en 60 s).
+- Au centre : **RIFTBORN** (très grand, grésillement), sous-titre **LA DERNIÈRE FAILLE**, puis le bouton **ENTRER**.
+- Fondu au noir de 0,6 s, puis caméra normale sur le personnage au spawn.
+
+### 7.3 HUD de mission (simple, comme aujourd'hui)
+- Haut au centre : **VAGUE 7** dans un petit cadre anguleux ; dessous, « 12 ennemis » en petit.
+- Pause : « Vague suivante dans 4 ».
+- Défaite : grand **MISSION ÉCHOUÉE** en rouge, puis « Vague atteinte : 12 » et « Retour au Nexus… ».
+- Caché au Nexus.
+
+### 7.4 Panneau de portail (dans le monde)
+- Au-dessus de chaque portail : nom de la mission en grand, puis un badge d'état : **OUVERT** (cyan), **DÉCOMPTE 7** (bleu qui pulse), **EN MISSION** (violet), **SCELLÉ** (gris, avec un cadenas hexagonal).
+- Joueurs dans le cercle : « 2 / 4 » avec 4 petits losanges qui s'allument.
+- Dans le cercle : au centre de l'écran, **DÉPART DANS 7** avec un anneau qui se vide, puis un flash violet au départ.
+
+### 7.5 Fenêtres des stands
+- Fenêtre centrale (environ 720 × 460, adaptée au mobile), en-tête avec le nom du stand et une icône simple, onglets à gauche, bouton X en haut à droite.
+- Contenu pour l'instant : **BIENTÔT DISPONIBLE** (grésillement), sur un fond de grille.
+- Forge : onglets Fabriquer, Améliorer. Boutique : Acheter. Déchetterie : Vendre.
+
+## 8. Noms et repères
+
+Les repères de `Nexus.Jeu` et les attributs des portails sont dans les contrats du tour 4 (`docs/PARALLELE.md`). Ce document ne les change pas.
