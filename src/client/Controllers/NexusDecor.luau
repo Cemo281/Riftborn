@@ -39,6 +39,7 @@ type Piece = {
 	color: Color3,
 	transparency: number,
 	lights: { { light: Light, brightness: number } },
+	guis: { SurfaceGui },
 }
 
 type Entree = {
@@ -95,9 +96,12 @@ local function lire(inst: Instance): Entree?
 	local pieces: { Piece } = {}
 	for _, p in parts do
 		local lights = {}
+		local guis = {}
 		for _, l in p:GetChildren() do
 			if l:IsA("Light") then
 				table.insert(lights, { light = l, brightness = l.Brightness })
+			elseif l:IsA("SurfaceGui") then
+				table.insert(guis, l)
 			end
 		end
 		table.insert(pieces, {
@@ -106,6 +110,7 @@ local function lire(inst: Instance): Entree?
 			color = p.Color,
 			transparency = p.Transparency,
 			lights = lights,
+			guis = guis,
 		})
 	end
 	local bouge = false
@@ -119,8 +124,8 @@ local function lire(inst: Instance): Entree?
 		inst = inst,
 		pivot = pivot,
 		pieces = pieces,
-		-- déphasage tiré de la position : deux objets voisins ne bougent pas ensemble
-		phase = (math.sin(pos.X * 12.9898 + pos.Z * 78.233) * 43758.5453) % 1,
+		-- déphasage : attribut Phase, sinon tiré de la position (deux voisins ne bougent pas ensemble)
+		phase = attr(inst, "Phase", (math.sin(pos.X * 12.9898 + pos.Z * 78.233) * 43758.5453) % 1),
 		bouge = bouge,
 		pulse = inst:HasTag("NexusPulse"),
 		gresille = inst:HasTag("NexusGresille"),
@@ -139,6 +144,9 @@ local function restaurer(e: Entree)
 			pc.part.Transparency = pc.transparency
 			for _, l in pc.lights do
 				l.light.Brightness = l.brightness
+			end
+			for _, g in pc.guis do
+				g.Enabled = true
 			end
 		end
 	end
@@ -238,6 +246,9 @@ local function pas()
 				end
 				if e.gresille then
 					pc.part.Transparency = if eteint then math.min(1, pc.transparency + 0.5) else pc.transparency
+					for _, g in pc.guis do
+						g.Enabled = not eteint
+					end
 				end
 			end
 		end
