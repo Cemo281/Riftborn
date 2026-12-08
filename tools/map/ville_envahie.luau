@@ -903,44 +903,107 @@ local function toles(parent, cf: CFrame, longueur: number)
 	end
 end
 
+-- Fissures : tirage à part (comme les façades), le tracé garde le tirage principal.
+local rngF = Random.new(GRAINE * 211)
+local function fr(a: number, b: number): number
+	return rngF:NextNumber(a, b)
+end
+local solSeul = RaycastParams.new()
+solSeul.FilterType = Enum.RaycastFilterType.Include
+solSeul.FilterDescendantsInstances = { workspace.Terrain }
+
 local function faille(parent, cf: CFrame, longueur: number, epaisseur: number)
-	-- fissure violette au sol (marque de la corruption)
+	-- fissure ouverte dans le sol (marque de la corruption) : une fente sombre, une lueur
+	-- violette au fond, des bords de sol cassés et soulevés ; plus fine aux deux bouts.
+	-- Le tracé (longueur, angle, largeur de chaque tronçon) vient du tirage principal.
 	local x = 0
 	local angle = 0
 	local pos = cf
+	local milieu: BasePart? = nil
 	while x < longueur do
 		local seg = r(2, 5)
 		angle = r(-0.7, 0.7)
 		pos = pos * CFrame.Angles(0, angle, 0)
-		local p = part(parent, Vector3.new(epaisseur * r(0.6, 1.2), 0.15, seg), pos * CFrame.new(0, 0.08, -seg / 2), C.faille, M.Neon)
-		deco(p)
+		local t = math.clamp((x + seg / 2) / longueur, 0, 1)
+		local w = epaisseur * r(0.6, 1.2) * 1.7 * math.max(math.sin(math.pi * t), 0.25) ^ 0.7
+		local c = pos * CFrame.new(0, 0, -seg / 2)
+		-- couleur et matière du sol sous la fissure (Terrain)
+		local hit = workspace:Raycast(c.Position + Vector3.new(0, 5, 0), Vector3.new(0, -12, 0), solSeul)
+		local matSol = hit and hit.Material or M.Concrete
+		local coulSol = if hit then workspace.Terrain:GetMaterialColor(matSol) else C.trottoir
+		-- sol noirci autour, la fente (noire), le fond violet sombre, un mince filet de lueur
+		local suie = part(parent, Vector3.new(w * 2.1, 0.04, seg + 0.6), c * CFrame.new(0, 0.01, 0), Color3.fromRGB(16, 12, 18), M.Slate)
+		suie.Transparency = 0.45
+		deco(suie)
+		deco(part(parent, Vector3.new(w, 0.12, seg + 0.3), c * CFrame.new(0, 0.04, 0), Color3.fromRGB(8, 6, 12), M.Slate))
+		deco(part(parent, Vector3.new(w * 0.55, 0.1, seg + 0.2), c * CFrame.new(fr(-0.1, 0.1) * w, 0.07, 0), Color3.fromRGB(52, 16, 84), M.SmoothPlastic))
+		local lueur = part(parent, Vector3.new(math.max(w * 0.14, 0.1), 0.1, seg), c * CFrame.new(fr(-0.05, 0.05) * w, 0.1, 0), C.faille, M.Neon)
+		lueur.Transparency = 0.25
+		deco(lueur)
+		-- jointure ronde avec le tronçon suivant
+		local joint = part(parent, Vector3.new(0.12, w, w), pos * CFrame.new(0, 0.04, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(10, 8, 14), M.Slate)
+		joint.Shape = Enum.PartType.Cylinder
+		deco(joint)
+		-- bords cassés : plaques de sol soulevées vers la fente, des deux côtés
+		for _, cote in { -1, 1 } do
+			for _ = 1, (if w > 0.9 then 2 else 1) do
+				local sx, sy, sz = fr(0.5, 1.1) * (0.5 + w * 0.5), fr(0.2, 0.32), fr(0.8, 1.8)
+				local bord = c
+					* CFrame.new(cote * (w / 2 + sx * 0.4), fr(-0.04, 0.05), fr(-seg / 2, seg / 2))
+					* CFrame.Angles(fr(-0.05, 0.05), fr(-0.3, 0.3), -cote * fr(0.05, 0.2))
+				deco(part(parent, Vector3.new(sx, sy, sz), bord, coulSol:Lerp(Color3.new(), fr(0.1, 0.35)), matSol))
+			end
+			if rngF:NextNumber() < 0.5 then -- caillou détaché
+				local d = fr(0.25, 0.55)
+				deco(part(parent, Vector3.new(d, d * 0.7, d), c * CFrame.new(cote * (w / 2 + fr(0.8, 2)), d * 0.3, fr(-seg / 2, seg / 2)) * CFrame.Angles(fr(0, 3), fr(0, 3), fr(0, 3)), coulSol:Lerp(Color3.new(), 0.2), matSol))
+			end
+		end
+		if not milieu and x + seg >= longueur / 2 then
+			milieu = lueur
+		end
 		pos = pos * CFrame.new(0, 0, -seg)
 		x += seg
 	end
+	if milieu then
+		-- un peu de lumière qui monte de la fente, et des poussières violettes
+		lumiere(milieu, C.faille, 9, 1.2)
+		local p = Instance.new("ParticleEmitter")
+		p.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		p.Color = ColorSequence.new(Color3.fromRGB(214, 140, 255), C.faille)
+		p.LightEmission = 1
+		p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0) })
+		p.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		p.Lifetime = NumberRange.new(1.2, 2.4)
+		p.Speed = NumberRange.new(1, 2.5)
+		p.Rate = 4
+		p.EmissionDirection = Enum.NormalId.Top
+		p.SpreadAngle = Vector2.new(15, 15)
+		p.Parent = milieu
+	end
 end
 
--- Grande déchirure violette dans le ciel (vue depuis la place, vers le nord = -Z)
+-- La faille du ciel, au nord (-Z), vue depuis la place : une déchirure à peine ouverte, avec
+-- l'espace (nébuleuse, étoiles) dedans. Image faite par tools/faille_ciel_texture.py,
+-- affichée sans lumière de la scène (elle brille même dans le noir).
+local IMAGE_FAILLE_CIEL = "rbxassetid://133954394856305"
 local function faille_ciel(parent, O: CFrame)
-	local pos = O * CFrame.new(0, 80, -330)
-	local dir = 0
-	for _ = 1, 10 do
-		local seg = r(18, 30)
-		dir = math.clamp(-dir * 0.6 + r(-0.45, 0.45), -0.5, 0.5) -- zigzag autour de la verticale
-		local cf = pos * CFrame.Angles(0, 0, dir)
-		local w = r(4, 9)
-		deco(part(parent, Vector3.new(w, seg + 1, 1), cf * CFrame.new(0, seg / 2, 0), Color3.fromRGB(240, 200, 255), M.Neon))
-		deco(part(parent, Vector3.new(w * 2.2, seg + 3, 0.8), cf * CFrame.new(0, seg / 2, -0.9), C.faille, M.Neon))
-		local halo = part(parent, Vector3.new(w * 5, seg + 8, 0.5), cf * CFrame.new(0, seg / 2, -1.8), Color3.fromRGB(110, 30, 160), M.Neon)
-		halo.Transparency = 0.65
-		deco(halo)
-		if chance(0.45) then
-			-- branche qui part de la déchirure
-			local lb = r(12, 22)
-			local cote = chance(0.5) and 1 or -1
-			deco(part(parent, Vector3.new(w * 0.45, lb, 0.8), cf * CFrame.new(0, seg * r(0.3, 0.8), -0.4) * CFrame.Angles(0, 0, cote * r(0.7, 1.2)) * CFrame.new(0, lb / 2, 0), C.faille, M.Neon))
-		end
-		pos = cf * CFrame.new(0, seg, 0)
-	end
+	local plan = part(parent, Vector3.new(210, 420, 0.2), O * CFrame.new(110, 250, -330) * CFrame.Angles(0, -0.3, -0.14), Color3.new(), M.SmoothPlastic)
+	plan.Name = "FailleCiel"
+	plan.Transparency = 1
+	deco(plan)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back -- tournée vers la place (+Z)
+	gui.LightInfluence = 0
+	gui.Brightness = 1.6
+	gui.MaxDistance = 5000
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = Vector2.new(512, 1024)
+	gui.Parent = plan
+	local img = Instance.new("ImageLabel")
+	img.Size = UDim2.fromScale(1, 1)
+	img.BackgroundTransparency = 1
+	img.Image = IMAGE_FAILLE_CIEL
+	img.Parent = gui
 end
 
 -- Terrain -----------------------------------------------------------------------------
@@ -1032,7 +1095,7 @@ morceau("Place", function(f, O)
 	cylindre(f, 1.2, 30, O * CFrame.new(0, 0.6, 0), C.trottoir, M.Concrete)
 	-- statue de pierre sur son socle rond (modèle Blender, asset 128848063695870, rangé dans
 	-- ServerStorage.DecorModels.Statue, pivot au centre du bas) : tournée vers l'arrivée des joueurs
-	local statue = game:GetService("ServerStorage").DecorModels.Statue:Clone()
+	local statue = game:GetService("ServerStorage").DecorModels.Statue:Clone() -- pivot = axe du socle rond
 	statue:ScaleTo(ECHELLE_STATUE)
 	statue:PivotTo(O * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, math.pi, 0))
 	statue.Parent = f
