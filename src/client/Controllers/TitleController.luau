@@ -5,6 +5,8 @@
 	Écran titre, à la connexion seulement (docs/NEXUS.md § 7.2) : RIFTBORN qui grésille,
 	sous-titre LA DERNIÈRE FAILLE, gros bouton ENTRER. Derrière, la caméra tourne lentement
 	autour du cristal du Nexus (rayon 90, hauteur 50, un tour en 60 s).
+	Tant que le Nexus n'existe pas, la caméra tourne au-dessus de la place de la Ville envahie,
+	plus près (40 studs, 26 de haut) : son brouillard cache tout au-delà d'une centaine de studs.
 	ENTRER (clic, toucher, Entrée ou bouton A) : fondu au noir de 0,6 s, puis caméra normale.
 
 	Pendant l'écran titre, les contrôles du personnage sont coupés.
@@ -26,6 +28,8 @@ local TitleController = {}
 
 local ORBIT_RADIUS = 90
 local ORBIT_HEIGHT = 50
+local CITY_ORBIT_RADIUS = 40 -- au-dessus de la place de la ville (demi-côté 55 : pas d'immeuble)
+local CITY_ORBIT_HEIGHT = 26 -- au-dessus des arbres de la place
 local ORBIT_PERIOD = 60 -- secondes pour un tour
 local SPAWN_TO_CENTER = 32 -- le spawn est à 32 studs du cristal, tourné vers lui
 local FADE_TIME = 0.6
@@ -35,9 +39,11 @@ local Colors = UiStyle.Colors
 local new = UiStyle.new
 local player = Players.LocalPlayer
 
--- Centre de l'orbite : le cristal du Nexus, déduit du spawn (qui le regarde).
--- Avant que le Nexus existe (ou soit chargé), on tourne autour du personnage.
-local function findCenter(): Vector3?
+-- Centre de l'orbite et sa taille (rayon, hauteur) :
+-- 1. le cristal du Nexus, déduit du spawn (qui le regarde) ;
+-- 2. sinon le centre de la place de la ville (milieu de ses portails) ;
+-- 3. sinon le personnage.
+local function findCenter(): (Vector3?, number, number)
 	local nexus = workspace:FindFirstChild("Nexus")
 	local jeu = nexus and nexus:FindFirstChild("Jeu")
 	local spawn = jeu and jeu:FindFirstChild("PlayerSpawn")
@@ -45,16 +51,31 @@ local function findCenter(): Vector3?
 		local look = spawn.CFrame.LookVector
 		local flat = Vector3.new(look.X, 0, look.Z)
 		if flat.Magnitude > 0.01 then
-			return spawn.Position + flat.Unit * SPAWN_TO_CENTER
+			return spawn.Position + flat.Unit * SPAWN_TO_CENTER, ORBIT_RADIUS, ORBIT_HEIGHT
 		end
-		return spawn.Position
+		return spawn.Position, ORBIT_RADIUS, ORBIT_HEIGHT
+	end
+	local city = workspace:FindFirstChild("VilleEnvahie")
+	local cityGame = city and city:FindFirstChild("Jeu")
+	local portals = cityGame and cityGame:FindFirstChild("SpawnPoints")
+	if portals then
+		local sum, count = Vector3.zero, 0
+		for _, point in portals:GetChildren() do
+			if point:IsA("BasePart") then
+				sum += point.Position
+				count += 1
+			end
+		end
+		if count >= 2 then
+			return sum / count, CITY_ORBIT_RADIUS, CITY_ORBIT_HEIGHT
+		end
 	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
-		return root.Position
+		return root.Position, CITY_ORBIT_RADIUS, CITY_ORBIT_HEIGHT
 	end
-	return nil
+	return nil, ORBIT_RADIUS, ORBIT_HEIGHT
 end
 
 local function getControls(): any?
@@ -296,16 +317,21 @@ function TitleController.init()
 
 	-- Caméra : orbite lente autour du centre.
 	camera.CameraType = Enum.CameraType.Scriptable
-	local center = findCenter() or Vector3.new(0, 0, 0)
+	local firstCenter, radius, height = findCenter()
+	local center = firstCenter or Vector3.zero
 	local elapsed = 0
 	orbitConnection = RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
-		local found = findCenter()
+		local found, foundRadius, foundHeight = findCenter()
 		if found then
-			center = center:Lerp(found, math.min(1, dt * 2))
+			-- Premier centre trouvé : on y va d'un coup ; ensuite, on glisse (streaming).
+			center = if firstCenter then center:Lerp(found, math.min(1, dt * 2)) else found
+			firstCenter = firstCenter or found
+			radius += (foundRadius - radius) * math.min(1, dt * 2)
+			height += (foundHeight - height) * math.min(1, dt * 2)
 		end
 		local angle = elapsed / ORBIT_PERIOD * math.pi * 2
-		local eye = center + Vector3.new(math.cos(angle) * ORBIT_RADIUS, ORBIT_HEIGHT, math.sin(angle) * ORBIT_RADIUS)
+		local eye = center + Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
 		camera.CFrame = CFrame.lookAt(eye, center + Vector3.new(0, 8, 0))
 	end)
 

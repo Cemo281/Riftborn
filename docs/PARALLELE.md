@@ -7,7 +7,7 @@ Prérequis déjà fait sur `main` : le module `Controllers/NexusDecor` (vide) ex
 | Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
 |---|---|---|---|---|
 | **K : Map du Nexus** | `map/nexus` | T2c.1 → T2c.2, puis passes Blender T2c.9 → T2c.14 | `tools/map/nexus.luau` (nouveau), `Controllers/NexusDecor`, place : `Workspace.Nexus` et `ServerStorage.DecorModels.Nexus`, Blender | Beaucoup (construction, captures) |
-| **L : Missions et entraînement** | `feat/portails-mission` | T2.11 → T2c.3 → T2c.4 → T2c.5 | `WaveService`, `HubService`, `TrainingService` (nouveau), `Data/Missions` (nouveau), `Main` serveur, `Remotes`, `EnemyAI` (cible seulement), `CombatService` (cibles seulement) | Tests moyens |
+| **L : Missions et entraînement** | `feat/portails-mission` | T2c.3 → T2c.4 → T2c.5 (T2.11 déjà faite) | `WaveService`, `HubService`, `TrainingService` (nouveau), `Data/Missions` (nouveau), `Main` serveur, `Remotes`, `EnemyAI` (cible seulement), `CombatService` (cibles seulement) | Tests moyens |
 | **M : Interface** | `ui/nexus-bleu` | T2c.6 → T2c.7 → T2c.8 | `Controllers/UiStyle`, `TitleController`, `PortalController`, `StationController` (nouveaux), `HudController`, `Main` client | Tests courts + captures |
 
 Le tour 3 n'a jamais été lancé : I (ville) et J (interface) sont repris ici, avec le Nexus. La roulade (H, T2b.12) est reportée à un prochain tour.
@@ -25,11 +25,11 @@ Le tour 3 n'a jamais été lancé : I (ville) et J (interface) sont repris ici, 
 - **WaveState** : les attributs de `ReplicatedStorage` gardent leurs valeurs. `Attente` = aucune mission en cours.
 - **Touche** : les invites des stands utilisent F (E est réservée au pouvoir).
 
-**Ordre** : les 3 tout de suite. K pose d'abord le plan et les repères, sauvegarde la place, puis rend Studio aussitôt : L et M en ont besoin pour leurs tests. En attendant, L commence par T2.11 (dans la ville) et M par T2c.6 (style et écran titre). Quand L est dans `main`, M refait un test complet des panneaux de portail avec un vrai départ.
+**Ordre** : les 3 tout de suite. K pose d'abord le plan et les repères, sauvegarde la place, puis rend Studio aussitôt : L et M en ont besoin pour leurs tests. T2.11 (vagues dans la ville) et le lot M (interface) sont déjà dans `main`. Quand L est dans `main`, M refait un test complet des panneaux de portail avec un vrai départ.
 
 **Messages :**
 - **K** : `Charge le skill riftborn-dev. Tu es l'agent du lot K de docs/PARALLELE.md (tour 4) : crée ton worktree et ta branche map/nexus, puis fais T2c.1 et T2c.2 d'une traite : la maquette. Pose d'abord le plan en blocs simples avec tous les repères du contrat, sauvegarde la place et rends Studio, puis détaille. Ensuite, enchaîne les passes Blender T2c.9 à T2c.14 (docs/NEXUS.md § 8), une à la fois : montre-moi les rendus Blender et attends ma validation avant d'intégrer et de passer à la suivante. Suis le design de docs/NEXUS.md (plan, zones, palette, éclairage, tags d'animation). Montre-moi des captures de chaque zone avant de finir. Ne modifie que les fichiers de ton lot et respecte les contrats.`
-- **L** : `Charge le skill riftborn-dev. Tu es l'agent du lot L de docs/PARALLELE.md (tour 4) : crée ton worktree et ta branche feat/portails-mission, puis fais T2.11, T2c.3, T2c.4 et T2c.5 d'une traite (lis docs/NEXUS.md pour le plan et la zone d'entraînement). Si Workspace.Nexus n'existe pas encore dans la place, commence par T2.11 et attends que le lot K l'ait posé. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **L** : `Charge le skill riftborn-dev. Tu es l'agent du lot L de docs/PARALLELE.md (tour 4) : crée ton worktree et ta branche feat/portails-mission, puis fais T2c.3, T2c.4 et T2c.5 d'une traite (lis docs/NEXUS.md pour le plan et la zone d'entraînement ; T2.11 est déjà faite, EnemyAI suit maintenant un chemin calculé). Si Workspace.Nexus n'existe pas encore dans la place, attends que le lot K l'ait posé. Ne modifie que les fichiers de ton lot et respecte les contrats.`
 - **M** : `Charge le skill riftborn-dev. Tu es l'agent du lot M de docs/PARALLELE.md (tour 4) : crée ton worktree et ta branche ui/nexus-bleu, puis fais T2c.6, T2c.7 et T2c.8 d'une traite. Suis la section Interface de docs/NEXUS.md (bleu-violet, HUD aussi simple qu'aujourd'hui). Montre-moi des captures de l'écran titre, du HUD, d'un panneau de portail et d'une fenêtre de stand avant de finir. Ne modifie que les fichiers de ton lot et respecte les contrats.`
 
 ---

@@ -4,8 +4,13 @@
 
 	Comportement d'un ennemi normal : poursuivre le joueur le plus proche et l'attaquer au corps à corps.
 	Les boss (Enemies/Bosses) réutilisent ces fonctions entre leurs attaques spéciales.
+
+	Déplacement : si rien ne bloque la ligne droite jusqu'au joueur, l'ennemi fonce droit.
+	Sinon (voitures, barricades, coins d'immeubles de la ville), il suit un chemin calculé par
+	PathfindingService, recalculé régulièrement. S'il reste bloqué malgré tout, il saute.
 ]]
 
+local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -18,6 +23,11 @@ local EnemyAI = {}
 -- L'ennemi « réfléchit » 5 fois par seconde : assez réactif, et léger pour le serveur.
 EnemyAI.THINK_INTERVAL = 0.2
 
+local PATH_REFRESH = 1 -- secondes entre deux calculs de chemin
+local PATH_GOAL_MOVED = 6 -- recalcul si le joueur s'est éloigné de plus de 6 studs du but
+local WAYPOINT_REACHED = 3 -- un point du chemin est atteint à moins de 3 studs (à plat)
+local STUCK_TIME = 1.5 -- secondes sans avancer d'1 stud avant de sauter et recalculer
+
 -- Ce qu'un ennemi sait de lui-même pendant sa vie.
 export type Brain = {
 	model: Model,
@@ -26,16 +36,41 @@ export type Brain = {
 	config: Types.EnemyConfig,
 	damageMultiplier: number, -- multiplicateur de la vague, pour toutes ses attaques
 	lastAttack: number,
+	-- Chemin en cours (quand la ligne droite est bloquée).
+	path: Path,
+	waypoints: { PathWaypoint }?,
+	waypointIndex: number,
+	pathAt: number, -- moment du dernier calcul
+	pathGoal: Vector3, -- position du joueur au dernier calcul
+	-- Détection de blocage.
+	lastProgressAt: number,
+	lastProgressPosition: Vector3,
 }
 
 function EnemyAI.newBrain(model: Model, config: Types.EnemyConfig, damageMultiplier: number): Brain
+	local root = model.PrimaryPart :: BasePart
+	-- Taille de l'ennemi pour le calcul de chemin (une Brute ne passe pas partout).
+	local extents = model:GetExtentsSize()
+	local path = PathfindingService:CreatePath({
+		AgentRadius = math.max(1.5, math.max(extents.X, extents.Z) / 2),
+		AgentHeight = math.max(4, extents.Y),
+		AgentCanJump = true,
+		AgentCanClimb = false,
+	})
 	return {
 		model = model,
 		humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid,
-		root = model.PrimaryPart :: BasePart,
+		root = root,
 		config = config,
 		damageMultiplier = damageMultiplier,
 		lastAttack = 0,
+		path = path,
+		waypoints = nil,
+		waypointIndex = 0,
+		pathAt = -math.huge,
+		pathGoal = Vector3.zero,
+		lastProgressAt = os.clock(),
+		lastProgressPosition = root.Position,
 	}
 end
 
@@ -64,22 +99,108 @@ function EnemyAI.findNearestPlayer(from: Vector3): (Humanoid?, BasePart?, number
 	return bestHumanoid, bestRoot, bestDistance
 end
 
+-- La ligne droite de l'ennemi jusqu'à sa cible est-elle libre ? (décor solide seulement)
+local function hasClearLine(brain: Brain, targetRoot: BasePart): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignored: { Instance } = { brain.model }
+	local enemies = workspace:FindFirstChild("Enemies")
+	if enemies then
+		table.insert(ignored, enemies)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignored, player.Character)
+		end
+	end
+	params.FilterDescendantsInstances = ignored
+	params.RespectCanCollide = true
+	local from = brain.root.Position
+	local offset = Vector3.new(targetRoot.Position.X - from.X, 0, targetRoot.Position.Z - from.Z)
+	if offset.Magnitude < 1 then
+		return true
+	end
+	-- Un rayon « épais » à hauteur de hanches : la largeur du corps compte.
+	return workspace:Spherecast(from, 1.5, offset, params) == nil
+end
+
+-- Avance le long du chemin calculé vers `goal` (le recalcule s'il est vieux ou si le joueur a bougé).
+local function followPath(brain: Brain, goal: Vector3)
+	local now = os.clock()
+	local stale = now - brain.pathAt > PATH_REFRESH or (goal - brain.pathGoal).Magnitude > PATH_GOAL_MOVED
+	if not brain.waypoints or stale then
+		brain.pathAt = now
+		brain.pathGoal = goal
+		local ok = pcall(function()
+			brain.path:ComputeAsync(brain.root.Position, goal)
+		end)
+		if ok and brain.path.Status == Enum.PathStatus.Success then
+			brain.waypoints = brain.path:GetWaypoints()
+			brain.waypointIndex = 2 -- le premier point est la position de départ
+		else
+			brain.waypoints = nil
+		end
+	end
+
+	local waypoints = brain.waypoints
+	if not waypoints or brain.waypointIndex > #waypoints then
+		brain.humanoid:MoveTo(goal) -- pas de chemin trouvé : on tente tout droit
+		return
+	end
+	local waypoint = waypoints[brain.waypointIndex]
+	local flat = Vector3.new(waypoint.Position.X - brain.root.Position.X, 0, waypoint.Position.Z - brain.root.Position.Z)
+	if flat.Magnitude < WAYPOINT_REACHED and brain.waypointIndex < #waypoints then
+		brain.waypointIndex += 1
+		waypoint = waypoints[brain.waypointIndex]
+	end
+	if waypoint.Action == Enum.PathWaypointAction.Jump then
+		brain.humanoid.Jump = true
+	end
+	brain.humanoid:MoveTo(waypoint.Position)
+end
+
+-- Se déplace vers la cible : tout droit si la voie est libre, sinon par le chemin calculé.
+-- Bloqué trop longtemps : saute et force un nouveau chemin.
+function EnemyAI.moveToward(brain: Brain, targetRoot: BasePart)
+	local now = os.clock()
+	local position = brain.root.Position
+	if (position - brain.lastProgressPosition).Magnitude > 1 then
+		brain.lastProgressPosition = position
+		brain.lastProgressAt = now
+	elseif now - brain.lastProgressAt > STUCK_TIME then
+		brain.humanoid.Jump = true
+		brain.waypoints = nil
+		brain.lastProgressAt = now
+		followPath(brain, targetRoot.Position)
+		return
+	end
+
+	if hasClearLine(brain, targetRoot) then
+		brain.waypoints = nil
+		brain.humanoid:MoveTo(targetRoot.Position)
+	else
+		followPath(brain, targetRoot.Position)
+	end
+end
+
 -- Un pas de comportement normal : poursuivre la cible, ou la frapper si elle est à portée.
 function EnemyAI.chaseStep(brain: Brain, target: Humanoid?, targetRoot: BasePart?, distance: number)
 	local humanoid, root, config = brain.humanoid, brain.root, brain.config
 	if target and targetRoot then
 		if distance <= config.attackRange then
 			humanoid:MoveTo(root.Position) -- au contact : on s'arrête
+			brain.lastProgressAt = os.clock() -- immobile, mais pas bloqué
 			local now = os.clock()
 			if now - brain.lastAttack >= config.attackCooldown then
 				brain.lastAttack = now
 				CombatService.damageHumanoid(target, config.damage * brain.damageMultiplier)
 			end
 		else
-			humanoid:MoveTo(targetRoot.Position)
+			EnemyAI.moveToward(brain, targetRoot)
 		end
 	else
 		humanoid:MoveTo(root.Position) -- personne à poursuivre
+		brain.lastProgressAt = os.clock()
 	end
 end
 

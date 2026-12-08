@@ -6,6 +6,9 @@
 	Gère aussi la réapparition des joueurs : un joueur mort en combat attend la vague suivante,
 	et si tous les joueurs sont morts, la partie s'arrête (retour à la vague 1).
 	Dans Studio seulement : commande de debug pour sauter à une vague.
+
+	La partie se joue dans la Ville envahie (Workspace.VilleEnvahie.Jeu) : les ennemis sortent
+	des portails (Jeu.SpawnPoints), les joueurs apparaissent sur la place (Jeu.PlayerSpawn).
 ]]
 
 local Players = game:GetService("Players")
@@ -42,8 +45,11 @@ type Outcome = "Cleared" | "Defeat" | "Jump"
 
 local WaveService = {}
 
+local PLAYER_SPAWN_SPREAD = 6 -- les joueurs apparaissent dans un rayon de 6 studs autour du repère
+
 local spawnPoints: { BasePart } = {}
-local arenaCenter = Vector3.zero
+local arenaCenter = Vector3.zero -- centre de la place (milieu des portails)
+local playerSpawn: BasePart
 local warnedMissing: { [string]: boolean } = {}
 local rng = Random.new()
 local currentState = "Attente"
@@ -88,9 +94,23 @@ local function respawnAllDead()
 	end
 end
 
+-- Pose un personnage qui vient d'apparaître sur la place, un peu décalé (à plusieurs,
+-- on n'apparaît pas les uns dans les autres), tourné comme le repère.
+local function placeOnSpawn(character: Model)
+	local angle = rng:NextNumber(0, math.pi * 2)
+	local radius = rng:NextNumber(0, PLAYER_SPAWN_SPREAD)
+	local offset = Vector3.new(math.cos(angle) * radius, 3, math.sin(angle) * radius)
+	local look = playerSpawn.CFrame.LookVector
+	local position = playerSpawn.Position + offset
+	character:PivotTo(CFrame.lookAt(position, position + Vector3.new(look.X, 0, look.Z)))
+end
+
 -- Mort d'un joueur : hors combat, il revient après Players.RespawnTime.
 -- En combat, il attend la vague suivante (respawnAllDead au début de la pause).
 local function onCharacterAdded(player: Player, character: Model)
+	if character:WaitForChild("HumanoidRootPart", 10) then
+		placeOnSpawn(character)
+	end
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
 	if not humanoid then
 		return
@@ -140,7 +160,7 @@ local function waitOrInterrupt(duration: number): Outcome?
 	return interruption()
 end
 
--- Un point d'apparition au hasard, un peu décalé, tourné vers le centre de l'arène.
+-- Un portail au hasard, un peu décalé, tourné vers le centre de la place.
 local function randomSpawnCFrame(): CFrame
 	local point = spawnPoints[rng:NextInteger(1, #spawnPoints)]
 	local position = point.Position + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
@@ -338,14 +358,17 @@ local function setupDebugCommand()
 end
 
 function WaveService.init()
-	local arena = workspace:WaitForChild("Arena") :: Model
-	arenaCenter = arena:GetPivot().Position
-	for _, point in (arena:WaitForChild("SpawnPoints")):GetChildren() do
+	local jeu = workspace:WaitForChild("VilleEnvahie"):WaitForChild("Jeu")
+	local sum = Vector3.zero
+	for _, point in (jeu:WaitForChild("SpawnPoints")):GetChildren() do
 		if point:IsA("BasePart") then
 			table.insert(spawnPoints, point)
+			sum += point.Position
 		end
 	end
-	assert(#spawnPoints > 0, "Aucun point d'apparition dans Arena.SpawnPoints")
+	assert(#spawnPoints > 0, "Aucun portail dans VilleEnvahie.Jeu.SpawnPoints")
+	arenaCenter = sum / #spawnPoints
+	playerSpawn = jeu:WaitForChild("PlayerSpawn") :: BasePart
 
 	-- La réapparition est gérée ici (un mort en combat attend la vague suivante).
 	Players.CharacterAutoLoads = false

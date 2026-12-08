@@ -41,9 +41,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 
 **Autres éléments de la place :**
 - `Workspace.Nexus` : le hub (Forge, Portail)
-- `Workspace.Arena` : l'Archipel Brisé (îles, ponts, décor, `SpawnLocation` des joueurs) et le dossier `SpawnPoints` des ennemis ; la mer est en Terrain (eau)
-- `Workspace.VilleEnvahie` : la Ville envahie (première map, en x = 2000, à l'écart de l'arène). Place centrale (combat), 4 rues, 8 ruelles, `Jeu.SpawnPoints` (4 portails, un au bout de chaque rue), `Jeu.PlayerSpawn` (arrivée des joueurs), `Ambiance` (réglages de Lighting, non appliqués). Construite par `tools/map/ville_envahie.luau` (relancer = reconstruire à l'identique ; les détails des façades et des toits, et ceux des fissures, ont leur propre tirage aléatoire, donc les modifier ne déplace rien dans le plan). Fissures au sol : fente sombre, lueur au fond, bords cassés (matière du Terrain dessous). Faille du ciel : `Horizon.FailleCiel`, une image (asset 133954394856305, faite par `tools/faille_ciel_texture.py`) sur un SurfaceGui qui ignore la lumière de la scène ; `tools/map/ambiance.luau` applique ou retire son éclairage. Pas encore utilisée par `WaveService`.
-- `ServerStorage.EclairageArchipel` : l'éclairage d'origine, sauvegardé par `tools/map/ambiance.luau`
+- `Workspace.VilleEnvahie` : la Ville envahie (map des vagues, en x = 2000). Place centrale (combat), 4 rues, 8 ruelles, `Jeu.SpawnPoints` (4 portails, un au bout de chaque rue), `Jeu.PlayerSpawn` (arrivée des joueurs), `Ambiance` (réglages de Lighting, appliqués dans `Lighting` de la place ; ses `Clouds` sont un modèle désactivé, la copie active est sous `Terrain`). Construite par `tools/map/ville_envahie.luau` (relancer = reconstruire à l'identique ; les détails des façades et des toits, et ceux des fissures, ont leur propre tirage aléatoire, donc les modifier ne déplace rien dans le plan). Fissures au sol : fente sombre, lueur au fond, bords cassés (matière du Terrain dessous). Faille du ciel : `Horizon.FailleCiel`, une image (asset 133954394856305, faite par `tools/faille_ciel_texture.py`) sur un SurfaceGui qui ignore la lumière de la scène ; `tools/map/ambiance.luau` applique ou retire son éclairage. C'est là que `WaveService` fait jouer les vagues (l'Archipel Brisé a été supprimé le 2026-12-08).
 - `ServerStorage.DecorModels.Arbres` : 7 modèles d'arbres en MeshParts (Toolbox, asset 987080597, sans script), utilisés par `tools/map/ville_envahie.luau`
 - `ServerStorage.DecorModels.Statue` : statue de pierre de la place (modèle Blender, asset 128848063695870 : MeshParts Socle, Statue, Vegetation), pivot au centre du bas, agrandie et posée par `tools/map/ville_envahie.luau`
 - `Workspace.Enemies` : créé par `EnemyService`, contient les ennemis en jeu
@@ -69,7 +67,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Services/ForgeService` | Fabrication et amélioration des armes, déblocage dans le Codex. |
 | `Services/PowerService` | Équipe et déclenche le pouvoir du joueur (Fruit ou Écho). |
 | `Services/HubService` | Nexus et Portail : envoie le joueur dans l'arène et le ramène. |
-| `Enemies/EnemyAI` | Comportement d'un ennemi normal : poursuivre et attaquer (fonctions réutilisées par les boss). |
+| `Enemies/EnemyAI` | Comportement d'un ennemi normal : poursuivre et attaquer (fonctions réutilisées par les boss). Tout droit si la voie est libre, sinon chemin calculé (PathfindingService) ; saute et recalcule s'il est bloqué. |
 | `Enemies/Bosses/Brisecoque` | Mini-boss : charge en ligne droite. |
 | `Enemies/Bosses/CapitaineVortex` | Boss : aspiration puis onde de choc. |
 | `Enemies/Bosses/Telegraph` | Signaux visibles avant les attaques des boss (contour, ligne et disque au sol) et aides communes. |

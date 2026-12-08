@@ -4,7 +4,8 @@
 	À lancer par le MCP (execute_luau, Edit, verrou Studio pris). Changer MODE ci-dessous :
 	  - "ville"     : sauvegarde l'éclairage actuel dans ServerStorage.EclairageArchipel (une seule fois),
 	                  puis copie Workspace.VilleEnvahie.Ambiance dans Lighting.
-	  - "archipel"  : remet l'éclairage sauvegardé.
+	  - "archipel"  : remet l'éclairage sauvegardé. Obsolète : l'archipel et sa sauvegarde ont été
+	                  supprimés le 2026-12-08, l'éclairage de la ville est celui de la place.
 	Plus tard, un MapService fera la même chose en jeu quand la ville deviendra l'arène.
 ]]
 
@@ -43,7 +44,14 @@ local function appliquer(source: Instance)
 		end
 	end
 	for _, c in source:GetChildren() do
-		c:Clone().Parent = if c:IsA("Clouds") then workspace.Terrain else Lighting
+		local copy = c:Clone()
+		if copy:IsA("Clouds") then
+			-- Le modèle est désactivé (sinon Roblox voit deux nuages et peut garder le mauvais).
+			copy.Enabled = true
+			copy.Parent = workspace.Terrain
+		else
+			copy.Parent = Lighting
+		end
 	end
 end
 

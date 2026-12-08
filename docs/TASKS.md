@@ -150,11 +150,12 @@ stateDiagram-v2
   - Contenu : jouer les vagues 1 à 20 (avec la commande de debug) et ajuster les chiffres.
   - Test : vagues 1 à 20 jouables, difficiles à la fin ; aucune erreur dans l'Output.
 
-- [ ] **T2.11 : Les vagues se jouent dans la Ville envahie**
+- [x] **T2.11 : Les vagues se jouent dans la Ville envahie**
   - Scripts : `ServerScriptService.Services.WaveService` (et `ServerScriptService.Main` si besoin)
   - Dépend de : T2.9
   - Contenu : la mission utilise `Workspace.VilleEnvahie.Jeu` au lieu de `Workspace.Arena` : ennemis aux 4 portails (`Jeu.SpawnPoints`), joueurs de la mission à `Jeu.PlayerSpawn` (entrée dans la mission, réapparition entre deux vagues). Le centre utilisé par les vagues = le centre de la place. L'éclairage n'est **pas** appliqué par le serveur : c'est le client qui le fait selon la zone du joueur (T2c.2). `Arena` reste dans la place, inutilisée (elle sera retirée plus tard).
   - Test : en Play (commande de debug), le joueur arrive sur la place, les ennemis sortent des 4 portails et arrivent jusqu'à lui (pas coincés dans le décor), la vague 5 (Brisecoque) et la vague 10 (Vortex) marchent ; aucune erreur.
+  - Fait (2026-12-08, demande du développeur : « l'archipel, j'en veux plus ») : `WaveService` lit `VilleEnvahie.Jeu` ; centre des vagues = milieu des 4 portails ; chaque personnage qui apparaît est posé sur `PlayerSpawn` (dans un rayon de 6 studs). **`Workspace.Arena` supprimé** (îles, ponts, décor, SpawnLocation), ainsi que la mer en Terrain autour de l'origine et `ServerStorage.EclairageArchipel`. L'éclairage de la ville est appliqué dans `Lighting` de la place (base ; T2c.2 le changera selon la zone). Ennemis : en ligne droite, ils restaient coincés sur le décor des rues (voitures, barricades) ; `EnemyAI` fonce droit si la voie est libre, sinon suit un chemin calculé (PathfindingService, recalcul chaque seconde), et saute puis recalcule s'il ne bouge plus pendant 1,5 s. Écran titre : sans Nexus, orbite au-dessus de la place (rayon 40, hauteur 26), le brouillard de la ville cachant tout au-delà d'une centaine de studs. Testé en Play : arrivée sur la place, vague 8 (10 ennemis, Brute comprise) tous au contact en moins de 35 s, Brisecoque (vague 5) et Vortex (vague 10) arrivent jusqu'au joueur ; aucune erreur.
 
 - [ ] ~~**T2.12 : Bouton « Démarrer » (côté serveur)**~~ Remplacée par T2c.4 (portails de mission), décision du 2026-12-08.
 

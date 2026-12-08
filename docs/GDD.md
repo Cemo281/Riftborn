@@ -84,7 +84,8 @@ Une cité en ruines high-tech qui flotte dans un vide violet : le lieu où les j
 ### 3.7 Arènes
 | Arène | Thème | Ennemis | MVP |
 |---|---|---|---|
-| Archipel Brisé | Îles, bateaux échoués | Pirates, utilisateurs de fruits | ✅ |
+| Ville envahie | Ville en ruines envahie par la faille | Pirates, utilisateurs de fruits | ✅ |
+| ~~Archipel Brisé~~ | Îles, bateaux échoués (supprimé le 2026-12-08, remplacé par la Ville envahie) | – | – |
 | Néo-Shibuya | Ville néon la nuit | Manieurs d'Échos | ❌ |
 | Temple Gelé | Montagne enneigée | Samouraïs, épéistes | ❌ |
 | Cœur de la Faille | Lave, gravité instable | Mélange + boss final | ❌ |
@@ -101,7 +102,7 @@ Mini-boss du MVP (vague 5) : **Quartier-maître Brisecoque**, un pirate costaud 
 
 ## 4. Le MVP (première version jouable)
 
-- 1 arène : **l'Archipel Brisé**
+- 1 arène : **la Ville envahie**
 - 1 Fruit (**Feu**), 1 Écho (**Gardien**), 3 armes (**Épée, Katana, Lance**)
 - Vagues 1 à 20 : mini-boss à la vague 5 (et 15), **Capitaine Vortex** à la vague 10 (et 20), puis difficulté qui continue de monter
 - Forge de base : **fabriquer + améliorer** (pas d'évolution)

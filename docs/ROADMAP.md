@@ -6,7 +6,7 @@
 |---|---|---|---|
 | M0 | Setup | ✅ | 3 / 3 |
 | M1 | Combat de base | ✅ | 9 / 9 |
-| M2 | Vagues | 🟨 | 9 / 11 |
+| M2 | Vagues | 🟨 | 10 / 11 |
 | M2b | Sensations de combat | 🟨 | 10 / 12 |
 | M2c | Le Nexus (hub) | 🟨 | 3 / 14 |
 | M3 | Progression | ⬜ | – |
@@ -101,7 +101,7 @@ gantt
 - la mort de tous les joueurs arrête la partie et la remet à zéro ;
 - on peut sauter à une vague précise pour tester (commande de debug réservée à Studio).
 
-**Ce que je peux jouer :** une vraie partie de vague infinie dans l'Archipel Brisé (sans récompenses).
+**Ce que je peux jouer :** une vraie partie de vague infinie dans la Ville envahie (sans récompenses). L'Archipel Brisé de départ a été supprimé.
 
 ---
 
