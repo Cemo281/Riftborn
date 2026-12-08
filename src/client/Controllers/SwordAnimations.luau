@@ -45,7 +45,7 @@ export type Clip = {
 	trail: { number }?, -- coups : fenêtre de la traînée, { début, fin } en secondes
 	looped: boolean?, -- garde : rejouée en boucle
 	priority: string?, -- "Idle" pour la garde (la marche et la course passent par-dessus), sinon Action
-	fx: string?, -- effet du pack en plus : "rise" (au début de la traînée), "slam" (à la fin, quand la lame touche le sol)
+	fx: string?, -- effet du pack en plus, à la fin de la traînée : "rise" (demi-cercles dans le plan du coup), "slam" (lame au sol)
 }
 
 local function p(x: number, y: number, z: number, rx: number, ry: number, rz: number): CFrame
@@ -911,7 +911,7 @@ local function onAnimationPlayed(character: Model, track: AnimationTrack)
 			SlashEffects.start(character, tool, duration, index == STANCE - 1)
 			local fx = CLIPS[index].fx
 			if fx == "rise" then
-				PackEffects.rise(character)
+				PackEffects.rise(character, tool, duration)
 			elseif fx == "slam" then
 				task.delay(duration, function()
 					if track.IsPlaying then

@@ -8,7 +8,8 @@
 	Rien ne tourne en boucle : la copie est détruite quand la dernière particule a disparu.
 
 	Utilisé par SwordAnimations pour les coups 3 et 4 du combo :
-	- rise : tranche montante (demi-cercles, onde, éclats de « Slash Genshin Pack ») devant le personnage.
+	- rise : tranche montante (« Slash Genshin Pack ») : les demi-cercles sont posés dans le plan du coup,
+	  centrés sur l'épaule et de la taille de l'arc de la pointe ; l'onde et les éclats au milieu de l'arc.
 	- slam : coup final abattu (choc au sol de « GiganticCrush » + gros impact de « BasicHit »).
 	Chaque client joue l'effet sur chaque personnage : les autres joueurs le voient aussi.
 	Si la banque manque (place sans le pack), les fonctions ne font rien.
@@ -133,21 +134,113 @@ local function shake(character: Model, strength: number, duration: number)
 	end)
 end
 
--- Tranche montante : demi-cercles, onde et éclats devant le personnage.
-function PackEffects.rise(character: Model)
-	local root = character:FindFirstChild("HumanoidRootPart")
+-- Pointe de la lame (monde) : bout de l'axe le plus long de la poignée, côté +, comme SlashEffects.
+local function bladeTip(handle: BasePart): Vector3
+	local size = handle.Size
+	local axis = if size.Z >= size.X and size.Z >= size.Y
+		then Vector3.zAxis
+		elseif size.Y >= size.X then Vector3.yAxis
+		else Vector3.xAxis
+	return handle.CFrame:PointToWorldSpace(axis * size:Dot(axis) / 2)
+end
+
+-- Demi-cercles du pack posés dans le plan du coup. Une particule « VelocityPerpendicular » est à plat
+-- face à sa vitesse ; sa partie brillante est vers le bas du monde à Rotation 0, et tourne dans le sens
+-- des aiguilles d'une montre vue de face (mesuré dans Studio). On vise le milieu de l'arc de la pointe.
+local function alignHalo(emitter: ParticleEmitter, normal: Vector3, bright: Vector3, diameter: number)
+	local down = -Vector3.yAxis
+	down = down - normal * down:Dot(normal)
+	if down.Magnitude < 1e-3 then
+		down = Vector3.xAxis - normal * normal.X -- plan horizontal : n'importe quelle référence dans le plan
+	end
+	down = down.Unit
+	local angle = math.deg(math.atan2(down:Cross(bright):Dot(-normal), down:Dot(bright)))
+	emitter.EmissionDirection = Enum.NormalId.Front
+	emitter.SpreadAngle = Vector2.zero
+	emitter.Rotation = NumberRange.new(angle)
+	emitter.RotSpeed = NumberRange.new(0)
+	emitter.LockedToPart = true
+	-- taille : la plus grande valeur de la courbe du pack devient le diamètre de l'arc
+	local biggest = 0
+	for _, point in emitter.Size.Keypoints do
+		biggest = math.max(biggest, point.Value)
+	end
+	if biggest > 0 then
+		local k = diameter / biggest
+		local points = {}
+		for _, point in emitter.Size.Keypoints do
+			table.insert(points, NumberSequenceKeypoint.new(point.Time, point.Value * k, point.Envelope * k))
+		end
+		emitter.Size = NumberSequence.new(points)
+	end
+end
+
+-- Tranche montante : on suit la pointe pendant la tranche (`duration` secondes), puis les demi-cercles
+-- sortent dans le plan du coup, centrés sur l'épaule et de la taille de l'arc ; l'onde et les éclats
+-- sortent au milieu de l'arc.
+function PackEffects.rise(character: Model, tool: Tool, duration: number)
+	local handle = tool:FindFirstChild("Handle")
+	local arm = character:FindFirstChild("Right Arm")
 	local source = bank()
 	local model = source and source:FindFirstChild(NAMES.rise)
 	local attachment = model and model:FindFirstChild("ParticleA", true)
-	if not (root and root:IsA("BasePart") and attachment and attachment:IsA("Attachment")) then
+	if not (handle and handle:IsA("BasePart") and arm and arm:IsA("BasePart") and attachment and attachment:IsA("Attachment")) then
 		return
 	end
-	local part = holder(root.CFrame * RISE_OFFSET)
-	local copy = attachment:Clone()
-	copy.Parent = part
-	part.Parent = workspace
-	burst(copy, part)
-	shake(character, RISE_SHAKE, RISE_SHAKE_TIME)
+
+	local points = { bladeTip(handle) }
+	local start = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		if not handle.Parent then
+			connection:Disconnect()
+			return
+		end
+		table.insert(points, bladeTip(handle))
+		if os.clock() - start < duration then
+			return
+		end
+		connection:Disconnect()
+
+		local first, middle, last = points[1], points[math.ceil(#points / 2)], points[#points]
+		local normal = (middle - first):Cross(last - middle)
+		local center = arm.CFrame:PointToWorldSpace(Vector3.new(0, 1, 0)) -- épaule
+		local part: Part
+		if normal.Magnitude < 1e-3 then
+			-- la pointe n'a presque pas bougé : effet simple devant le personnage
+			part = holder(character:GetPivot() * RISE_OFFSET)
+			local copy = attachment:Clone()
+			copy.Parent = part
+		else
+			normal = normal.Unit
+			local toMiddle = middle - center
+			toMiddle -= normal * toMiddle:Dot(normal)
+			local radius = math.max(toMiddle.Magnitude, 1)
+			part = holder(CFrame.new(center))
+			local halo = Instance.new("Attachment")
+			halo.Name = "Halo"
+			halo.Parent = part
+			halo.WorldCFrame = CFrame.lookAlong(center, normal)
+			local flash = Instance.new("Attachment")
+			flash.Name = "Flash"
+			flash.Parent = part
+			flash.WorldPosition = center + toMiddle
+			for _, emitter in attachment:GetChildren() do
+				if emitter:IsA("ParticleEmitter") then
+					local copy = emitter:Clone()
+					if copy.Name == "half circle" then
+						alignHalo(copy, normal, toMiddle.Unit, radius * 2.3)
+						copy.Parent = halo
+					else
+						copy.Parent = flash
+					end
+				end
+			end
+		end
+		part.Parent = workspace
+		burst(part, part)
+		shake(character, RISE_SHAKE, RISE_SHAKE_TIME)
+	end)
 end
 
 -- Coup final : choc au sol là où la pointe arrive, et gros impact au même endroit.
