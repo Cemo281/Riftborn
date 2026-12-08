@@ -15,6 +15,8 @@ local CombatService = require(ServerScriptService.Services.CombatService)
 local EnemyService = require(ServerScriptService.Services.EnemyService)
 local MovementService = require(ServerScriptService.Services.MovementService)
 local WaveService = require(ServerScriptService.Services.WaveService)
+local HubService = require(ServerScriptService.Services.HubService)
+local TrainingService = require(ServerScriptService.Services.TrainingService)
 
 -- Les Remotes d'abord : les services et les clients en ont besoin.
 Remotes.init()
@@ -22,6 +24,8 @@ CharacterService.init()
 CombatService.init()
 MovementService.init()
 EnemyService.init()
-WaveService.init() -- en dernier : lance la partie
+WaveService.init()
+TrainingService.init()
+HubService.init() -- en dernier : fait apparaître les joueurs au Nexus
 
 print("[Riftborn] Serveur démarré")

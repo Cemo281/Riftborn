@@ -56,18 +56,19 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 |---|---|
 | `Main` | Démarre tous les services dans le bon ordre. |
 | `Services/DataService` | Charge et sauvegarde les données des joueurs (seul accès au DataStore). |
-| `Services/CharacterService` | Fait apparaître les joueurs en R6 avec l'apparence de leur avatar (utilisé par `WaveService` à chaque apparition). |
+| `Services/CharacterService` | Fait apparaître les joueurs en R6 avec l'apparence de leur avatar (utilisé par `HubService` et `WaveService` à chaque apparition). |
 | `Services/CombatService` | Valide les attaques (cooldown, portée) et applique tous les dégâts (aucun si le personnage a l'attribut `Invincible`). |
 | `Services/MovementService` | Valide les esquives (cooldown) et rend le personnage invincible un court instant (attribut `Invincible`). |
 | `Services/EnemyService` | Fait apparaître, suit et retire les ennemis ; choisit leur comportement (`behavior` de la config : module de `Bosses/`, sinon `EnemyAI`). |
-| `Services/WaveService` | Gère les états des vagues, la montée de la difficulté, la défaite et la réapparition des joueurs (`CharacterAutoLoads` coupé) ; commande de debug `/vague N` dans Studio. |
+| `Services/WaveService` | Joue une mission (une seule à la fois par serveur, pour le groupe parti d'un portail) : états des vagues, montée de la difficulté, défaite puis retour des joueurs au Nexus, réapparition des morts à la vague suivante ; commande de debug `/vague N` dans Studio (lance une mission à la vague N, ou y saute en pleine mission). |
 | `Services/ProgressionService` | XP, niveaux, points de stats, effets des stats, remise à zéro. |
 | `Services/LootService` | Tire au sort les drops (or, matériaux, plans) à la mort d'un ennemi. |
 | `Services/InventoryService` | Matériaux, plans, armes possédées, équipement. |
 | `Services/ForgeService` | Fabrication et amélioration des armes, déblocage dans le Codex. |
 | `Services/PowerService` | Équipe et déclenche le pouvoir du joueur (Fruit ou Écho). |
-| `Services/HubService` | Nexus et Portail : envoie le joueur dans l'arène et le ramène. |
-| `Enemies/EnemyAI` | Comportement d'un ennemi normal : poursuivre et attaquer (fonctions réutilisées par les boss). Tout droit si la voie est libre, sinon chemin calculé (PathfindingService) ; saute et recalcule s'il est bloqué. |
+| `Services/HubService` | Nexus : arrivée et réapparition au `Nexus.Jeu.PlayerSpawn` (`CharacterAutoLoads` coupé), chute dans le vide renvoyée au spawn sans mourir, attribut `Zone` du joueur (`Nexus` / `Mission`), portails de mission (attributs `Nom`, `Etat`, `Decompte`, `Joueurs`, `JoueursMax` ; départ du groupe du cercle à la fin du compte à rebours). |
+| `Services/TrainingService` | Zone d'entraînement du Nexus : mannequins R6 qui ne meurent jamais, DPS des 5 dernières secondes au-dessus de chacun, mannequin sparring qui frappe lentement avec un signal (jamais mortel). |
+| `Enemies/EnemyAI` | Comportement d'un ennemi normal : poursuivre et attaquer le joueur de la mission (`Zone = "Mission"`) le plus proche (fonctions réutilisées par les boss). Tout droit si la voie est libre, sinon chemin calculé (PathfindingService) ; saute et recalcule s'il est bloqué. |
 | `Enemies/Bosses/Brisecoque` | Mini-boss : charge en ligne droite. |
 | `Enemies/Bosses/CapitaineVortex` | Boss : aspiration puis onde de choc. |
 | `Enemies/Bosses/Telegraph` | Signaux visibles avant les attaques des boss (contour, ligne et disque au sol) et aides communes. |
@@ -104,6 +105,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Types` | Types Luau partagés (données joueur, arme, ennemi…). |
 | `Data/Weapons` | Armes : dégâts, portée, cooldown, rareté, recette, coût d'amélioration. |
 | `Data/Enemies` | Ennemis et boss : PV, dégâts, vitesse, table de drops. |
+| `Data/Missions` | Portails de mission : nom affiché, map, scellé ou non, compte à rebours (10 s), joueurs max (4). |
 | `Data/Waves` | Durées, et `Waves.get(n)` : composition de la vague n (selon `firstWave` / `spawnWeight` des ennemis), boss, multiplicateurs de PV et de dégâts. |
 | `Data/Fruits` | Fruits Primordiaux : dégâts, cooldown, effets. |
 | `Data/Echoes` | Échos : capacité, cooldown, bonus par niveau. |

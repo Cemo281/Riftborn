@@ -79,12 +79,16 @@ function EnemyAI.isAlive(brain: Brain): boolean
 end
 
 -- Renvoie le joueur vivant le plus proche de `from` : son Humanoid, sa racine et la distance.
+-- Seuls les joueurs de la mission (`Zone = "Mission"`) sont visés : ceux du Nexus sont ignorés.
 function EnemyAI.findNearestPlayer(from: Vector3): (Humanoid?, BasePart?, number)
 	local bestHumanoid: Humanoid? = nil
 	local bestRoot: BasePart? = nil
 	local bestDistance = math.huge
 
 	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("Zone") ~= "Mission" then
+			continue
+		end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
