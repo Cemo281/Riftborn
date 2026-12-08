@@ -150,6 +150,24 @@ stateDiagram-v2
   - Contenu : jouer les vagues 1 à 20 (avec la commande de debug) et ajuster les chiffres.
   - Test : vagues 1 à 20 jouables, difficiles à la fin ; aucune erreur dans l'Output.
 
+- [ ] **T2.11 : Les vagues se jouent dans la Ville envahie**
+  - Scripts : `ServerScriptService.Services.WaveService` (et `ServerScriptService.Main` si besoin)
+  - Dépend de : T2.9
+  - Contenu : la partie utilise `Workspace.VilleEnvahie.Jeu` au lieu de `Workspace.Arena` : ennemis aux 4 portails (`Jeu.SpawnPoints`), joueurs à `Jeu.PlayerSpawn` (arrivée, réapparition, retour après une défaite). L'ambiance de la ville (`VilleEnvahie.Ambiance`, voir `tools/map/ambiance.luau`) est appliquée au démarrage du serveur. Le centre utilisé par les vagues = le centre de la place. `Arena` reste dans la place, inutilisée (elle sera retirée plus tard).
+  - Test : en Play, le joueur apparaît sur la place, les ennemis sortent des 4 portails et arrivent jusqu'à lui (pas coincés dans le décor), la vague 5 (Brisecoque) et la vague 10 (Vortex) marchent ; aucune erreur.
+
+- [ ] **T2.12 : Bouton « Démarrer » (côté serveur)**
+  - Scripts : `ServerScriptService.Services.WaveService`
+  - Dépend de : T2.11
+  - Contenu : la partie ne part plus toute seule. En `Attente`, le serveur attend le Remote `StartGame` (déjà dans `Remotes`) : un joueur vivant le déclenche, la partie démarre pour tout le serveur. Ignoré hors `Attente`, limité (pas de spam). Après une défaite : retour en `Attente`, donc au menu. La commande de debug `/vague N` démarre aussi la partie directement à la vague N.
+  - Test : en Play, rien ne se passe avant `StartGame` ; `FireServer` lance la vague 1 ; un 2e appel pendant le combat est ignoré ; après une défaite, l'état repasse à `Attente` et attend un nouveau clic.
+
+- [ ] **T2.13 : Interface futuriste, animée et apocalyptique (menu « Démarrer » + HUD des vagues)**
+  - Scripts : `StarterPlayerScripts.Controllers.UiStyle` (nouveau : couleurs, polices, effets réutilisables), `StarterPlayerScripts.Controllers.MenuController` (nouveau), `StarterPlayerScripts.Controllers.HudController`, `StarterPlayerScripts.Main`
+  - Dépend de : – (le clic ne lance une vraie partie qu'une fois T2.12 dans `main`)
+  - Contenu : écran d'accueil affiché quand `WaveState` = `Attente` : titre RIFTBORN, gros bouton DÉMARRER (`StartGame:FireServer()`), caméra qui tourne lentement au-dessus de la ville ; il disparaît en fondu quand la partie démarre et revient après une défaite. Style **futuriste** (cadres anguleux, fines lignes lumineuses, police technique), **apocalyptique** (fond sombre, orange-rouge de braises et de faille, fissures, légère usure) et **animé** (titre qui grésille comme un écran abîmé, bouton qui pulse et réagit au survol et au clic, lignes de balayage, apparitions en glissé). Le HUD des vagues (numéro, compte à rebours, ennemis restants, écran de défaite) passe dans le même style **en restant aussi lisible et simple qu'aujourd'hui** (le développeur aime l'affichage simple). Jouable au doigt (gros bouton, mobile et manette).
+  - Test : en Play, le menu s'affiche, le clic (vrai clic `user_mouse_input`) envoie `StartGame`, le menu disparaît ; le HUD montre la vague dans le nouveau style ; captures d'écran à montrer au développeur ; aucune erreur.
+
 ## M2b : Sensations de combat
 
 Règle commune : le client joue les animations et les effets tout de suite ; le serveur valide tout (portée, cooldowns, invincibilité).
@@ -245,6 +263,8 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Version « plus énervée » (retour : « plus classe, plus d'impact, plus dynamique, plus énervé ») : mêmes arcs, autre rythme et autre corps. Armé tenu plus longtemps, tranche plus sèche (4 images au lieu de 6), pose d'impact tenue (`RETIME` dans `tools/epee_coup.py`) ; corps 1,6 fois plus accroupi et 1,25 fois plus penché ; vraie fente (jambes écartées juste assez pour garder les pieds au sol, calculé : écart < 0,25 stud) ; tête qui garde le regard vers l'avant. Élan 2,2 studs (3,5 au coup final). Secousse de caméra du joueur au coup 3 (légère) et au coup final (forte). Durées 0,93 / 0,9 / 0,87 / 1,03 s. Testé en Play : 4 coups, effets et secousse, aucune erreur.
   - Demi-cercles du coup 3 dans le sens du coup (retour : « le halo dans le même sens que le coup ») : `PackEffects.rise` suit la pointe pendant la tranche, puis pose les demi-cercles dans le plan de son arc, centrés sur l'épaule, diamètre = 2,3 × le rayon de l'arc, partie brillante sur le milieu du chemin de la pointe (rotation calculée : à 0°, la partie brillante est vers le bas, puis elle tourne dans le sens des aiguilles d'une montre vue de face). L'onde et les éclats sortent au milieu de l'arc. Vérifié à l'image (chemin de la pointe sur la partie brillante) et en Play, aucune erreur.
   - Validé par le développeur (« magnifique ») et publié par Open Cloud (`tools/epee_rbxmx.py`, fichiers dans `Riftborn-uploads/animations/epee-4coups`), vérifié identique au module (écart 0 sur toutes les poses) et testé en Play avec les IDs publiés. IDs : coups 91109047696981, 109814499776728, 108290980207877, 71511660352271 ; garde 121339130297209.
+
+- [ ] **T2b.12 : Roulade (esquive animée)**
   - Scripts : `StarterPlayerScripts.Controllers.MovementController` (partie esquive seulement), `ReplicatedStorage.Shared.Data.Animations` (section `Roll`)
   - Dépend de : T2b.9, et T2b.10 ramenée dans `main` (même fichier `MovementController`)
   - Contenu : l'esquive actuelle (dash, invincibilité, cooldown) devient une roulade animée en R6, dans le même style que les autres animations. Même distance et même durée d'invincibilité : on change ce qu'on voit, pas les règles.

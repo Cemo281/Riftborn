@@ -1,6 +1,31 @@
 # RIFTBORN : Travail en parallèle
 
-## Tour 2 : animations R6 (M2b)
+## Tour 3 : la ville, le bouton « Démarrer » et le style d'interface
+
+Prérequis déjà fait sur `main` : le Remote `StartGame` est dans `Remotes` (aucun lot ne touche à ce fichier).
+
+| Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
+|---|---|---|---|---|
+| **H : Roulade** | `feat/roulade` | T2b.12 | `MovementController` (esquive seulement), `Data/Animations` (section `Roll`), nouveaux modules de son choix | Tests moyens + publication d'animation |
+| **I : Partie dans la ville** | `feat/ville-demarrer` | T2.11 → T2.12 | `WaveService`, `Main` serveur, place : `VilleEnvahie` (lecture seulement, sauf repères manquants dans `VilleEnvahie.Jeu`) | Tests moyens |
+| **J : Interface** | `ui/style-menu` | T2.13 | `Controllers/UiStyle` (nouveau), `Controllers/MenuController` (nouveau), `HudController`, `Main` client | Tests courts + captures |
+
+**Contrats :**
+- **État de la partie (I → J)** : l'attribut `WaveState` de `ReplicatedStorage` garde ses valeurs (`Attente`, `Pause`, `Combat`, `Defaite`…). Le menu s'affiche en `Attente`. Si I ajoute un état, il l'ajoute sans renommer les autres.
+- **Démarrer (J → I)** : le client fait `StartGame:FireServer()` sans argument. Le serveur décide seul (ignore la demande hors `Attente`).
+- **Caméra (J)** : la caméra du menu vise le centre de la place, lu dans `VilleEnvahie.Jeu.PlayerSpawn`. Elle redevient `Custom` quand le menu disparaît.
+- J peut tester son menu avant que I soit dans `main` : sans I, la partie démarre encore seule, donc le menu disparaît aussitôt. Pour le tester, J force l'affichage (ex. variable de test), puis refait un test complet après I.
+
+**Ordre** : les 3 tout de suite. I est court : quand il a fini et qu'il est dans `main`, J fait son test complet (clic → vague 1 → défaite → retour au menu).
+
+**Messages :**
+- **H** : `Charge le skill riftborn-dev. Tu es l'agent du lot H de docs/PARALLELE.md (tour 3) : crée ton worktree et ta branche feat/roulade, puis fais T2b.12. Lis docs/REFERENCES.md. Ne modifie que les fichiers de ton lot.`
+- **I** : `Charge le skill riftborn-dev. Tu es l'agent du lot I de docs/PARALLELE.md (tour 3) : crée ton worktree et ta branche feat/ville-demarrer, puis fais T2.11 et T2.12 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **J** : `Charge le skill riftborn-dev. Tu es l'agent du lot J de docs/PARALLELE.md (tour 3) : crée ton worktree et ta branche ui/style-menu, puis fais T2.13. Montre-moi des captures du menu et du HUD avant de finir. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+
+---
+
+## Tour 2 : animations R6 (M2b) (F et G faits, H reporté au tour 3)
 
 **Avant de lancer les agents :** T2b.9 (passage en R6) doit être fait et vérifié.
 

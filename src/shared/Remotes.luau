@@ -13,6 +13,7 @@ local EVENT_NAMES = {
 	"AttackRequest", -- C -> S : le joueur veut attaquer
 	"DamageDealt", -- S -> C : afficher un nombre de dégâts
 	"DashRequest", -- C -> S : le joueur esquive (le serveur valide et rend invincible)
+	"StartGame", -- C -> S : bouton « Démarrer » (le serveur lance la partie si elle est en Attente)
 }
 
 local FOLDER_NAME = "Remotes"
