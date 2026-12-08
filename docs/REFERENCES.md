@@ -28,6 +28,11 @@ Les trois références sont des animations **R6** (personnage en 6 blocs), comme
 - **Cycle rapide** : environ 0,5 s pour deux pas.
 - **Effet 2D de vent ou de poussière** en tourbillon autour des jambes, par moments (démarrage ou accélération).
 
+## Roulade : `mouvement/roulade.mp4` (10 s, esquives dans plusieurs directions, rig R6)
+
+- Passage vu de profil vers 3,8 s, relevé à 30 i/s : petit appel (~3 images), **plongeon** où le corps bascule à l'horizontale, bras tendus devant dans l'axe du corps, jambes tendues derrière, en l'air ~3 images ; puis mains et tête au sol, les jambes passent par-dessus ; demi-tour rapide en boule (~4 images) ; sortie assise, accroupi, relevé.
+- Traînées blanches derrière le personnage pendant le plongeon et la boule (non reprises pour l'instant).
+
 ## Marche : `mouvement/marche.mp4` (4,5 s, animation de marche vue de face, rig R6)
 
 - **Marche calme et souple** : environ 1 s pour deux pas.

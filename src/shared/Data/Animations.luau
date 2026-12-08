@@ -25,7 +25,7 @@ local Animations = {
 
 	-- T2b.12 : roulade (esquive)
 	Roll = {
-		roll = "",
+		roll = "rbxassetid://113571775273578",
 	},
 }
 

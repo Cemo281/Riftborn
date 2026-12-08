@@ -7,7 +7,7 @@
 | M0 | Setup | ✅ | 3 / 3 |
 | M1 | Combat de base | ✅ | 9 / 9 |
 | M2 | Vagues | 🟨 | 10 / 11 |
-| M2b | Sensations de combat | 🟨 | 10 / 12 |
+| M2b | Sensations de combat | 🟨 | 11 / 12 |
 | M2c | Le Nexus (hub) | 🟨 | 6 / 14 |
 | M3 | Progression | ⬜ | – |
 | M4 | Forge | ⬜ | – |

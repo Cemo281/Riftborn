@@ -257,11 +257,12 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Demi-cercles du coup 3 dans le sens du coup (retour : « le halo dans le même sens que le coup ») : `PackEffects.rise` suit la pointe pendant la tranche, puis pose les demi-cercles dans le plan de son arc, centrés sur l'épaule, diamètre = 2,3 × le rayon de l'arc, partie brillante sur le milieu du chemin de la pointe (rotation calculée : à 0°, la partie brillante est vers le bas, puis elle tourne dans le sens des aiguilles d'une montre vue de face). L'onde et les éclats sortent au milieu de l'arc. Vérifié à l'image (chemin de la pointe sur la partie brillante) et en Play, aucune erreur.
   - Validé par le développeur (« magnifique ») et publié par Open Cloud (`tools/epee_rbxmx.py`, fichiers dans `Riftborn-uploads/animations/epee-4coups`), vérifié identique au module (écart 0 sur toutes les poses) et testé en Play avec les IDs publiés. IDs : coups 91109047696981, 109814499776728, 108290980207877, 71511660352271 ; garde 121339130297209.
 
-- [ ] **T2b.12 : Roulade (esquive animée)**
+- [x] **T2b.12 : Roulade (esquive animée)**
   - Scripts : `StarterPlayerScripts.Controllers.MovementController` (partie esquive seulement), `ReplicatedStorage.Shared.Data.Animations` (section `Roll`)
   - Dépend de : T2b.9, et T2b.10 ramenée dans `main` (même fichier `MovementController`)
   - Contenu : l'esquive actuelle (dash, invincibilité, cooldown) devient une roulade animée en R6, dans le même style que les autres animations. Même distance et même durée d'invincibilité : on change ce qu'on voit, pas les règles.
   - Test : Q ou B déclenche la roulade ; l'animation dure tout le dash ; l'invincibilité marche toujours ; aucune erreur.
+  - Fait : module `Controllers/RollAnimation` (poses clés lissées, 60 poses/s ; corps calé au sol pendant la boule), sur la référence `mouvement/roulade.mp4` : appel, plongeon bras tendus en l'air, mains et tête au sol, boule, sortie assise, relevé (0,5 s). Élan de 0,3 s qui ralentit (même distance, 12 studs ; avant 0,18 s) pour couvrir l'invincibilité de 0,3 s ; personnage tourné vers la direction de l'esquive. Validé par le développeur (« très bien », à améliorer plus tard), publié par Open Cloud (`tools/roulade_rbxmx.py`, fichiers dans `Riftborn-uploads/animations/roulade`), identique au module (écart < 0,00001) et testé en Play avec l'ID publié : 113571775273578.
 
 - [ ] **T2b.8 : Validation du ressenti**
   - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers
