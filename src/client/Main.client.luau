@@ -14,6 +14,12 @@ local EffectsController = require(Controllers:WaitForChild("EffectsController"))
 local HudController = require(Controllers:WaitForChild("HudController"))
 local MovementController = require(Controllers:WaitForChild("MovementController"))
 local NexusDecor = require(Controllers:WaitForChild("NexusDecor"))
+local PortalController = require(Controllers:WaitForChild("PortalController"))
+local StationController = require(Controllers:WaitForChild("StationController"))
+local TitleController = require(Controllers:WaitForChild("TitleController"))
+
+-- L'écran titre d'abord : il s'affiche dès la connexion.
+TitleController.init()
 
 -- Attend que le serveur ait créé les Remotes avant de lancer les controllers.
 Remotes.get("AttackRequest")
@@ -22,6 +28,8 @@ EffectsController.init()
 HudController.init()
 MovementController.init()
 NexusDecor.init()
+PortalController.init()
+StationController.init()
 -- Flou de course (Controllers/RunBlurController) coupé : jugé moche, à retravailler.
 
 print("[Riftborn] Client démarré")

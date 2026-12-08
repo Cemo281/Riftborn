@@ -302,23 +302,26 @@ Le lieu où les joueurs se retrouvent entre deux missions. **Style : futuriste, 
   - Contenu : des mannequins R6 aux emplacements `Nexus.Jeu.Entrainement.Mannequins` : on peut les frapper avec tout le combo, ils affichent les dégâts (comme les ennemis), ne meurent jamais (PV remis au maximum) et n'attaquent pas. Au-dessus de chacun, les dégâts des 5 dernières secondes (DPS). Un mannequin « sparring » frappe lentement, avec un signal visible, pour s'entraîner à l'esquive (dégâts faibles, jamais mortels au Nexus).
   - Test : en Play, le combo touche les mannequins, les nombres et le DPS s'affichent, ils ne meurent pas ; le sparring frappe et l'esquive l'évite ; aucune erreur.
 
-- [ ] **T2c.6 : Interface bleu-violet et écran titre**
+- [x] **T2c.6 : Interface bleu-violet et écran titre**
   - Scripts : `StarterPlayerScripts.Controllers.UiStyle` (nouveau : couleurs, polices, effets réutilisables), `StarterPlayerScripts.Controllers.TitleController` (nouveau), `StarterPlayerScripts.Controllers.HudController`, `StarterPlayerScripts.Main`
   - Dépend de : –
   - Contenu : style commun **futuriste** (cadres anguleux, fines lignes lumineuses, police technique), **apocalyptique** (fond sombre, fissures, légère usure, grésillements) et **animé** (apparitions en glissé, lignes de balayage, texte qui grésille), **tout en bleu électrique et violet** ; le rouge seulement pour les dégâts et les alertes. Écran titre **à la connexion seulement** : titre RIFTBORN, gros bouton ENTRER, caméra qui tourne lentement au-dessus du Nexus, fondu vers le jeu. Le HUD des vagues (numéro, compte à rebours, ennemis restants, écran de défaite) passe dans ce style **en restant aussi simple et lisible qu'aujourd'hui**, et il est caché quand le joueur est au Nexus (`Zone`). Jouable au doigt et à la manette.
   - Test : en Play, l'écran titre s'affiche, un vrai clic (`user_mouse_input`) sur ENTRER le ferme ; le HUD apparaît avec `Zone = "Mission"` et disparaît avec `Nexus` ; captures montrées au développeur ; aucune erreur.
+  - Fait (2026-12-08) : `UiStyle` (palette de `docs/NEXUS.md`, Michroma + Builder Sans, cadres à coins coupés dessinés en pièces sans CanvasGroup pour marcher aussi dans les BillboardGui, boutons qui pulsent, grésillement bleu-violet, balayage, glissés). Écran titre : caméra en orbite autour du cristal (déduit de `Nexus.Jeu.PlayerSpawn`, sinon le personnage), fissures violettes qui pulsent, cendres qui montent, autres interfaces cachées pendant l'écran titre, fondu au noir de 0,6 s ; ENTRER au clic, à Entrée ou à la manette. HUD : VAGUE N dans un cadre anguleux, « N ennemis » ou « Vague suivante dans N », MISSION ÉCHOUÉE en rouge ; visible si `Zone` = `Mission` (sans attribut : dès qu'une partie est en cours). Barres de PV des ennemis rouge-magenta avec traînée. Testé en Play : vrai clic sur ENTRER, Entrée, caméra rendue au personnage, HUD caché au Nexus et visible en mission, écran de défaite ; aucune erreur.
 
-- [ ] **T2c.7 : Panneaux des portails**
+- [x] **T2c.7 : Panneaux des portails**
   - Scripts : `StarterPlayerScripts.Controllers.PortalController` (nouveau)
   - Dépend de : T2c.6 (`UiStyle`)
   - Contenu : au-dessus de chaque portail, un panneau holographique (`BillboardGui` ou `SurfaceGui`, côté client) lu dans les attributs du portail : nom de la mission, état (ouvert, scellé, en mission), compte à rebours et nombre de joueurs dans le cercle. Quand le joueur local est dans le cercle : grand compte à rebours au centre de l'écran (« Départ dans 7 »), puis fondu au départ.
   - Test : en changeant les attributs à la main (avant que L soit dans `main`), puis en vrai avec L : le panneau suit l'état et le compte à rebours ; captures ; aucune erreur.
+  - Fait (2026-12-08) : panneau holographique (BillboardGui de 24 × 10,7 studs, dessiné à 360 × 160 px puis mis à l'échelle) sur la Part `Panneau`, rattaché à nouveau si elle revient avec le streaming. Badges OUVERT (cyan), DÉCOMPTE N (bleu qui pulse), EN MISSION (violet), SCELLÉ (gris, sceau hexagonal qui tourne), « N / 4 » et 4 losanges (attribut `JoueursMax` s'il existe). Dans le cercle : anneau de 24 traits qui se vide, grand chiffre, nom de la mission ; flash violet quand `Zone` passe à `Mission`. Testé en Play avec un faux Nexus et des attributs posés à la main (les 4 états, décompte, départ). **À refaire en vrai quand le lot L sera dans `main`.**
 
-- [ ] **T2c.8 : Stands du Nexus (coquilles)**
+- [x] **T2c.8 : Stands du Nexus (coquilles)**
   - Scripts : `StarterPlayerScripts.Controllers.StationController` (nouveau)
   - Dépend de : T2c.6 (`UiStyle`)
   - Contenu : un `ProximityPrompt` (créé côté client, touche F, car E est réservée au pouvoir) sur le `Comptoir` de chaque stand (`Boutique`, `Forge`, `Dechetterie`). Il ouvre la fenêtre du stand dans le style commun : titre, onglets prévus (Boutique : Acheter ; Forge : Fabriquer, Améliorer ; Déchetterie : Vendre les objets lâchés) et un message « Bientôt disponible ». Fermeture : bouton X, Échap ou B, ou en s'éloignant. Une seule fenêtre ouverte à la fois.
   - Test : en Play, s'approcher d'un comptoir → l'invite apparaît ; l'ouvrir (vrai clic ou touche F simulée) → la bonne fenêtre ; s'éloigner la ferme ; captures ; aucune erreur.
+  - Fait (2026-12-08) : invite « Ouvrir » (F, manette X) sur chaque `Comptoir`, fenêtre 720 × 460 au plus (90 % de l'écran sur mobile) : icône dessinée, titre, onglets (Boutique : Acheter ; Forge : Fabriquer, Améliorer ; Déchetterie : Vendre), grille holographique et BIENTÔT DISPONIBLE. Fermeture : X, Échap, B ou à plus de 16 studs du comptoir. Testé en Play : touche F, vrai clic sur un onglet, Échap, éloignement ; aucune erreur. Échap ouvre aussi le menu de Roblox (impossible à empêcher) : B ou X restent les fermetures propres.
 
 ### Passes Blender (lot K, après T2c.2, une à la fois, méthode : `docs/NEXUS.md` § 8)
 
