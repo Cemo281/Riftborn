@@ -7,7 +7,7 @@
 
 > **Changement du 2026-12-09 : le Nexus est une ville, plus une plateforme dans le vide.** La version « plateforme qui flotte » faisait trop futuriste générique. Le texte ci-dessous remplace l'ancienne idée ; le plan (§ 4), les zones (§ 5) et les repères (§ 9) ne changent pas.
 
-**Le Nexus est la ville basse, le dernier refuge des gens d'en bas.** Une ville cyberpunk pauvre : des immeubles de béton sale serrés les uns contre les autres, des pièces en tôle ajoutées sur les façades, du linge aux balcons, des câbles qui pendent au-dessus des rues, des enseignes néon qui grésillent, des étals de marché, des abris de fortune, des braseros, des flaques et une pluie fine. Au loin, derrière la brume, **la ville haute** : des tours propres et éclairées, inaccessibles (ceux d'en haut). Au centre, la place du marché s'est construite autour du **cristal de faille** planté dans une vieille fontaine à sec ; les fissures violettes de la faille courent dans le sol.
+**Le Nexus est la ville basse, le dernier refuge des gens d'en bas.** Une ville cyberpunk pauvre : des immeubles de béton sale serrés les uns contre les autres, des pièces en tôle ajoutées sur les façades, du linge aux balcons, des câbles qui pendent au-dessus des rues, des enseignes néon qui grésillent, des étals de marché, des abris de fortune, des braseros, des flaques. Au loin, derrière la brume, **la ville haute** : des tours propres et éclairées, inaccessibles (ceux d'en haut). Au centre, la place du marché s'est construite autour du **cristal de faille** planté dans une vieille fontaine à sec ; les fissures violettes de la faille courent dans le sol.
 
 Trois mots pour chaque choix : **ville** (rues, trottoirs, façades, enseignes : on doit croire qu'on y vit), **pauvre** (béton taché, tôle, bâches, carton, objets rafistolés, rien de neuf), **cyberpunk** (néons roses et cyan dans la nuit, hologrammes abîmés, la faille violette).
 
@@ -30,7 +30,7 @@ Maquette en blocs : `tools/map/nexus.luau` (sections 1 « Place », 2 « Rues »
 | Alerte, dégâts (rare) | rouge rose | `#FF3B5C` | Neon |
 | Ville : enseignes | rose néon | `#FF4FD8` | Neon |
 | Ville : fenêtres, lampes, feu | ambre | `#E8A05A` | Neon (peu) |
-| Ville : béton sale | gris bleu, brun, vert de gris | `#3A3F4A` `#4A4038` `#35413F` | Concrete, Brick |
+| Ville : béton sale | gris bleu, brun, vert de gris | `#3A3F4A` `#4A4038` `#35413F` | Concrete, Plaster ; la brique seulement par plaques (enduit tombé), jamais un immeuble entier |
 | Ville : sol | asphalte | `#1C1D23` | Asphalt |
 
 Règles :
