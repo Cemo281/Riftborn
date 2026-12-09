@@ -706,25 +706,6 @@ morceau("Rues", function(f)
 			caisseBois(f, P(q.X, 0.8, q.Y) * CFrame.Angles(0, dr(0, 3), 0), dr(1.5, 2.2))
 		end
 	end
-	-- pluie fine au-dessus de la place et des rues
-	local nuage = part(f, Vector3.new(220, 1, 220), P(0, 70, 10), C.holo, M.SmoothPlastic)
-	nuage.Name = "Pluie"
-	nuage.Transparency = 1
-	deco(nuage)
-	particules(nuage, {
-		Texture = "rbxasset://textures/particles/sparkles_main.dds",
-		Orientation = Enum.ParticleOrientation.VelocityParallel,
-		Color = ColorSequence.new(hex("9FB4E8")),
-		LightEmission = 0.2,
-		LightInfluence = 0.6,
-		Size = NumberSequence.new(0.3),
-		Squash = NumberSequence.new(2.5), -- > 0 : gouttes étirées en hauteur
-		Transparency = NumberSequence.new(0.35),
-		Lifetime = NumberRange.new(1.1, 1.3),
-		Rate = 2500,
-		Speed = NumberRange.new(60, 70),
-		EmissionDirection = Enum.NormalId.Bottom,
-	})
 end)
 
 -- 3. Portes des Failles (terrasse nord) --------------------------------------------
@@ -1273,14 +1254,15 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 		base = 0.5
 	end
 	local couleur = au(BETONS)
-	part(m, Vector3.new(w, h, d), P(x, base + h / 2, z), couleur, dchance(0.3) and M.Brick or M.Concrete)
+	part(m, Vector3.new(w, h, d), P(x, base + h / 2, z), couleur, dchance(0.35) and M.Plaster or M.Concrete)
+	local loin = math.sqrt(x * x + z * z) > 190
 	local faces = { { Vector3.new(0, 0, -1), w }, { Vector3.new(0, 0, 1), w }, { Vector3.new(-1, 0, 0), d }, { Vector3.new(1, 0, 0), d } }
 	for _, fc in faces do
 		local n, largeur = fc[1], fc[2]
 		local cx, cz = x + n.X * w / 2, z + n.Z * d / 2
 		-- repère de façade : X le long du mur, Y vers le haut, −Z vers la rue
 		local fcf = CFrame.lookAt(V(cx, base, cz), V(cx + n.X, base, cz + n.Z))
-		local versRue = detail and reserve(cx + n.X * 9, cz + n.Z * 9, 0)
+		local versRue = detail and (reserve(cx + n.X * 9, cz + n.Z * 9, 0) or reserve(cx + n.X * 18, cz + n.Z * 18, 0))
 		local etages = math.floor((h - 5) / 6)
 		if versRue then
 			-- fenêtres : bande sombre par étage, quelques-unes allumées
@@ -1294,6 +1276,24 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 						neon(m, Vector3.new(1.8, 1.9, 0.12), fcf * CFrame.new(u, y, -0.12), au(FENETRES)).Transparency = dr(0.15, 0.5)
 					end
 				end
+			end
+			-- enduit tombé : la brique apparaît par plaques
+			if dchance(0.5) then
+				for _ = 1, rngD:NextInteger(1, 2) do
+					local pw, ph = dr(2.5, 5.5), dr(2, 4.5)
+					deco(part(m, Vector3.new(pw, ph, 0.08), fcf * CFrame.new(dr(-largeur / 2 + pw / 2, largeur / 2 - pw / 2), dr(5, math.max(6, h - 3)), -0.03), au({ hex("5A3A32"), hex("4A3430"), hex("634238") }), M.Brick))
+				end
+			end
+			-- coulures sombres sous les fenêtres
+			for _ = 1, rngD:NextInteger(1, 3) do
+				local hc = dr(4, math.max(5, h * 0.5))
+				local c = deco(part(m, Vector3.new(dr(0.6, 1.6), hc, 0.06), fcf * CFrame.new(dr(-largeur / 2 + 1, largeur / 2 - 1), h - hc / 2 - dr(0, h * 0.3), -0.02), hex("16151C"), M.Concrete))
+				c.Transparency = 0.55
+			end
+			-- corniche en haut, bandeau tous les deux étages
+			deco(part(m, Vector3.new(largeur + 0.4, 0.6, 0.6), fcf * CFrame.new(0, h - 0.3, -0.3), C.betonSombre, M.Concrete), true)
+			for e = 2, etages, 2 do
+				deco(part(m, Vector3.new(largeur + 0.2, 0.35, 0.4), fcf * CFrame.new(0, e * 6 + 0.6, -0.2), C.betonSombre, M.Concrete))
 			end
 			-- rez-de-chaussée : rideau de fer, ou échoppe avec auvent et enseigne
 			local lv = math.min(largeur - 2, 8)
@@ -1352,9 +1352,9 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 			end
 			-- points d'accroche des câbles qui traversent la rue
 			table.insert(ancres, (fcf * CFrame.new(dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24)), -0.3)).Position)
-		elseif etages > 0 and dchance(0.6) then
-			-- façade de fond : quelques fenêtres allumées, vues de loin
-			for _ = 1, rngD:NextInteger(1, math.max(1, math.floor(etages / 2))) do
+		elseif not loin and etages > 0 and dchance(0.5) then
+			-- façade de fond : une ou deux fenêtres allumées, vues de loin
+			for _ = 1, rngD:NextInteger(1, 2) do
 				local e = rngD:NextInteger(1, etages)
 				neon(m, Vector3.new(1.8, 1.9, 0.12), fcf * CFrame.new(dr(-largeur / 2 + 1.5, largeur / 2 - 1.5), e * 6 + 2.5, -0.06), au(FENETRES)).Transparency = dr(0.2, 0.5)
 			end
@@ -1362,7 +1362,7 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 	end
 	-- toit : citerne, cabane, antenne ; feu rouge en haut des plus hautes
 	local toit = base + h
-	if detail or dchance(0.4) then
+	if detail then
 		if dchance(0.45) then
 			local cx, cz = x + dr(-w / 4, w / 4), z + dr(-d / 4, d / 4)
 			cylindre(m, 3.5, 3.5, P(cx, toit + 2.25, cz), au(TOLES), M.Metal)
