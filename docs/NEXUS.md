@@ -43,12 +43,19 @@ Même format que `VilleEnvahie.Ambiance`, appliqué côté client par `NexusDeco
 
 | Réglage | Valeur |
 |---|---|
-| `ClockTime` | 0 (nuit), `StarCount` 5000, soleil et lune cachés |
-| `Ambient` / `OutdoorAmbient` | `#1A1030` / `#2A1E50` |
-| `Brightness` | 1,5 |
-| `Atmosphere` | densité 0,35, `Color` `#6A4CFF`, `Decay` `#1A0F3A`, `Glare` 0,3, `Haze` 2 |
-| `Bloom` | intensité 1, taille 30, seuil 0,9 (les néons rayonnent) |
-| `ColorCorrection` | contraste 0,15, saturation 0,1, teinte `#DCD6FF` |
+Ambiance de nuit façon Blade Runner (2026-12-09, remplace l'essai « plein jour sous les nuages » du matin) : ciel bleu nuit chargé, ville criblée de fenêtres allumées, néons rose-magenta et bleus saturés, brume légère.
+
+| Réglage | Valeur |
+|---|---|
+| `ClockTime` | 0,5 (nuit), `StarCount` 800, soleil et lune cachés |
+| `Ambient` / `OutdoorAmbient` | `#2A2050` / `#3A2E6E`, `ColorShift_Top` `#6A5CFF` |
+| `Brightness` / `ExposureCompensation` | 1 / 0,2 |
+| `Atmosphere` | densité 0,27, offset 0,05, `Color` `#3C3CB8`, `Decay` `#160E3A`, `Glare` 0,4, `Haze` 1,6 (assez légère pour voir les gratte-ciel au loin) |
+| `Clouds` | couverture 0,75, densité 0,7, `#2A2A5A` |
+| `Bloom` | intensité 1,1, taille 30, seuil 0,85 (les néons rayonnent) |
+| `ColorCorrection` | contraste 0,2, saturation 0,25, teinte `#D8D0FF` |
+
+Fenêtres de nuit : chaque immeuble a une teinte dominante (blanc bleuté surtout, rose, cyan, ambre, violet). Côté rue, environ 65 % des fenêtres du kit sont allumées (15 % des étages tout éteints). Les façades de fond portent un panneau de fenêtres modélisé dans Blender (`DecorModels.Nexus.FacadesNuit`, une pièce par façade, étirée). La ville haute est faite de 5 gratte-ciel Blender (`DecorModels.Nexus.Tours`, `tools/blender_tours.py`, environ 1 500 triangles chacun), répétés sur deux couronnes (360 à 640 studs), sauf au nord pour laisser le ciel de la faille.
 
 Le sol reste lisible : quelques `PointLight` bleus (portée 20, luminosité 1,5) le long des chemins, jamais d'obscurité totale là où l'on marche.
 

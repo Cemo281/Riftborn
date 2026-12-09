@@ -333,6 +333,8 @@ C.chaud = hex("E8A05A")
 C.bois = hex("4A3A2E")
 local BETONS = { hex("3A3F4A"), hex("2F3440"), hex("474B52"), hex("3E3A44"), hex("4A4038"), hex("35413F"), hex("50464A") }
 local FENETRES = { C.chaud, C.chaud, C.chaud, C.cyan, C.rose, hex("9FE8C8") }
+-- nuit façon Blade Runner : une teinte dominante de fenêtres par immeuble (blanc bleuté, rose, cyan, ambre, violet)
+local FENETRES_NUIT = { hex("DCEBFF"), hex("DCEBFF"), C.rose, C.cyan, C.chaud, hex("B07CFF") }
 local TOLES = { hex("3A2C2A"), hex("2E333B"), hex("2C3636"), hex("383024") }
 local BACHES = { hex("6B3A4A"), hex("2F5A66"), hex("6A5A3A"), hex("4A3466"), hex("3A5A44"), hex("5A5F6A") }
 local NEONS = { C.rose, C.cyan, C.neon, C.failleIntense, C.chaud }
@@ -1366,6 +1368,7 @@ end
 -- Un immeuble. `detail` : au bord d'une rue (façades travaillées côté rue), sinon silhouette.
 local KIT = game:GetService("ServerStorage"):WaitForChild("DecorModels"):WaitForChild("Nexus"):WaitForChild("Kit")
 local VARIANTES_ETAGE = { "Details_Etage1", "Details_Etage2", "Details_Etage3", "Details_Etage4" }
+local FACADES_NUIT = game:GetService("ServerStorage").DecorModels.Nexus.FacadesNuit:GetChildren()
 local function immeuble(f: Instance, x: number, z: number, w: number, d: number, h: number, detail: boolean, ancres: { Vector3 })
 	local m = modele(f, "Immeuble")
 	local base = -0.1
@@ -1377,6 +1380,7 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 	local couleur = au(BETONS)
 	part(m, Vector3.new(w, h, d), P(x, base + h / 2, z), couleur, dchance(0.35) and M.Plaster or M.Concrete)
 	local loin = math.sqrt(x * x + z * z) > 190
+	local teinteFenImm = au(FENETRES_NUIT) -- teinte dominante des fenêtres allumées de cet immeuble
 	local faces = { { Vector3.new(0, 0, -1), w }, { Vector3.new(0, 0, 1), w }, { Vector3.new(-1, 0, 0), d }, { Vector3.new(1, 0, 0), d } }
 	for _, fc in faces do
 		local n, largeur = fc[1], fc[2]
@@ -1409,14 +1413,18 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 				neon(m, Vector3.new(7.4 * s, 3.2, 0.05), o * CFrame.new(0.4 * s, 2.3, 0.74), dchance(0.6) and C.chaud or C.cyan).Transparency = 0.78
 			end
 			panneau(m, au(MOTS), o * CFrame.new(0.4 * s, echoppe and 5.45 or 5.4, -0.55), 5.2 * s, 0.95, au(NEONS), dchance(0.3))
-			-- étages : mur teinté + une variante de détails ; quelques fenêtres allumées
+			-- étages : mur teinté + une variante de détails ; la nuit, la plupart des fenêtres sont allumées,
+			-- dans la teinte de l'immeuble (parfois une autre), et quelques étages restent tout éteints
+			local teinteFen = teinteFenImm
 			for e = 1, etages do
 				local oe = o * CFrame.new(0, e * 6, 0)
 				module("Mur_Etage", oe, teinte)
 				module(au(VARIANTES_ETAGE), oe)
+				local eteint = dchance(0.15)
 				for _, bx in { -4, 0, 4 } do
-					if dchance(0.3) then
-						neon(m, Vector3.new(2.2 * s, 2.6, 0.05), oe * CFrame.new(-bx * s, 3.0, 0.66), au(FENETRES)).Transparency = dr(0.1, 0.4)
+					if not eteint and dchance(0.65) then
+						local c = if dchance(0.8) then teinteFen else au(FENETRES)
+						neon(m, Vector3.new(2.2 * s, 2.6, 0.05), oe * CFrame.new(-bx * s, 3.0, 0.66), c).Transparency = dr(0.05, 0.35)
 					end
 				end
 			end
@@ -1461,12 +1469,16 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 			end
 			-- points d'accroche des câbles qui traversent la rue
 			table.insert(ancres, (fcf * CFrame.new(dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24)), -1.3)).Position)
-		elseif not loin and etages > 0 and dchance(0.5) then
-			-- façade de fond : une ou deux fenêtres allumées, vues de loin
-			for _ = 1, rngD:NextInteger(1, 2) do
-				local e = rngD:NextInteger(1, etages)
-				neon(m, Vector3.new(1.8, 1.9, 0.12), fcf * CFrame.new(dr(-largeur / 2 + 1.5, largeur / 2 - 1.5), e * 6 + 2.5, -0.06), au(FENETRES)).Transparency = dr(0.2, 0.5)
-			end
+		elseif etages > 0 and dchance(0.85) then
+			-- façade de fond, la nuit : un panneau de fenêtres allumées (modèle Blender, une pièce par façade,
+			-- ServerStorage.DecorModels.Nexus.FacadesNuit, 12 × 60, étiré à la façade) dans la teinte de l'immeuble
+			local panneauFen = FACADES_NUIT[rngD:NextInteger(1, #FACADES_NUIT)]:Clone()
+			local hf = etages * 6
+			panneauFen.Size = Vector3.new(largeur * 0.9, hf, panneauFen.Size.Z)
+			panneauFen.CFrame = fcf * CFrame.new(0, 6 + hf / 2 - 0.5, -0.06)
+			panneauFen.Color = if dchance(0.8) then teinteFenImm else au(FENETRES_NUIT)
+			panneauFen.Transparency = dr(0.05, 0.3)
+			panneauFen.Parent = m
 		end
 	end
 	-- toit : citerne, cabane, antenne ; feu rouge en haut des plus hautes
@@ -1542,23 +1554,35 @@ morceau("Ville", function(f)
 			poses += 1
 		end
 	end
-	-- la ville haute, au loin : tours propres et éclairées (ceux d'en haut), derrière la brume
-	for i = 1, 18 do
-		local a = i / 18 * 2 * math.pi + r(-0.08, 0.08)
-		local dd = r(400, 560)
-		local x, z = math.sin(a) * dd, -math.cos(a) * dd
-		local w, h = r(30, 60), r(180, 380)
-		local tour = modele(f, "TourHaute" .. i)
-		local cfT = CFrame.lookAt(V(x, h / 2 - 0.1, z), V(0, h / 2, 0))
-		deco(part(tour, Vector3.new(w, h, w), cfT, hex("181A24"), M.SmoothPlastic))
-		for s = -1, 1, 2 do
-			neon(tour, Vector3.new(0.6, h * 0.95, 0.4), cfT * CFrame.new(s * w * 0.3, 0, -w / 2 - 0.2), dchance(0.5) and C.cyan or C.neon)
+	-- la ville haute, au loin : gratte-ciel criblés de fenêtres allumées (ambiance de nuit façon Blade Runner).
+	-- Modèles Blender (tools/blender_tours.py, ServerStorage.DecorModels.Nexus.Tours.Tour1 à Tour5, pivot au pied) :
+	-- Corps (sombre), FenetresA (la plupart des fenêtres), FenetresB (2e couleur, rares), Neon (arêtes, bandeaux).
+	-- Deux rangées, le ciel du nord laissé libre pour la faille. Couleurs tirées par tour.
+	local TOURS = game:GetService("ServerStorage").DecorModels.Nexus.Tours
+	local FEN_A = { hex("DCEBFF"), hex("DCEBFF"), hex("BFD8FF"), hex("FFD9A8") }
+	local FEN_B = { C.rose, C.rose, C.cyan, hex("B07CFF") }
+	local ARETES = { C.cyan, C.rose, C.faille, C.neon }
+	local n = 0
+	for rang, info in { { 16, 360, 440 }, { 12, 520, 640 } } do
+		for i = 1, info[1] do
+			local a = (i + (rang == 2 and 0.5 or 0)) / info[1] * 2 * math.pi + r(-0.06, 0.06)
+			local nord = math.abs(math.atan2(math.sin(a), math.cos(a))) < math.rad(22)
+			if nord then
+				continue
+			end
+			n += 1
+			local dd = r(info[2], info[3])
+			local x, z = math.sin(a) * dd, -math.cos(a) * dd
+			local tour = TOURS["Tour" .. (n % 5 + 1)]:Clone()
+			tour.Name = "TourHaute" .. n
+			tour:ScaleTo(r(0.8, 1.25) * (rang == 2 and 1.15 or 1))
+			tour:PivotTo(CFrame.lookAt(V(x, -0.1, z), V(0, -0.1, 0)) * CFrame.Angles(0, math.rad(au({ 0, 90, 180, 270 }) + r(-8, 8)), 0))
+			tour.Corps.Color = hex("14162A")
+			tour.FenetresA.Color = au(FEN_A)
+			tour.FenetresB.Color = au(FEN_B)
+			tour.Neon.Color = au(ARETES)
+			tour.Parent = f
 		end
-		for k = 1, 3 do
-			neon(tour, Vector3.new(w + 0.4, 0.8, w + 0.4), cfT * CFrame.new(0, h / 2 - k * 7, 0), k == 1 and C.holo or C.neon).Transparency = 0.2
-		end
-		local feu = neon(tour, Vector3.new(2, 2, 2), cfT * CFrame.new(0, h / 2 + 1, 0), C.alerte)
-		tag(feu, "NexusPulse", { Periode = 2.5, Min = 0.1, Phase = r(0, 1) })
 	end
 	-- faille dans le ciel (nord) : déchirure violette qui pulse au-dessus des toits
 	local failleCiel = modele(f, "FailleCiel")
@@ -1650,48 +1674,48 @@ end
 
 -- 10. Ambiance (appliquée côté client par Controllers/NexusDecor) ---------------------------
 -- Attributs = propriétés de Lighting ; enfants = effets copiés dans Lighting (Clouds : Terrain).
--- 2026-12-09 : plus de nuit. Plein jour sous un plafond de nuages noirs qui voile le soleil :
--- lumière grise et un peu froide, soleil pâle derrière les nuages, néons encore visibles.
+-- 2026-12-09 (soir) : retour à la nuit, ambiance façon Blade Runner (référence du développeur : ville de nuit
+-- vue d'en haut, ciel bleu nuit chargé, fenêtres allumées par milliers, néons rose-magenta et bleus saturés).
+-- (Le matin du même jour, l'ambiance était « plein jour sous un plafond de nuages noirs ».)
 do
 	local ambiance = Instance.new("Configuration")
 	ambiance.Name = "Ambiance"
-	ambiance:SetAttribute("ClockTime", 14.5)
+	ambiance:SetAttribute("ClockTime", 0.5)
 	ambiance:SetAttribute("GeographicLatitude", 35)
-	ambiance:SetAttribute("Brightness", 1.6)
-	ambiance:SetAttribute("ExposureCompensation", 0.35)
-	ambiance:SetAttribute("Ambient", hex("5C5A64"))
-	ambiance:SetAttribute("OutdoorAmbient", hex("8C8A92"))
-	ambiance:SetAttribute("ColorShift_Top", hex("FFE6C8"))
-	ambiance:SetAttribute("EnvironmentDiffuseScale", 0.5)
-	ambiance:SetAttribute("EnvironmentSpecularScale", 0.4)
+	ambiance:SetAttribute("Brightness", 1)
+	ambiance:SetAttribute("ExposureCompensation", 0.2)
+	ambiance:SetAttribute("Ambient", hex("2A2050"))
+	ambiance:SetAttribute("OutdoorAmbient", hex("3A2E6E"))
+	ambiance:SetAttribute("ColorShift_Top", hex("6A5CFF"))
+	ambiance:SetAttribute("EnvironmentDiffuseScale", 0.4)
+	ambiance:SetAttribute("EnvironmentSpecularScale", 0.8)
 	local atmo = Instance.new("Atmosphere")
-	-- le ciel gris vient de l'atmosphère : les Clouds disparaissent en qualité graphique basse (mobile)
-	atmo.Density = 0.42
-	atmo.Offset = 0.25
-	atmo.Color = hex("6A6874")
-	atmo.Decay = hex("3A3844")
-	atmo.Glare = 0
-	atmo.Haze = 2.8
+	-- brume bleue légère : les gratte-ciel de la ville haute restent visibles au loin
+	atmo.Density = 0.27
+	atmo.Offset = 0.05
+	atmo.Color = hex("3C3CB8")
+	atmo.Decay = hex("160E3A")
+	atmo.Glare = 0.4
+	atmo.Haze = 1.6
 	atmo.Parent = ambiance
 	local nuages = Instance.new("Clouds")
-	nuages.Cover = 0.93
-	nuages.Density = 0.85
-	nuages.Color = hex("2E2E36")
+	nuages.Cover = 0.75
+	nuages.Density = 0.7
+	nuages.Color = hex("2A2A5A")
 	nuages.Parent = ambiance
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.6
-	bloom.Size = 24
-	bloom.Threshold = 1.2
+	bloom.Intensity = 1.1
+	bloom.Size = 30
+	bloom.Threshold = 0.85
 	bloom.Parent = ambiance
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Contrast = 0.12
-	cc.Saturation = -0.15
-	cc.TintColor = hex("ECEAF4")
+	cc.Contrast = 0.2
+	cc.Saturation = 0.25
+	cc.TintColor = hex("D8D0FF")
 	cc.Parent = ambiance
 	local ciel = Instance.new("Sky")
-	ciel.CelestialBodiesShown = true
-	ciel.SunAngularSize = 14
-	ciel.StarCount = 0
+	ciel.CelestialBodiesShown = false
+	ciel.StarCount = 800
 	ciel.Parent = ambiance
 	ambiance.Parent = nexus
 end
