@@ -1246,12 +1246,15 @@ local function empriseLibre(x: number, z: number, w: number, d: number): boolean
 end
 
 -- Un immeuble. `detail` : au bord d'une rue (façades travaillées côté rue), sinon silhouette.
+local KIT = game:GetService("ServerStorage"):WaitForChild("DecorModels"):WaitForChild("Nexus"):WaitForChild("Kit")
+local VARIANTES_ETAGE = { "Details_Etage1", "Details_Etage2", "Details_Etage3", "Details_Etage4" }
 local function immeuble(f: Instance, x: number, z: number, w: number, d: number, h: number, detail: boolean, ancres: { Vector3 })
 	local m = modele(f, "Immeuble")
 	local base = -0.1
 	if detail then
 		part(m, Vector3.new(w + 3, 0.7, d + 3), P(x, 0.15, z), C.trottoir, M.Concrete) -- trottoir (haut en 0,5)
 		base = 0.5
+		h = 7.9 + 6 * math.max(1, math.floor((h - 7.9) / 6))
 	end
 	local couleur = au(BETONS)
 	part(m, Vector3.new(w, h, d), P(x, base + h / 2, z), couleur, dchance(0.35) and M.Plaster or M.Concrete)
@@ -1265,73 +1268,61 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 		local versRue = detail and (reserve(cx + n.X * 9, cz + n.Z * 9, 0) or reserve(cx + n.X * 18, cz + n.Z * 18, 0))
 		local etages = math.floor((h - 5) / 6)
 		if versRue then
-			-- fenêtres : bande sombre par étage, quelques-unes allumées
+			-- façade en modules du kit Blender (ServerStorage.DecorModels.Nexus.Kit), posés 1 stud devant le mur.
+			-- Repère d'un module : pivot en bas, au milieu, devant ; −Z vers la rue ; x = −x de Blender.
+			local s = largeur / 12
+			local function module(nom: string, cf: CFrame, teinte: Color3?): MeshPart
+				local p = KIT[nom]:Clone()
+				p.Size = Vector3.new(p.Size.X * s, p.Size.Y, p.Size.Z)
+				p:PivotTo(cf)
+				if teinte then
+					p.SurfaceAppearance.Color = teinte
+				end
+				p.Parent = m
+				return p
+			end
+			local teinte = Color3.new(math.min(1, couleur.R * 1.6), math.min(1, couleur.G * 1.6), math.min(1, couleur.B * 1.6))
+			local o = fcf * CFrame.new(0, 0, -1)
+			-- rez-de-chaussée : échoppe éclairée ou rideau de fer, enseigne sur le caisson
+			local echoppe = dchance(0.55)
+			module("Mur_Rdc", o, teinte)
+			module(echoppe and "Details_RdcEchoppe" or "Details_RdcRideau", o)
+			if echoppe then
+				neon(m, Vector3.new(7.4 * s, 3.2, 0.05), o * CFrame.new(0.4 * s, 2.3, 0.74), dchance(0.6) and C.chaud or C.cyan).Transparency = 0.78
+			end
+			panneau(m, au(MOTS), o * CFrame.new(0.4 * s, echoppe and 5.45 or 5.4, -0.55), 5.2 * s, 0.95, au(NEONS), dchance(0.3))
+			-- étages : mur teinté + une variante de détails ; quelques fenêtres allumées
 			for e = 1, etages do
-				local y = e * 6 + 2.5
-				deco(part(m, Vector3.new(largeur - 1.6, 2.4, 0.2), fcf * CFrame.new(0, y, -0.05), C.vitre, M.SmoothPlastic))
-				local nf = math.max(1, math.floor((largeur - 2) / 3.2))
-				for k = 1, nf do
+				local oe = o * CFrame.new(0, e * 6, 0)
+				module("Mur_Etage", oe, teinte)
+				module(au(VARIANTES_ETAGE), oe)
+				for _, bx in { -4, 0, 4 } do
 					if dchance(0.3) then
-						local u = -(largeur - 2) / 2 + (k - 0.5) * (largeur - 2) / nf
-						neon(m, Vector3.new(1.8, 1.9, 0.12), fcf * CFrame.new(u, y, -0.12), au(FENETRES)).Transparency = dr(0.15, 0.5)
+						neon(m, Vector3.new(2.2 * s, 2.6, 0.05), oe * CFrame.new(-bx * s, 3.0, 0.66), au(FENETRES)).Transparency = dr(0.1, 0.4)
 					end
 				end
 			end
-			-- enduit tombé : la brique apparaît par plaques
-			if dchance(0.5) then
-				for _ = 1, rngD:NextInteger(1, 2) do
-					local pw, ph = dr(2.5, 5.5), dr(2, 4.5)
-					deco(part(m, Vector3.new(pw, ph, 0.08), fcf * CFrame.new(dr(-largeur / 2 + pw / 2, largeur / 2 - pw / 2), dr(5, math.max(6, h - 3)), -0.03), au({ hex("5A3A32"), hex("4A3430"), hex("634238") }), M.Brick))
-				end
+			module("Mur_Corniche", o * CFrame.new(0, 6 + etages * 6, 0), teinte)
+			if dchance(0.25) then
+				graffiti(m, o * CFrame.new(dchance(0.5) and 2 or -2, 6.9, -0.03), au(TAGS))
 			end
-			-- coulures sombres sous les fenêtres
-			for _ = 1, rngD:NextInteger(1, 3) do
-				local hc = dr(4, math.max(5, h * 0.5))
-				local c = deco(part(m, Vector3.new(dr(0.6, 1.6), hc, 0.06), fcf * CFrame.new(dr(-largeur / 2 + 1, largeur / 2 - 1), h - hc / 2 - dr(0, h * 0.3), -0.02), hex("16151C"), M.Concrete))
-				c.Transparency = 0.55
-			end
-			-- corniche en haut, bandeau tous les deux étages
-			deco(part(m, Vector3.new(largeur + 0.4, 0.6, 0.6), fcf * CFrame.new(0, h - 0.3, -0.3), C.betonSombre, M.Concrete), true)
-			for e = 2, etages, 2 do
-				deco(part(m, Vector3.new(largeur + 0.2, 0.35, 0.4), fcf * CFrame.new(0, e * 6 + 0.6, -0.2), C.betonSombre, M.Concrete))
-			end
-			-- rez-de-chaussée : rideau de fer, ou échoppe avec auvent et enseigne
-			local lv = math.min(largeur - 2, 8)
-			if dchance(0.45) then
-				deco(part(m, Vector3.new(lv, 4.4, 0.3), fcf * CFrame.new(dr(-1, 1), 2.2, -0.15), au(TOLES), M.DiamondPlate))
-			else
-				neon(m, Vector3.new(lv, 3.2, 0.1), fcf * CFrame.new(0, 1.9, -0.08), dchance(0.6) and C.chaud or C.cyan).Transparency = 0.6
-				deco(part(m, Vector3.new(lv + 1, 0.25, 3), fcf * CFrame.new(0, 4.4, -1.5) * CFrame.Angles(math.rad(-12), 0, 0), au(BACHES), M.Fabric), true)
-				panneau(m, au(MOTS), fcf * CFrame.new(0, 5.6, -0.3), lv, 1.3, au(NEONS), dchance(0.3))
-			end
-			if dchance(0.35) then
-				graffiti(m, fcf * CFrame.new(dchance(0.5) and largeur / 2 - 3.6 or -largeur / 2 + 3.6, 2.4, -0.06), au(TAGS))
-			end
-			-- climatiseurs
-			for _ = 1, math.min(etages, 3) do
-				local e = rngD:NextInteger(1, math.max(1, etages))
-				deco(part(m, Vector3.new(1.6, 1.2, 1.1), fcf * CFrame.new(dr(-largeur / 2 + 1, largeur / 2 - 1), e * 6, -0.55), C.metalUse, M.Metal), true)
-			end
-			-- cabane de tôle accrochée à la façade (une pièce ajoutée), sur des étais
-			if etages >= 2 and dchance(0.55) then
+			-- cabane de tôle accrochée (module), fenêtre parfois allumée
+			if etages >= 2 and largeur >= 9 and dchance(0.45) then
 				local e = rngD:NextInteger(1, etages - 1)
-				local lc = math.min(largeur - 2, dr(4, 6.5))
-				local u = dr(-largeur / 2 + lc / 2 + 0.5, largeur / 2 - lc / 2 - 0.5)
-				local ccf = fcf * CFrame.new(u, e * 6 + 2, -1.6)
-				part(m, Vector3.new(lc, 4.4, 3.2), ccf, au(TOLES), M.Metal)
-				deco(part(m, Vector3.new(lc + 0.8, 0.25, 3.8), ccf * CFrame.new(0, 2.35, -0.2) * CFrame.Angles(math.rad(-8), 0, 0), C.metal, M.Metal))
+				local u = dr(-largeur / 2 + 3.3, largeur / 2 - 3.3)
+				local cc = o * CFrame.new(u, e * 6 + 1.2, 0)
+				local cab = KIT.Cabane:Clone()
+				cab:PivotTo(cc)
+				cab.Parent = m
 				if dchance(0.7) then
-					neon(m, Vector3.new(1.4, 1.2, 0.1), ccf * CFrame.new(dr(-lc / 4, lc / 4), 0.3, -1.62), au(FENETRES)).Transparency = 0.3
-				end
-				for s = -1, 1, 2 do
-					deco(part(m, Vector3.new(0.25, 3, 0.25), fcf * CFrame.new(u + s * (lc / 2 - 0.4), e * 6 - 1, -0.8) * CFrame.Angles(math.rad(-30), 0, 0), C.metal, M.Metal))
+					neon(m, Vector3.new(1.4, 1.0, 0.05), cc * CFrame.new(-1.0, 2.6, -3.36), au(FENETRES)).Transparency = 0.2
 				end
 			end
 			-- balcon avec du linge qui sèche
 			if etages >= 1 and dchance(0.4) then
 				local e = rngD:NextInteger(1, etages)
 				local lb = math.min(largeur - 2, 6)
-				local bcf = fcf * CFrame.new(dr(-largeur / 2 + lb / 2 + 0.5, largeur / 2 - lb / 2 - 0.5), e * 6, -1)
+				local bcf = fcf * CFrame.new(dr(-largeur / 2 + lb / 2 + 0.5, largeur / 2 - lb / 2 - 0.5), e * 6, -2)
 				part(m, Vector3.new(lb, 0.3, 2), bcf, C.betonSombre, M.Concrete)
 				deco(part(m, Vector3.new(lb, 1.2, 0.15), bcf * CFrame.new(0, 0.75, -0.95), C.metal, M.DiamondPlate))
 				deco(part(m, Vector3.new(lb, 0.05, 0.05), bcf * CFrame.new(0, 2.6, -0.6), C.vide, M.SmoothPlastic))
@@ -1342,16 +1333,16 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 			-- tuyau qui descend le long du mur
 			if dchance(0.5) then
 				local u = (dchance(0.5) and 1 or -1) * (largeur / 2 - 0.5)
-				deco(cylindre(m, h, 0.5, fcf * CFrame.new(u, h / 2, -0.35), C.metalUse, M.Metal), true)
+				deco(cylindre(m, h, 0.5, fcf * CFrame.new(u, h / 2, -1.35), C.metalUse, M.Metal), true)
 			end
 			-- enseigne verticale perpendiculaire à la façade
 			if h > 16 and dchance(0.35) then
 				local hv = dr(7, 11)
 				local u = (dchance(0.5) and 1 or -1) * (largeur / 2 - 0.6)
-				enseigneVerticale(m, au(MOTS), fcf * CFrame.new(u, dr(8, math.min(h - hv / 2 - 1, 18)) + hv / 2, -1.6), hv, au(NEONS))
+				enseigneVerticale(m, au(MOTS), fcf * CFrame.new(u, dr(8, math.min(h - hv / 2 - 1, 18)) + hv / 2, -2.6), hv, au(NEONS))
 			end
 			-- points d'accroche des câbles qui traversent la rue
-			table.insert(ancres, (fcf * CFrame.new(dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24)), -0.3)).Position)
+			table.insert(ancres, (fcf * CFrame.new(dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24)), -1.3)).Position)
 		elseif not loin and etages > 0 and dchance(0.5) then
 			-- façade de fond : une ou deux fenêtres allumées, vues de loin
 			for _ = 1, rngD:NextInteger(1, 2) do
@@ -1365,10 +1356,9 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 	if detail then
 		if dchance(0.45) then
 			local cx, cz = x + dr(-w / 4, w / 4), z + dr(-d / 4, d / 4)
-			cylindre(m, 3.5, 3.5, P(cx, toit + 2.25, cz), au(TOLES), M.Metal)
-			for s = -1, 1, 2 do
-				deco(part(m, Vector3.new(0.3, 0.6, 3), P(cx + s, toit + 0.3, cz), C.metal, M.Metal))
-			end
+			local citerne = KIT.Citerne:Clone()
+			citerne:PivotTo(P(cx, toit, cz) * CFrame.Angles(0, dr(0, 3), 0))
+			citerne.Parent = m
 		end
 		if dchance(0.4) then
 			local lc, pc = math.min(w - 2, dr(4, 7)), math.min(d - 2, dr(4, 6))
