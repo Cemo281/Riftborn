@@ -165,7 +165,12 @@ def objet(nom, bm, mat):
     return o
 
 
+BISEAU_GEO = False  # Roblox : pas de biseaux en géométrie (x3,7 triangles par boîte) ; l'éclat des arêtes est cuit dans la texture (nœud Bevel)
+
+
 def biseau(o, largeur=0.06, segments=1):
+    if not BISEAU_GEO:
+        return o
     b = o.modifiers.new("Biseau", "BEVEL")
     b.width = largeur
     b.segments = segments
@@ -217,7 +222,7 @@ def prisme_yz(nom, profil, x0, x1, mat, bis=0.06):
     return o
 
 
-def tube(nom, a, b, r, mat, n=8):
+def tube(nom, a, b, r, mat, n=6):
     a, b = Vector(a), Vector(b)
     d = b - a
     bm = bmesh.new()
@@ -240,10 +245,10 @@ def touffe(nom, pos, h, mat, rnd):
         v = [bm.verts.new((-c * w, -s * w, 0)), bm.verts.new((c * w, s * w, 0)),
              bm.verts.new((c * w * 0.3 + rnd.uniform(-.1, .1), s * w * 0.3, h)), bm.verts.new((-c * w * 0.3, -s * w * 0.3, h * 0.8))]
         bm.faces.new(v)
+    for f in list(bm.faces):
+        bm.faces.new([bm.verts.new(v.co) for v in reversed(f.verts)])  # visible des deux côtés sans épaisseur
     o = objet(nom, bm, mat)
     o.location = pos
-    s = o.modifiers.new("Epaisseur", "SOLIDIFY")
-    s.thickness = 0.02
     return o
 
 
@@ -281,7 +286,7 @@ def sol_z(y):
     return min(6, 3 + HAUT + (3 - HAUT) * (y - PALIER[1]) / (LONG - PROF_V - PALIER[1]))
 
 
-def dalles(nom, y0, y1, z1, zbas, M, rnd, liste, xin, larg=(4.5, 8.5), long_max=None):
+def dalles(nom, y0, y1, z1, zbas, M, rnd, liste, xin, larg=(7.0, 12.0), long_max=None, prolonge=0.35):
     """Rangée(s) de dalles de pierre de y0 à y1, dessus en z1."""
     ys = [y0]
     if long_max:
@@ -292,7 +297,7 @@ def dalles(nom, y0, y1, z1, zbas, M, rnd, liste, xin, larg=(4.5, 8.5), long_max=
         coupes = [-xin]
         x = -xin + (rnd.uniform(0, 3) if r % 2 else 0)
         while True:
-            x += rnd.uniform(*larg)
+            x += rnd.uniform(*larg)  # dalles larges : moins de pièces, moins de triangles
             if x > xin - 3:
                 break
             coupes.append(x)
@@ -305,7 +310,7 @@ def dalles(nom, y0, y1, z1, zbas, M, rnd, liste, xin, larg=(4.5, 8.5), long_max=
             if r == 0 and rnd.random() < 0.2:
                 coin = (rnd.choice((-1, 1)) * rnd.uniform(0.5, 1.2), rnd.uniform(0.4, 0.8), rnd.uniform(0.15, 0.3))
             rot = (rnd.uniform(-0.008, 0.008), rnd.uniform(-0.006, 0.006), 0) if rnd.random() < 0.4 else None
-            liste.append(boite(f"{nom}_{r}_{k}", a, b, ys[r] + 0.05, ys[r + 1] - 0.05 + (0.35 if r == len(ys) - 2 else 0), zbas, z1 + dz, mat, 0.08, rot, coin))
+            liste.append(boite(f"{nom}_{r}_{k}", a, b, ys[r] + 0.05, ys[r + 1] - 0.05 + (prolonge if r == len(ys) - 2 else 0), zbas, z1 + dz, mat, 0.08, rot, coin))
 
 
 def fissure_faille(nom, centre, M, rnd, neons, n=7):
@@ -338,7 +343,7 @@ def fissure_faille(nom, centre, M, rnd, neons, n=7):
 def lampadaire(nom, pos, M, liste, neons, h=8.5, s=1):
     x, y, z = pos
     liste.append(boite(f"{nom}_Pied", x - 0.5, x + 0.5, y - 0.5, y + 0.5, z, z + 0.8, M["beton"], 0.08))
-    liste.append(tube(f"{nom}_Mat", (x, y, z + 0.7), (x, y, z + h), 0.16, M["metal"], 8))
+    liste.append(tube(f"{nom}_Mat", (x, y, z + 0.7), (x, y, z + h), 0.16, M["metal"], 6))
     # potence vers l'escalier, tête de lampe
     liste.append(tube(f"{nom}_Potence", (x, y, z + h - 0.1), (x - s * 1.8, y, z + h + 0.35), 0.1, M["metal"], 6))
     liste.append(boite(f"{nom}_Tete", x - s * 1.8 - 0.55, x - s * 1.8 + 0.55, y - 0.4, y + 0.4, z + h + 0.1, z + h + 0.6, M["metal"], 0.04))
@@ -354,19 +359,20 @@ def construire(graine=7):
     marches, limons, neons = [], [], []
     pm = profil_marches()
     for i, (y0, prof, z1) in enumerate(pm, start=1):
-        dalles(f"Dalle_{i}", y0, y0 + prof, z1, z1 - HAUT - 0.6, M, rnd, marches, xin)
+        # la dernière marche de chaque volée ne passe pas sous le palier ou la terrasse (même hauteur : scintillement)
+        dalles(f"Dalle_{i}", y0, y0 + prof, z1, z1 - HAUT - 0.6, M, rnd, marches, xin, prolonge=0.0 if i in (6, 12) else 0.35)
         # nez de marche : cornière de métal (arrachée par endroits)
         xa = -xin + 0.3
         while xa < xin - 0.3:
-            xb = min(xin - 0.3, xa + rnd.uniform(5, 11))
+            xb = min(xin - 0.3, xa + rnd.uniform(9, 16))
             if rnd.random() > 0.12:
-                marches.append(boite(f"Nez_{i}_{xa:.0f}", xa, xb, y0 - 0.04, y0 + 0.22, z1 - 0.14, z1 + 0.025, M["metal"], 0.02))
+                marches.append(boite(f"Nez_{i}_{xa:.0f}", xa, xb, y0 - 0.04, y0 + 0.22, z1 - 0.14, z1 + 0.07, M["metal"], 0.02))  # nettement au-dessus des dalles (qui montent de 0,02 au plus)
             xa = xb + rnd.uniform(0.2, 0.6)
         if i in (1, 6, 7, 12):
             neons.append(boite(f"NeonMarche_{i}", -xin + 0.6, xin - 0.6, y0 - 0.07, y0 - 0.02, z1 - 0.34, z1 - 0.22, M["neon"], 0))
     # palier (z = 3) : grandes dalles, une dalle centrale fendue par la faille
     palier = []
-    dalles("Palier", PALIER[0], PALIER[1], 3.0, 2.2, M, rnd, palier, xin, larg=(5, 7.5), long_max=5.5)
+    dalles("Palier", PALIER[0], PALIER[1], 3.0, 2.2, M, rnd, palier, xin, larg=(7, 10), long_max=7.5)
     centre = Vector((0, (PALIER[0] + PALIER[1]) / 2, 3.0))
     for o in palier:
         bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
@@ -423,7 +429,7 @@ def construire(graine=7):
             if s < 0 and abs(y - (PALIER[1] + 0.3 + LONG + 0.5) / 2) < 1.6:
                 continue
             z = zm(y) + 0.28
-            limons.append(tube(f"Poteau_{s}_{y:.0f}", (xc, y, z - 0.05), (xc, y, z + 1.5), 0.08, M["metal"], 8))
+            limons.append(tube(f"Poteau_{s}_{y:.0f}", (xc, y, z - 0.05), (xc, y, z + 1.5), 0.08, M["metal"], 6))
             hp.append(Vector((xc, y, z + 1.5)))
         for k in range(len(hp) - 1):
             a, b = hp[k], hp[k + 1]
