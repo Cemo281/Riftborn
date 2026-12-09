@@ -206,3 +206,17 @@ La maquette en Parts (T2c.1) sert à valider le plan et les repères. Ensuite, c
 ## 9. Noms et repères
 
 Les repères de `Nexus.Jeu` et les attributs des portails sont dans les contrats du tour 4 (`docs/PARALLELE.md`). Ce document ne les change pas.
+
+## Matières sur mesure (2026-12-09)
+
+Générées par l'Assistant de Studio, rangées dans `MaterialService.AssistantMaterials` (dans la place, pas dans Rojo) et posées par la section 11 de `tools/map/nexus.luau` sur les sections Ville, Rues et Place :
+
+| Variante | Matière de base | Où | StudsPerTile |
+|---|---|---|---|
+| `NexusBeton` | Concrete | murs en béton (pièces de 6 studs et plus) | 12 |
+| `NexusEnduit` | Plaster | murs enduits, peinture écaillée avec la brique par plaques | 10 |
+| `NexusAsphalte` | Asphalt | rues et couronne de la place | 16 |
+| `NexusTour` | Concrete | tours du lointain (grille de fenêtres) | 24 |
+
+Chaque génération a laissé 3 autres propositions (`NexusBeton1` à `3`, etc.), gardées pour essayer une autre version.
+

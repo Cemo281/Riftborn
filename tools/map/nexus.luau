@@ -1546,16 +1546,17 @@ do
 	ambiance:SetAttribute("EnvironmentDiffuseScale", 0.5)
 	ambiance:SetAttribute("EnvironmentSpecularScale", 0.4)
 	local atmo = Instance.new("Atmosphere")
-	atmo.Density = 0.38
-	atmo.Offset = 0.1
-	atmo.Color = hex("8E8C98")
-	atmo.Decay = hex("4A4656")
-	atmo.Glare = 0.25
-	atmo.Haze = 1.6
+	-- le ciel gris vient de l'atmosphère : les Clouds disparaissent en qualité graphique basse (mobile)
+	atmo.Density = 0.42
+	atmo.Offset = 0.25
+	atmo.Color = hex("6A6874")
+	atmo.Decay = hex("3A3844")
+	atmo.Glare = 0
+	atmo.Haze = 2.8
 	atmo.Parent = ambiance
 	local nuages = Instance.new("Clouds")
-	nuages.Cover = 0.82
-	nuages.Density = 0.75
+	nuages.Cover = 0.93
+	nuages.Density = 0.85
 	nuages.Color = hex("2E2E36")
 	nuages.Parent = ambiance
 	local bloom = Instance.new("BloomEffect")
@@ -1574,6 +1575,39 @@ do
 	ciel.StarCount = 0
 	ciel.Parent = ambiance
 	ambiance.Parent = nexus
+end
+
+-- 11. Matières sur mesure (MaterialVariant de MaterialService, générées le 2026-12-09) -------
+-- Les grandes surfaces nues de la ville : murs en béton ou en enduit, tours du lointain, rues.
+do
+	local MS = game:GetService("MaterialService")
+	local function variante(nom: string): boolean
+		return MS:FindFirstChild(nom, true) ~= nil
+	end
+	local decor = nexus:FindFirstChild("Decor")
+	for _, nomSection in { "Ville", "Rues", "Place" } do
+		local section = decor and decor:FindFirstChild(nomSection)
+		if not section then
+			continue
+		end
+		for _, p in section:GetDescendants() do
+			if not p:IsA("BasePart") or p:IsA("MeshPart") then
+				continue
+			end
+			local s = p.Size
+			local grand = math.max(s.X, s.Y, s.Z) >= 6
+			if p.Material == M.Concrete and grand and variante("NexusBeton") then
+				p.MaterialVariant = "NexusBeton"
+			elseif p.Material == M.Plaster and grand and variante("NexusEnduit") then
+				p.MaterialVariant = "NexusEnduit"
+			elseif p.Material == M.Asphalt and variante("NexusAsphalte") then
+				p.MaterialVariant = "NexusAsphalte"
+			elseif nomSection == "Ville" and p.Material == M.SmoothPlastic and s.Y >= 30 and variante("NexusTour") then
+				p.Material = M.Concrete
+				p.MaterialVariant = "NexusTour"
+			end
+		end
+	end
 end
 
 local n = 0
