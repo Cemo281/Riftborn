@@ -11,7 +11,9 @@ local Animations = {
 	-- T2b.10 : marche et course
 	Locomotion = {
 		walk = "rbxassetid://120155682100676",
-		run = "rbxassetid://112126339725888",
+		-- Course faite dans Blender (skill course-roblox-blender, tools/blender_r6_rbxmx.py).
+		-- Course précédente (v9, poses de LocomotionAnimations) : "rbxassetid://112126339725888"
+		run = "rbxassetid://76622449205577",
 	},
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)
