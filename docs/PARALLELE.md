@@ -22,6 +22,11 @@ Design : `docs/NEXUS.md` § 5.4. DA : skill `da-riftborn`. Image de référence 
 
 **Ordre** : les 3 tout de suite. N et P livrent leurs modèles dans la place, puis préviennent O par SendMessage (`Lot N : modèles livrés`) ; O les pose à la fin. O fait la passe finale (captures en Play).
 
+**Messages** (communs aux 3 : quand tu as besoin du développeur, dis-le-lui directement dans ta session, clairement et en expliquant pourquoi ; quand ton lot est fini, envoie « Lot X fini » au cerveau `riftborn-34` par SendMessage) :
+- **N** : `Charge les skills riftborn-dev et da-riftborn. Tu es l'agent du lot N de docs/PARALLELE.md (tour 5) : crée ton worktree et ta branche map/police-neon, puis fais T2c.15. Regarde d'abord l'image de référence, puis dessine la police NÉON (double trait de tube) dans tools/police_neon.py, sur le modèle de tools/police_faille.py. Montre-moi la planche (24/7 RIFT-MART, l'alphabet, リフトマート) et attends ma validation avant Blender. Ensuite, fais les tubes 3D des deux enseignes et du pictogramme ramen, montre-moi les rendus, importe-les et préviens l'agent O (session riftborn-1c) par SendMessage. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **O** : `Charge les skills riftborn-dev et da-riftborn. Tu es l'agent du lot O de docs/PARALLELE.md (tour 5) : crée ton worktree et ta branche map/konbini, puis fais T2c.16. Regarde d'abord l'image de référence et la boutique actuelle en Studio. Modélise le konbini dans Blender (réutilise le kit d'immeubles), montre-moi les rendus et attends ma validation, puis remplace les conteneurs dans la section 5 de tools/map/nexus.luau, avec les ancres du contrat. Quand N et P ont livré (ils te préviennent), pose leurs modèles, puis montre-moi des captures en Play. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+- **P** : `Charge les skills riftborn-dev et da-riftborn. Tu es l'agent du lot P de docs/PARALLELE.md (tour 5) : crée ton worktree et ta branche map/konbini-abords, puis fais T2c.17. Regarde d'abord l'image de référence. Modélise les abords du konbini dans Blender, montre-moi les rendus et attends ma validation, puis importe-les dans DecorModels.Nexus.Boutique.Abords et préviens l'agent O (session riftborn-1c) par SendMessage. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+
 ---
 
 ## Tour 4 : le Nexus (hub)
