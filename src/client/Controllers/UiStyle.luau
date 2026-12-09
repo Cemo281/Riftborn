@@ -15,6 +15,8 @@
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local FailleFont = require(script.Parent:WaitForChild("FailleFont"))
+
 local UiStyle = {}
 
 UiStyle.Colors = {
@@ -247,68 +249,44 @@ export type NeonOptions = {
 	glow: Color3?, -- couleur du halo (défaut : couleur du texte tirée vers le violet)
 }
 
--- Habillage néon d'un titre : dégradé chrome dans les lettres, double halo qui vacille
--- parfois comme un vieux tube, reflets rose et cyan décalés de chaque côté.
--- Halo et reflets sont des copies posées à côté du titre (même parent, juste derrière) :
--- une copie enfant passerait devant lui. Elles suivent toutes ses propriétés.
+-- Habillage néon d'un titre, écrit avec la police sur mesure FAILLE (FailleFont) :
+-- dégradé dans les lettres, halo qui vacille parfois comme un vieux tube, reflets rose et
+-- cyan. Le rendu est un cadre posé à côté du titre (même parent), qui suit sa position,
+-- sa taille, son texte, sa couleur et sa transparence. Le texte Roblox du titre est caché
+-- (MaxVisibleGraphemes = 0) mais reste la référence : les écrans changent label.Text.
+-- Si la police n'a pas une lettre du texte, le titre reste en Sarpanch, avec le dégradé.
+local renderers: { [TextLabel]: FailleFont.Renderer } = {}
+
 function UiStyle.neon(label: TextLabel, options: NeonOptions?)
 	local o: NeonOptions = options or {}
-	new("UIGradient", { Name = "Chrome", Rotation = 90, Color = o.gradient or UiStyle.Gradients.Chrome }, label)
-
-	type Layer = { label: TextLabel, alpha: number, dx: number, stroke: UIStroke?, strokeScale: number, halo: boolean }
-	local layers: { Layer } = {}
-	local function layer(color: Color3?, alpha: number, dx: number, strokeScale: number, strokeAlpha: number): Layer
-		local copy = new("TextLabel", { Name = "Neon", BackgroundTransparency = 1 })
-		local stroke: UIStroke? = nil
-		if strokeScale > 0 then
-			stroke = new("UIStroke", { Transparency = strokeAlpha, LineJoinMode = Enum.LineJoinMode.Round }, copy)
-		end
-		local entry = { label = copy, alpha = alpha, dx = dx, stroke = stroke, strokeScale = strokeScale, halo = color == nil }
-		if color then
-			copy.TextColor3 = color
-		end
-		table.insert(layers, entry)
-		return entry
-	end
-	local wide = layer(nil, 0.9, 0, 0.12, 0.88) -- halo large
-	layer(nil, 0.65, 0, 0.045, 0.7) -- halo serré
-	local pink = layer(UiStyle.Colors.Pink, 0.3, -1, 0, 0) -- reflet rose à gauche
-	local cyan = layer(UiStyle.Colors.Cyan, 0.3, 1, 0, 0) -- reflet cyan à droite
+	local gradient = o.gradient or UiStyle.Gradients.Chrome
+	local chrome = new("UIGradient", { Name = "Chrome", Rotation = 90, Color = gradient }, label)
+	local renderer = FailleFont.new(gradient)
+	renderers[label] = renderer
+	local holder = renderer.holder
 
 	local flicker = 1 -- 1 = allumé ; plus bas, le halo s'éteint un instant
 	local function sync()
-		local height = label.AbsoluteSize.Y
-		local shift = math.clamp(math.round(height * 0.05), 1, 4)
-		local glow = o.glow or label.TextColor3:Lerp(UiStyle.Colors.Violet, 0.45)
-		-- Petit texte (boutons, badges) : pas de grand halo, reflets plus légers, sinon il devient flou.
-		local small = height < 34
-		wide.alpha = if small then 1 else 0.9
-		pink.alpha = if small then 0.6 else 0.3
-		cyan.alpha = pink.alpha
-		for _, entry in layers do
-			local copy = entry.label
-			copy.Text = label.Text
-			copy.FontFace = label.FontFace
-			copy.TextScaled = label.TextScaled
-			copy.TextSize = label.TextSize
-			copy.TextXAlignment = label.TextXAlignment
-			copy.TextYAlignment = label.TextYAlignment
-			copy.AnchorPoint = label.AnchorPoint
-			copy.Size = label.Size
-			copy.Rotation = label.Rotation
-			copy.Visible = label.Visible
-			copy.ZIndex = label.ZIndex - 1
-			copy.Position = label.Position + UDim2.fromOffset(entry.dx * shift, 0)
-			local lit = if entry.halo then flicker else 1
-			copy.TextTransparency = 1 - (1 - entry.alpha) * (1 - label.TextTransparency) * lit
-			if entry.halo then
-				copy.TextColor3 = glow
-			end
-			if entry.stroke then
-				entry.stroke.Color = glow
-				entry.stroke.Thickness = math.max(1, height * entry.strokeScale)
-			end
-			copy.Parent = label.Parent
+		local supported = FailleFont.supports(label.Text)
+		label.MaxVisibleGraphemes = if supported then 0 else -1
+		chrome.Enabled = not supported
+		holder.AnchorPoint = label.AnchorPoint
+		holder.Position = label.Position
+		holder.Size = label.Size
+		holder.Rotation = label.Rotation
+		holder.ZIndex = label.ZIndex
+		holder.Visible = supported and label.Visible
+		holder.Parent = label.Parent
+		if supported then
+			renderer.update({
+				text = label.Text,
+				color = label.TextColor3,
+				transparency = label.TextTransparency,
+				glow = o.glow or label.TextColor3:Lerp(UiStyle.Colors.Violet, 0.45),
+				flicker = flicker,
+				align = label.TextXAlignment,
+				zIndex = label.ZIndex,
+			})
 		end
 	end
 	label.Changed:Connect(sync)
@@ -317,9 +295,8 @@ function UiStyle.neon(label: TextLabel, options: NeonOptions?)
 	local alive = true
 	label.Destroying:Once(function()
 		alive = false
-		for _, entry in layers do
-			entry.label:Destroy()
-		end
+		renderers[label] = nil
+		renderer.destroy()
 	end)
 	-- Vacillement : toutes les 4 à 10 s, le halo s'éteint 1 à 3 fois très brièvement.
 	task.spawn(function()
@@ -343,7 +320,8 @@ function UiStyle.neon(label: TextLabel, options: NeonOptions?)
 	end)
 end
 
--- Texte de titre (Sarpanch très gras et penché, en capitales serrées, habillé en néon).
+-- Texte de titre en capitales, écrit avec la police FAILLE et habillé en néon
+-- (Sarpanch très gras et penché si la police n'a pas une des lettres).
 -- `neon` règle l'habillage (dégradé, halo) ; `false` pour un titre sans habillage.
 function UiStyle.title(parent: Instance?, text: string, props: { [string]: any }?, neon: (NeonOptions | false)?): TextLabel
 	local label = new("TextLabel", {
@@ -390,20 +368,45 @@ function UiStyle.text(parent: Instance?, text: string, props: { [string]: any }?
 end
 
 -- Grésillement (titres seulement) : toutes les 3 à 6 s, deux copies du texte décalées de
--- 2 px, en bleu et en violet, apparaissent pendant 2 images. S'arrête quand le texte disparaît.
+-- 2 à 4 px, en bleu et en violet, apparaissent pendant 2 images. S'arrête quand le texte
+-- disparaît. Les copies sont faites à chaque secousse, d'après le texte du moment
+-- (lettres FAILLE si le titre est écrit avec, sinon le texte Roblox).
 function UiStyle.glitch(label: TextLabel, minDelay: number?, maxDelay: number?)
-	local function ghost(color: Color3): TextLabel
-		local copy = label:Clone()
+	local function ghost(color: Color3): GuiObject
+		local renderer = renderers[label]
+		local copy: GuiObject
+		if renderer and renderer.holder.Visible then
+			copy = renderer.holder:Clone()
+			for _, item in copy:GetDescendants() do
+				if item:IsA("UIGradient") then
+					item:Destroy()
+				elseif item:IsA("ImageLabel") then
+					if item.Name == "Lettre" then
+						item.ImageColor3 = color
+						item.ImageTransparency = 0.25
+						item.ZIndex = label.ZIndex - 1
+					else
+						item.Visible = false
+					end
+				end
+			end
+		else
+			local text = label:Clone()
+			text.TextColor3 = color
+			text.TextTransparency = 0.25
+			text.MaxVisibleGraphemes = -1
+			local chrome = text:FindFirstChild("Chrome")
+			if chrome then
+				chrome:Destroy()
+			end
+			copy = text
+		end
 		copy.Name = "Gresillement"
-		copy.TextColor3 = color
-		copy.TextTransparency = 0.25
 		copy.ZIndex = label.ZIndex - 1
 		copy.Visible = false
 		copy.Parent = label.Parent
 		return copy
 	end
-	local blue = ghost(UiStyle.Colors.Blue)
-	local violet = ghost(UiStyle.Colors.Violet)
 	local rng = Random.new()
 	task.spawn(function()
 		while label.Parent do
@@ -411,11 +414,10 @@ function UiStyle.glitch(label: TextLabel, minDelay: number?, maxDelay: number?)
 			if not label.Parent then
 				break
 			end
+			local blue = ghost(UiStyle.Colors.Blue)
+			local violet = ghost(UiStyle.Colors.Violet)
 			-- 2 ou 3 secousses très courtes, comme un écran abîmé.
 			for _ = 1, rng:NextInteger(2, 3) do
-				blue.Text, violet.Text = label.Text, label.Text
-				blue.Size, violet.Size = label.Size, label.Size
-				blue.AnchorPoint, violet.AnchorPoint = label.AnchorPoint, label.AnchorPoint
 				local dx = rng:NextInteger(2, 4)
 				blue.Position = label.Position + UDim2.fromOffset(-dx, rng:NextInteger(-1, 1))
 				violet.Position = label.Position + UDim2.fromOffset(dx, rng:NextInteger(-1, 1))
@@ -429,9 +431,9 @@ function UiStyle.glitch(label: TextLabel, minDelay: number?, maxDelay: number?)
 				blue.Visible, violet.Visible = false, false
 				task.wait(rng:NextNumber(0.04, 0.12))
 			end
+			blue:Destroy()
+			violet:Destroy()
 		end
-		blue:Destroy()
-		violet:Destroy()
 	end)
 end
 

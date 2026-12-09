@@ -90,6 +90,8 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Controllers/NexusDecor` | Décor animé du Nexus (anneaux, cristaux, néons, hologrammes) et éclairage selon la zone du joueur (attribut `Zone`). |
 | `Controllers/PowerController` | Touche E → demande de pouvoir, affichage du cooldown. |
 | `Controllers/UiStyle` | Style commun des interfaces (bleu-violet, `docs/NEXUS.md` § 7.1) : couleurs, polices, cadres à coins coupés, boutons, grésillement, lignes de balayage, apparitions en glissé. Utilisé par tous les écrans. |
+| `Controllers/FailleFont` | Écrit un titre avec la police sur mesure FAILLE : une ImageLabel par lettre, découpée dans deux planches publiées (lettres nettes et halo flou), ajustée au cadre comme TextScaled. Utilisé par `UiStyle.neon`. |
+| `Controllers/FailleGlyphs` | Position des lettres de FAILLE sur les planches et identifiants des images. **Généré** par `tools/police_faille.py` (les identifiants sont gardés d'une génération à l'autre). |
 | `Controllers/TitleController` | Écran titre à la connexion : RIFTBORN, bouton ENTRER (clic, Entrée, manette), caméra qui tourne autour du cristal du Nexus. Cache les autres interfaces tant qu'il est ouvert. |
 | `Controllers/PortalController` | Panneaux holographiques au-dessus des portails (lus dans leurs attributs) et grand compte à rebours « Départ dans 7 » quand le joueur est dans le cercle. |
 | `Controllers/StationController` | Invites (touche F) des comptoirs Boutique, Forge, Déchetterie et leurs fenêtres (onglets, « Bientôt disponible »). |
