@@ -10,7 +10,10 @@
 local Animations = {
 	-- T2b.10 : marche et course
 	Locomotion = {
-		walk = "rbxassetid://120155682100676",
+		-- Marche faite dans Blender sur le rig du projet (skill marche-roblox-blender,
+		-- Riftborn-modeles/animations/marche/marche.blend, tools/blender_r6.py puis tools/blender_r6_rbxmx.py).
+		-- Marche précédente (poses de LocomotionAnimations) : "rbxassetid://120155682100676"
+		walk = "rbxassetid://120974630851973",
 		-- Course faite dans Blender (skill course-roblox-blender, tools/blender_r6_rbxmx.py).
 		-- Course précédente (v9, poses de LocomotionAnimations) : "rbxassetid://112126339725888"
 		run = "rbxassetid://76622449205577",
