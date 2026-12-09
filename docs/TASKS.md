@@ -340,8 +340,7 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
   - Test : un portail ouvert et un portail scellé en Play ; la `Zone` et le `Panneau` n'ont pas bougé ; le développeur valide.
 - [ ] **T2c.11 : Sol de la place et fissures lumineuses**
   - Test : on marche partout sans accroc ; les fissures pulsent ; le développeur valide.
-- [ ] **T2c.12 : Forge (halle, foyer, enclume, bras mécaniques, râteliers)**
-  - Test : le `Comptoir` n'a pas bougé ; les bras se balancent ; le développeur valide.
+- [ ] **T2c.12 : Forge** : remplacée par T2c.18 à T2c.20 (fonderie TETSU FORGE).
 - [ ] **T2c.13 : Tours brisées et débris (kit de morceaux réutilisables)**
   - Test : les sommets flottent ; pas de baisse de FPS ; le développeur valide.
 - [ ] **T2c.14 : Déchetterie (broyeur, tapis, grue, ferraille)** (la boutique est passée dans T2c.15 à T2c.17)
@@ -364,3 +363,21 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
   - Dépend de : –
   - Contenu : distributeur de boissons (écran `Neon` à part), lanternes en papier ambre, caisses de livraison, poubelles et sacs, chevalet « OUVERT 24H » (SurfaceGui), affichettes ; pivot en bas, −Z vers la rue (convention du kit).
   - Test : rendus validés par le développeur ; triangles comptés ; modèles rangés.
+
+### Forge : la fonderie TETSU FORGE (tour 6, design : `docs/NEXUS.md` § 5.3)
+
+- [ ] **T2c.18 : Bâtiment de l'usine**
+  - Scripts : `tools/blender_forge_usine.py` (nouveau), place : `ServerStorage.DecorModels.Nexus.Forge.Usine`
+  - Dépend de : –
+  - Contenu : halle en béton et tôle, toit en sheds avec verrières, 2 cheminées, porte de quai roulante à moitié levée, passerelles, escalier, tuyaux, rayures, panneaux キケン ; ancres `Ancre_EnseigneNom`, `Ancre_EnseigneKana`, `Ancre_Four`, `Ancre_PontRoulant`, `Ancre_Enclume`, `Ancre_Reacteur`, `Ancre_Fumee1`, `Ancre_Fumee2` ; moins de 7 000 triangles.
+  - Test : rendus envoyés au cerveau ; triangles comptés ; modèle rangé.
+- [ ] **T2c.19 : Machines et enseignes de la forge**
+  - Scripts : `tools/blender_forge_machines.py` (nouveau), `tools/blender_enseignes.py` (ajout), `tools/police_neon.py` (glyphes フォージ キケン si besoin), place : `ServerStorage.DecorModels.Nexus.Forge` (`Four`, `PontRoulant`, `BrasRobot`, `MarteauPilon`, `Enclume`, `Cuve`, `Reacteur`, `Ratelier`, `Enseigne_Nom`, `Enseigne_Kana`)
+  - Dépend de : T2c.15 (police NÉON)
+  - Contenu : chaque machine à part, avec ses parties mobiles séparées et nommées (`Chariot`, `Tete`, `Bras_1`…) ; Neon pour le métal en fusion, les écrans et l'énergie de faille ; moins de 1 500 triangles par machine.
+  - Test : rendus envoyés au cerveau ; triangles comptés ; modèles rangés.
+- [ ] **T2c.20 : Intégration et animations de la forge**
+  - Scripts : `tools/map/nexus.luau` (section 4 seulement), `Controllers/NexusDecor`, place : `Workspace.Nexus`
+  - Dépend de : T2c.18, T2c.19 (pose ce qui est livré)
+  - Contenu : remplace la halle actuelle, pose l'usine, les machines et les enseignes aux ancres ; animations côté client (pont roulant qui va et vient, marteau-pilon qui frappe avec étincelles, bras qui bougent, fumée et braises des cheminées, balise qui clignote, métal qui coule), rien au-delà de 250 studs.
+  - Test : `Nexus.Jeu.Stations.Forge.Comptoir` n'a pas bougé et l'invite F marche ; captures en Play ; FPS stable.

@@ -113,14 +113,16 @@ Repère : **centre C = (−2000, 100, 0)**. Nord = −Z. Coordonnées ci-dessous
 - `Panneau` : au-dessus de chaque anneau, à 4 studs (le lot M y pose l'affichage).
 - Enseigne holographique géante au-dessus de la terrasse : **PORTES DES FAILLES**.
 
-### 5.3 Forge (ouest)
-- Halle ouverte de 44 × 36 : toit en métal à moitié effondré, poutres apparentes, piliers. Ouverte côté est (vers la place).
-- **Foyer d'énergie** au centre : cylindre néon bleu-cyan (diamètre 6, haut 10) dans une cage de métal, qui **pulse**, étincelles bleues qui jaillissent, lumière cyan forte.
-- **Enclume** massive sur un socle, à côté du foyer, avec une lame posée dessus qui rougeoie en **bleu**.
-- **2 bras mécaniques** au plafond (articulés, pinces) qui **se balancent** lentement au-dessus de l'enclume.
-- Râteliers d'armes aux murs (formes d'épées, lances, katanas en métal sombre et néon), cuves de refroidissement (liquide bleu lumineux), cheminée qui crache des étincelles bleues.
-- `Comptoir` : établi de métal devant la halle, face à la place, avec un écran holographique.
-- Enseigne : **FORGE**.
+### 5.3 Forge (ouest) : la fonderie **TETSU FORGE** (revu le 2026-12-09)
+> Remplace la halle ouverte au foyer bleu (ancienne idée « plateforme »). Demande du développeur : un style **usine cyberpunk / forge**, aussi imposant que le konbini.
+
+- **Le lieu** : une vieille usine de la ville basse, en béton taché et tôle ondulée rouillée, haute de 2 à 3 niveaux, au **toit en dents de scie** (sheds) avec des verrières sales dont quelques carreaux manquent. **Deux grandes cheminées** d'acier et de brique crachent fumée et braises (particules), avec un feu rouge clignotant en haut (balise, le seul rouge). Tuyaux qui courent sur la façade, passerelles grillagées et escalier extérieur, rayures jaunes et noires, panneaux danger en katakana (キケン).
+- **La lumière vient du feu** : une grande **porte de quai roulante** à moitié levée côté place laisse sortir la lueur orange du four ; c'est la source principale (orange `#FF7A2F` et ambre `#E8A05A`), comme la vitrine blanche pour le konbini. Le reste est sombre.
+- **Dedans, visible depuis la place** : un **four** (creuset) avec du métal en fusion qui coule dans une rigole (Neon orange) ; un **pont roulant** (rail, chariot, chaînes, creuset suspendu) qui va et vient lentement ; **2 bras robotiques** industriels (pistons, câbles) au-dessus de l'**enclume** ; un **marteau-pilon** qui frappe en rythme avec une gerbe d'étincelles à chaque coup ; des **cuves de trempe** qui fument ; des râteliers d'armes ; des fûts, des palettes.
+- **Le lien avec le jeu** : un **réacteur de faille** (cuve vitrée où tourbillonne une énergie violette `#8A3FFF`, câbles vers le four) : c'est l'énergie de la faille qui permet de forger les armes. Seul élément violet du lieu.
+- **`Comptoir`** : le **guichet de réception** de l'usine (établi de métal sous un petit auvent, écran cyan, sonnette), à la place exacte du repère actuel `Nexus.Jeu.Stations.Forge.Comptoir`, qui ne bouge pas.
+- **Enseignes** en police NÉON : **TETSU FORGE** en tubes orange-ambre, fixée sur le haut de la façade ; **フォージ** en cyan, verticale, sur une cheminée ou l'angle.
+- Sons plus tard ; pour l'instant, mouvements : pont roulant (`NexusBalance` ou nouveau tag), marteau-pilon et étincelles (`NexusDecor`), fumée et braises des cheminées.
 
 ### 5.4 Boutique (est) : le konbini **24/7 RIFT-MART** (revu le 2026-12-09)
 > Remplace l'échoppe en conteneurs (ancienne idée « plateforme »). Référence du développeur : une rue de karaokés la nuit, avec une enseigne en double trait de tube rose suspendue au-dessus du passage, des katakana verticaux en cyan, un pictogramme en néon et des lanternes. **On en reprend l'ambiance et le principe, pas le lettrage ni les noms.**

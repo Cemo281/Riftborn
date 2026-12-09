@@ -1,5 +1,27 @@
 # RIFTBORN : Travail en parallèle
 
+## Tour 6 : la forge, fonderie TETSU FORGE (lancé lot par lot, quand chaque agent du tour 5 a fini)
+
+Design : `docs/NEXUS.md` § 5.3. DA : skill `da-riftborn`. Même mode autonome, mêmes règles de validation que le tour 5 (rendus dans `Riftborn-references/visuels/forge/rendus/<lot>/`, chemin envoyé au cerveau, on continue sans attendre).
+
+| Lot | Session | Branche | Tâches | Fichiers du lot | Studio |
+|---|---|---|---|---|---|
+| **Q : Bâtiment de l'usine** | riftborn-15 (après N) | `map/forge-usine` | T2c.18 | `tools/blender_forge_usine.py`, place : `DecorModels.Nexus.Forge.Usine` | Court (import) |
+| **R : Machines et enseignes** | riftborn-f9 (après P) | `map/forge-machines` | T2c.19 | `tools/blender_forge_machines.py`, `tools/blender_enseignes.py`, `tools/police_neon.py`, place : `DecorModels.Nexus.Forge.<Machine>` et `Enseigne_*` | Court (import) |
+| **S : Intégration et animations** | riftborn-1c (après O) | `map/forge-integration` | T2c.20 | `tools/map/nexus.luau` (**section 4 seulement**), `Controllers/NexusDecor`, place : `Workspace.Nexus` | Beaucoup |
+
+**Contrats :**
+- Tout dans `ServerStorage.DecorModels.Nexus.Forge` (Folder). Pivots : convention du kit (bas, milieu, devant, −Z vers la rue, donc vers la place à l'est).
+- **Ancres (Q → R, S)** : Attachments dans `Usine` nommés comme dans T2c.18. Q les annonce à R et S par SendMessage dès qu'elles sont fixées (positions et place libre autour), avant même l'import.
+- **Parties mobiles (R → S)** : chaque machine qui bouge a ses parties séparées et nommées (`PontRoulant.Chariot`, `PontRoulant.Creuset`, `MarteauPilon.Tete`, `BrasRobot.Bras_1`, `Bras_2`, `Pince`) ; R envoie à S, avec la livraison, l'axe et l'amplitude de chaque mouvement.
+- `Workspace.Nexus.Jeu.Stations.Forge.Comptoir` ne bouge pas.
+- Néons : MeshParts à part en `Neon`. Orange `#FF7A2F` (métal en fusion, enseigne), ambre `#E8A05A`, cyan `#5CE1FF` (écrans, kana), violet `#8A3FFF` (réacteur seulement), rouge `#FF3B5C` (balise des cheminées seulement).
+- Animations : côté client dans `NexusDecor`, rien au-delà de 250 studs, aucune dans le serveur.
+
+**Messages** (envoyés par le cerveau quand l'agent a fini son lot du tour 5).
+
+---
+
 ## Tour 5 : la boutique, konbini 24/7 RIFT-MART
 
 Design : `docs/NEXUS.md` § 5.4. DA : skill `da-riftborn`. Image de référence du développeur : `C:\Users\alice\Documents\Roblox\Riftborn-references\visuels\boutique\ref-rue-karaoke.jpg`. On en reprend l'ambiance et le principe (double trait de tube, enseigne suspendue, katakana verticaux, pictogramme), **jamais le lettrage ni les noms** (c'est un jeu existant).
