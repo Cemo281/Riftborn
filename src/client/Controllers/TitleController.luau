@@ -252,7 +252,7 @@ function TitleController.init()
 		Size = UDim2.fromOffset(300, 16),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Colors.Muted,
-		Font = UiStyle.Fonts.BodyBold,
+		FontFace = UiStyle.Fonts.BodyBold,
 	})
 	TweenService:Create(
 		status,

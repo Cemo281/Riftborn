@@ -31,10 +31,16 @@ UiStyle.Colors = {
 	Danger = Color3.fromHex("FF3B5C"), -- dégâts, échec
 }
 
+-- Polices (à poser sur `FontFace`). Titres anguleux, très gras et penchés, façon néon
+-- cyberpunk : Sarpanch, dont Roblox penche lui-même les lettres en italique.
+-- Le texte courant reste en Builder Sans, droit et lisible.
+local function family(name: string): string
+	return "rbxasset://fonts/families/" .. name .. ".json"
+end
 UiStyle.Fonts = {
-	Title = Enum.Font.Michroma,
-	Body = Enum.Font.BuilderSans,
-	BodyBold = Enum.Font.BuilderSansBold,
+	Title = Font.new(family("Sarpanch"), Enum.FontWeight.Heavy, Enum.FontStyle.Italic),
+	Body = Font.new(family("BuilderSans")),
+	BodyBold = Font.new(family("Sarpanch"), Enum.FontWeight.Bold, Enum.FontStyle.Italic), -- petits textes en gras, chiffres
 }
 
 UiStyle.PANEL_TRANSPARENCY = 0.15
@@ -70,15 +76,6 @@ function UiStyle.upper(text: string): string
 		table.insert(out, ACCENTS[char] or string.upper(char))
 	end
 	return table.concat(out)
-end
-
--- Titre en capitales, lettres espacées (espace fine entre chaque lettre).
-function UiStyle.spaced(text: string): string
-	local letters = {}
-	for _, code in utf8.codes(UiStyle.upper(text)) do
-		table.insert(letters, utf8.char(code))
-	end
-	return table.concat(letters, "\u{2009}")
 end
 
 -- Fond à coins coupés, de la taille de son parent. `cut` = taille de la coupe en pixels.
@@ -225,12 +222,12 @@ function UiStyle.panel(parent: Instance?, options: PanelOptions?): (CanvasGroup,
 	return root, content
 end
 
--- Texte de titre (Michroma, capitales espacées).
+-- Texte de titre (Sarpanch très gras et penché, en capitales serrées).
 function UiStyle.title(parent: Instance?, text: string, props: { [string]: any }?): TextLabel
 	local label = new("TextLabel", {
 		BackgroundTransparency = 1,
-		Font = UiStyle.Fonts.Title,
-		Text = UiStyle.spaced(text),
+		FontFace = UiStyle.Fonts.Title,
+		Text = UiStyle.upper(text),
 		TextColor3 = UiStyle.Colors.Text,
 		TextScaled = true,
 		ZIndex = 4,
@@ -250,7 +247,7 @@ end
 function UiStyle.text(parent: Instance?, text: string, props: { [string]: any }?): TextLabel
 	local label = new("TextLabel", {
 		BackgroundTransparency = 1,
-		Font = UiStyle.Fonts.Body,
+		FontFace = UiStyle.Fonts.Body,
 		Text = text,
 		TextColor3 = UiStyle.Colors.Text,
 		TextScaled = true,

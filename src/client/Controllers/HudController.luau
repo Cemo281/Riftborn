@@ -50,7 +50,7 @@ local function addHealthBar(model: Instance)
 
 	UiStyle.text(gui, UiStyle.upper(model.Name), {
 		Size = UDim2.fromScale(1, 0.5),
-		Font = UiStyle.Fonts.BodyBold,
+		FontFace = UiStyle.Fonts.BodyBold,
 		TextStrokeTransparency = 0.4,
 		TextStrokeColor3 = Colors.Void,
 	})
@@ -142,7 +142,7 @@ local function createWaveHud()
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 54),
 		Size = UDim2.new(1, 0, 0, 20),
-		Font = UiStyle.Fonts.BodyBold,
+		FontFace = UiStyle.Fonts.BodyBold,
 		TextStrokeTransparency = 0.5,
 		TextStrokeColor3 = Colors.Void,
 	})
@@ -183,7 +183,7 @@ local function createWaveHud()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.4, 0.04),
-		Font = UiStyle.Fonts.BodyBold,
+		FontFace = UiStyle.Fonts.BodyBold,
 	})
 	local defeatBack = UiStyle.text(defeat, "Retour au Nexus…", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -220,7 +220,7 @@ local function createWaveHud()
 		if wantTop then
 			if wave ~= shownWave then
 				shownWave = wave
-				waveTitle.Text = UiStyle.spaced(("Vague %d"):format(wave))
+				waveTitle.Text = UiStyle.upper(("Vague %d"):format(wave))
 				waveBox.Position = UDim2.fromScale(0.5, 0)
 				UiStyle.slideIn(waveBox, Vector2.new(0, -20), 0.3)
 			end

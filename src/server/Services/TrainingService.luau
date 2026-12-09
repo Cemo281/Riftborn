@@ -83,7 +83,7 @@ local function createDisplay(model: Model, head: BasePart): (TextLabel, TextLabe
 	dps.Name = "Dps"
 	dps.BackgroundTransparency = 1
 	dps.Size = UDim2.new(1, 0, 0.6, 0)
-	dps.Font = Enum.Font.Michroma
+	dps.FontFace = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 	dps.TextScaled = true
 	dps.TextColor3 = CYAN
 	dps.TextStrokeColor3 = Color3.fromHex("0B0618")

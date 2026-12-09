@@ -169,7 +169,7 @@ local function createPanel(model: Model): Portal
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0, 0.5),
 		Size = UDim2.new(0, 70, 0, 22),
-		Font = UiStyle.Fonts.BodyBold,
+		FontFace = UiStyle.Fonts.BodyBold,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
 	local diamonds: { Frame } = {}
@@ -196,7 +196,7 @@ local function createPanel(model: Model): Portal
 		local count = tonumber(model:GetAttribute("Joueurs")) or 0
 		local maxPlayers = tonumber(model:GetAttribute("JoueursMax")) or MAX_PLAYERS
 
-		nameLabel.Text = UiStyle.spaced(tostring(model:GetAttribute("Nom") or model.Name))
+		nameLabel.Text = UiStyle.upper(tostring(model:GetAttribute("Nom") or model.Name))
 
 		if state == "Decompte" then
 			if lastState ~= "Decompte" then
@@ -206,9 +206,9 @@ local function createPanel(model: Model): Portal
 			if countdown ~= lastCountdown then
 				portal.countdownAt = os.clock()
 			end
-			badgeText.Text = UiStyle.spaced(("%s %d"):format(style.text, countdown))
+			badgeText.Text = UiStyle.upper(("%s %d"):format(style.text, countdown))
 		else
-			badgeText.Text = UiStyle.spaced(style.text)
+			badgeText.Text = UiStyle.upper(style.text)
 		end
 		lastCountdown = countdown
 
@@ -344,7 +344,7 @@ local function createCountdown()
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 244),
 		Size = UDim2.new(1, 0, 0, 22),
-		Font = UiStyle.Fonts.BodyBold,
+		FontFace = UiStyle.Fonts.BodyBold,
 		TextColor3 = Colors.Text,
 	})
 

@@ -91,7 +91,7 @@ local function showDamageNumber(position: Vector3, amount: number, isFinisher: b
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.GothamBlack
+	label.FontFace = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 	label.TextScaled = true
 	label.TextColor3 = if isFinisher then Color3.fromRGB(255, 130, 40) else Color3.fromRGB(255, 215, 60)
 	label.TextStrokeTransparency = 0

@@ -305,7 +305,7 @@ local function openStation(id: string, counter: BasePart, prompt: ProximityPromp
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 18, 0.5, 0),
 			Size = UDim2.new(1, -30, 0, 20),
-			Font = UiStyle.Fonts.BodyBold,
+			FontFace = UiStyle.Fonts.BodyBold,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 5,
 		})
