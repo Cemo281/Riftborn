@@ -58,6 +58,9 @@ local rngS = Random.new(GRAINE * 7)
 local function sr(a: number, b: number): number
 	return rngS:NextNumber(a, b)
 end
+local function au2(liste)
+	return liste[rngS:NextInteger(1, #liste)]
+end
 
 local CollectionService = game:GetService("CollectionService")
 local M = Enum.Material
@@ -327,6 +330,20 @@ C.bordure = hex("E4DFD5")
 C.herbe = hex("5E8A45")
 C.feuillage = hex("6F9E4E")
 C.tronc = hex("5A4433")
+-- Usure : 0 sur la place et autour, 1 dans les quartiers du bord (2026-12-09, demande : « plus on
+-- s'écarte, plus c'est sale, délabré, un peu plus sombre, sans tout mettre en noir »).
+C.dallageUse = hex("7E786D")
+C.alleeUse = hex("9C8A70")
+C.bordureUse = hex("A9A194")
+C.trottoirUse = hex("8C867B")
+local USURE_DEBUT, USURE_FIN = 55, 165
+local function usure(x: number, z: number): number
+	local t = math.clamp((math.sqrt(x * x + z * z) - USURE_DEBUT) / (USURE_FIN - USURE_DEBUT), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+local function teinte(propre: Color3, use: Color3, x: number, z: number): Color3
+	return propre:Lerp(use, usure(x, z))
+end
 C.vitre = hex("12101A")
 C.rose = hex("FF4FD8")
 C.chaud = hex("E8A05A")
@@ -642,16 +659,27 @@ local RUES = {
 }
 morceau("Rues", function(f)
 	-- sol : dallage piéton clair (haut en y = −0,1), percé autour de l'arène d'entraînement (creusée)
+	-- Le sol est fait de carreaux de 16 studs dont la teinte suit l'usure (propre au centre, sale au bord).
 	local E = 280
-	local function dalle(x0, x1, z0, z1)
-		part(f, Vector3.new(x1 - x0, 2, z1 - z0), P((x0 + x1) / 2, -1.1, (z0 + z1) / 2), C.dallage, M.Pavement).Name = "Sol"
+	local T = 16
+	for x0 = -E, E - T, T do
+		for z0 = -E, E - T, T do
+			-- arène d'entraînement : pas de carreau sur la fosse ; la couronne couvre jusqu'à 64 studs
+			local cx, cz = math.clamp(ENT.X, x0, x0 + T), math.clamp(ENT.Z, z0, z0 + T)
+			local proche = Vector2.new(cx - ENT.X, cz - ENT.Z).Magnitude
+			local loin = Vector2.new(math.max(math.abs(x0 - ENT.X), math.abs(x0 + T - ENT.X)), math.max(math.abs(z0 - ENT.Z), math.abs(z0 + T - ENT.Z))).Magnitude
+			if proche < 37.5 or loin < 64 then
+				continue
+			end
+			local x, z = x0 + T / 2, z0 + T / 2
+			local c = teinte(C.dallage, C.dallageUse, x, z)
+			local j = sr(-0.015, 0.015) -- petite variation d'un carreau à l'autre
+			c = Color3.new(math.clamp(c.R + j, 0, 1), math.clamp(c.G + j, 0, 1), math.clamp(c.B + j, 0, 1))
+			part(f, Vector3.new(T, 2, T), P(x, -1.1, z), c, M.Pavement).Name = "Sol"
+		end
+		task.wait()
 	end
-	local hx0, hx1, hz0, hz1 = ENT.X - 44, ENT.X + 44, ENT.Z - 44, ENT.Z + 44
-	dalle(-E, E, -E, hz0)
-	dalle(-E, E, hz1, E)
-	dalle(-E, hx0, hz0, hz1)
-	dalle(hx1, E, hz0, hz1)
-	couronne(f, P(ENT.X, 0, ENT.Z), 37.5, 64, -0.3, 2, 48, C.dallage, M.Pavement)
+	couronne(f, P(ENT.X, 0, ENT.Z), 37.5, 64, -0.3, 2, 48, teinte(C.dallage, C.dallageUse, ENT.X, ENT.Z), M.Pavement)
 	-- nord : parvis puis grand escalier de pierre claire (30 de large) jusqu'à la terrasse (+6)
 	part(f, Vector3.new(30, 4, 14), P(0, -1.95, -45), C.allee, M.Pavement)
 	local marches = 12
@@ -723,9 +751,16 @@ morceau("Rues", function(f)
 		local w = rue[3] / 2
 		local L0 = 46 - a.Magnitude
 		local La = L - L0 + 4
-		part(f, Vector3.new(w, 0.3, La), base * CFrame.new(0, -0.1, -L0 - La / 2), C.allee, M.Pavement)
-		for s = -1, 1, 2 do
-			part(f, Vector3.new(0.6, 0.4, La), base * CFrame.new(s * (w / 2 + 0.3), -0.12, -L0 - La / 2), C.bordure, M.Limestone)
+		-- par tronçons de 8 studs : la teinte suit l'usure
+		local nT = math.ceil(La / 8)
+		local lT = La / nT
+		for k = 0, nT - 1 do
+			local cfT = base * CFrame.new(0, 0, -L0 - (k + 0.5) * lT)
+			local px, pz = cfT.Position.X - CENTRE_POS.X, cfT.Position.Z - CENTRE_POS.Z
+			part(f, Vector3.new(w, 0.3, lT), cfT * CFrame.new(0, -0.1, 0), teinte(C.allee, C.alleeUse, px, pz), M.Pavement)
+			for s = -1, 1, 2 do
+				part(f, Vector3.new(0.6, 0.4, lT), cfT * CFrame.new(s * (w / 2 + 0.3), -0.12, 0), teinte(C.bordure, C.bordureUse, px, pz), M.Limestone)
+			end
 		end
 		-- bacs à plantes le long de l'allée (la rue sud a déjà le marché)
 		if iRue <= 4 then
@@ -781,6 +816,69 @@ morceau("Rues", function(f)
 			bruler(6) -- plus de sacs poubelle dans les allées (sol piéton propre)
 		else
 			caisseBois(f, P(q.X, 0.8, q.Y) * CFrame.Angles(0, dr(0, 3), 0), dr(1.5, 2.2))
+		end
+	end
+	-- Saleté qui augmente vers le bord : taches, fissures, dalles cassées, herbes folles, gravats.
+	-- Rien sur la place, l'escalier, la terrasse ni la fosse d'entraînement. Tout est sans collision.
+	local function surAllee(x: number, z: number): boolean
+		local p = Vector2.new(x, z)
+		for _, rue in RUES do
+			local a, b = rue[1], rue[2]
+			local ab = b - a
+			local t = (p - a):Dot(ab) / ab:Dot(ab)
+			if t > -0.1 and t < 1.1 and (p - (a + ab * math.clamp(t, 0, 1))).Magnitude < rue[3] / 4 + 0.6 then
+				return true
+			end
+		end
+		return false
+	end
+	local salete = dossier("Salete", f)
+	local TACHES = { hex("4A4438"), hex("3E3A33"), hex("524A3C"), hex("3A3A3A") }
+	for _ = 1, 2600 do
+		local x, z = sr(-200, 200), sr(-200, 200)
+		local u = usure(x, z)
+		if sr(0, 1) > u * 0.9 or math.sqrt(x * x + z * z) < 52 or (math.abs(x) < 17 and z < -40)
+			or z < -92 or Vector2.new(x - ENT.X, z - ENT.Z).Magnitude < 40 then
+			continue
+		end
+		local y = if surAllee(x, z) then 0.07 else -0.08
+		local rot = CFrame.Angles(0, sr(0, math.pi), 0)
+		local tirage = sr(0, 1)
+		if tirage < 0.55 then
+			-- tache de crasse, plus marquée au bord
+			local p = part(salete, Vector3.new(sr(2.5, 8), 0.04, sr(2, 6)), P(x, y, z) * rot, au2(TACHES), M.SmoothPlastic)
+			p.Transparency = 0.75 - 0.3 * u
+			deco(p)
+		elseif tirage < 0.75 then
+			-- fissure en 2 ou 3 traits
+			local pos = Vector3.new(x, y + 0.01, z)
+			local cap = sr(0, 2 * math.pi)
+			for _ = 1, rngS:NextInteger(2, 3) do
+				local l = sr(1.5, 4)
+				cap += sr(-0.7, 0.7)
+				local suite = pos + Vector3.new(math.sin(cap) * l, 0, -math.cos(cap) * l)
+				deco(part(salete, Vector3.new(0.18, 0.04, l + 0.15), CFrame.lookAt(V(pos.X, pos.Y, pos.Z), V(suite.X, pos.Y, suite.Z)) * CFrame.new(0, 0, -l / 2), hex("2E2B27"), M.SmoothPlastic))
+				pos = suite
+			end
+		elseif tirage < 0.87 then
+			-- dalles cassées, un peu soulevées
+			for _ = 1, rngS:NextInteger(1, 3) do
+				local c = teinte(C.dallage, C.dallageUse, x, z):Lerp(hex("3A3730"), sr(0.15, 0.35))
+				deco(part(salete, Vector3.new(sr(1.2, 2.4), 0.2, sr(1.2, 2.4)), P(x + sr(-1.5, 1.5), y + 0.02, z + sr(-1.5, 1.5)) * CFrame.Angles(sr(-0.08, 0.08), sr(0, 3), sr(-0.08, 0.08)), c, M.Slate))
+			end
+		elseif tirage < 0.94 then
+			-- herbes folles entre les dalles
+			for _ = 1, rngS:NextInteger(2, 4) do
+				local b = part(salete, Vector3.new(sr(0.5, 0.9), sr(0.3, 0.6), sr(0.5, 0.9)), P(x + sr(-1, 1), y + 0.1, z + sr(-1, 1)), hex("55733C"), M.Grass)
+				b.Shape = Enum.PartType.Ball
+				deco(b)
+			end
+		else
+			-- gravats
+			for _ = 1, rngS:NextInteger(2, 5) do
+				local t = sr(0.3, 0.9)
+				deco(part(salete, Vector3.new(t, t * 0.7, t * sr(0.8, 1.4)), P(x + sr(-1.2, 1.2), y + t * 0.3, z + sr(-1.2, 1.2)) * CFrame.Angles(sr(-0.4, 0.4), sr(0, 3), sr(-0.4, 0.4)), hex("6E685E"), M.Concrete))
+			end
 		end
 	end
 end)
@@ -1329,7 +1427,7 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 	local m = modele(f, "Immeuble")
 	local base = -0.1
 	if detail then
-		part(m, Vector3.new(w + 3, 0.7, d + 3), P(x, 0.15, z), C.trottoir, M.Concrete) -- trottoir (haut en 0,5)
+		part(m, Vector3.new(w + 3, 0.7, d + 3), P(x, 0.15, z), teinte(C.trottoir, C.trottoirUse, x, z), M.Concrete) -- trottoir (haut en 0,5)
 		base = 0.5
 		h = 7.9 + 6 * math.max(1, math.floor((h - 7.9) / 6))
 	end
