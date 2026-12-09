@@ -47,6 +47,17 @@ end
 local function dchance(p: number): boolean
 	return rngD:NextNumber() < p
 end
+-- Tirages retirés du décor (anciennes dalles, marquages, flaques) : consommés quand même,
+-- pour que le reste du décor reste identique. Le sol piéton a son propre tirage.
+local function bruler(n: number)
+	for _ = 1, n do
+		rngD:NextNumber()
+	end
+end
+local rngS = Random.new(GRAINE * 7)
+local function sr(a: number, b: number): number
+	return rngS:NextNumber(a, b)
+end
 
 local CollectionService = game:GetService("CollectionService")
 local M = Enum.Material
@@ -305,8 +316,17 @@ end
 -- Ville basse : couleurs en plus de la palette (béton sale, rouille, fenêtres, bâches)
 C.beton = hex("3A3D45")
 C.betonSombre = hex("2C2E35")
-C.trottoir = hex("4A4D55")
+C.trottoir = hex("BDB8AE")
 C.asphalte = hex("1C1D23")
+-- Sol piéton (2026-12-09, retour : « trop sombre, on voit pas que c'est le sol d'une ville ») :
+-- dallage clair partout, place en anneaux de pierre, allées beige bordées vers chaque zone, bacs à plantes.
+C.dallage = hex("A9A49B")
+C.dallageClair = hex("C8C2B6")
+C.allee = hex("CDB99A")
+C.bordure = hex("E4DFD5")
+C.herbe = hex("5E8A45")
+C.feuillage = hex("6F9E4E")
+C.tronc = hex("5A4433")
 C.vitre = hex("12101A")
 C.rose = hex("FF4FD8")
 C.chaud = hex("E8A05A")
@@ -504,30 +524,35 @@ local SORTES_ETAL = { "Nouilles", "Pieces", "Bric" }
 
 -- 1. Place du Cœur : le marché autour du cristal ------------------------------------------
 morceau("Place", function(f)
-	local sol = cylindre(f, 4, 90, P(0, -2, 0), C.beton, M.Concrete)
+	local sol = cylindre(f, 4, 90, P(0, -2, 0), C.dallageClair, M.Pavement)
 	sol.Name = "Sol"
-	-- dalles rapiécées, posées de travers
-	for _ = 1, 22 do
-		local a, d = dr(0, 2 * math.pi), dr(13, 41)
-		deco(part(f, Vector3.new(dr(3, 7), 0.1, dr(3, 7)), P(math.sin(a) * d, 0.04, -math.cos(a) * d) * CFrame.Angles(0, dr(0, 3), 0), dchance(0.5) and C.trottoir or C.betonSombre, M.Concrete))
+	bruler(22 * 6)
+	-- dallage en anneaux : bandes plus sombres, rayons qui partent du cristal, bordure claire qui délimite la place
+	for _, rr in { { 14, 16 }, { 24, 25.5 }, { 33, 34.5 } } do
+		couronne(f, P(0, 0, 0), rr[1], rr[2], 0.05, 0.2, 64, C.dallage, M.Pavement)
 	end
+	for i = 0, 15 do
+		local a = (i + 0.5) * 2 * math.pi / 16
+		deco(part(f, Vector3.new(0.8, 0.2, 18), P(math.sin(a) * 25, -0.06, -math.cos(a) * 25) * CFrame.Angles(0, -a, 0), C.dallage, M.Pavement))
+	end
+	couronne(f, P(0, 0, 0), 43.5, 46, 0.08, 0.4, 64, C.bordure, M.Limestone)
 	-- fissures violettes qui rayonnent depuis le cristal
 	for i = 0, 6 do
 		local a = i * 2 * math.pi / 7 + dr(-0.2, 0.2)
 		fissure(f, Vector3.new(math.sin(a) * 11, 0.08, -math.cos(a) * 11), a, dr(16, 30), 0.6)
 	end
 	-- vieille fontaine à sec : bassin de pierre fendu, eau croupie, socle d'une statue disparue
-	couronne(f, P(0, 0, 0), 8.6, 10.4, 2, 2, 24, C.pierreClaire, M.Concrete)
+	couronne(f, P(0, 0, 0), 8.6, 10.4, 2, 2, 24, hex("9A948A"), M.Limestone)
 	local eau = cylindre(f, 0.2, 17.4, P(0, 0.8, 0), hex("1B2433"), M.Glass)
 	eau.Transparency = 0.15
 	eau.Reflectance = 0.25
 	deco(eau)
 	for k = 1, 4 do
 		local a = dr(0, 2 * math.pi)
-		deco(part(f, Vector3.new(dr(1.5, 2.5), dr(1, 1.8), dr(1.5, 2.5)), P(math.sin(a) * dr(11, 13), 0.6, -math.cos(a) * dr(11, 13)) * CFrame.Angles(dr(-0.5, 0.5), dr(0, 3), dr(-0.5, 0.5)), C.pierreClaire, M.Concrete), true)
+		deco(part(f, Vector3.new(dr(1.5, 2.5), dr(1, 1.8), dr(1.5, 2.5)), P(math.sin(a) * dr(11, 13), 0.6, -math.cos(a) * dr(11, 13)) * CFrame.Angles(dr(-0.5, 0.5), dr(0, 3), dr(-0.5, 0.5)), hex("9A948A"), M.Limestone), true)
 	end
-	part(f, Vector3.new(5, 5, 5), P(0, 2.5, 0) * CFrame.Angles(0, math.rad(45), 0), C.pierre, M.Concrete)
-	deco(part(f, Vector3.new(5.6, 0.6, 5.6), P(0, 5.2, 0) * CFrame.Angles(0, math.rad(45), 0), C.pierreClaire, M.Concrete))
+	part(f, Vector3.new(5, 5, 5), P(0, 2.5, 0) * CFrame.Angles(0, math.rad(45), 0), hex("7D786F"), M.Limestone)
+	deco(part(f, Vector3.new(5.6, 0.6, 5.6), P(0, 5.2, 0) * CFrame.Angles(0, math.rad(45), 0), hex("9A948A"), M.Limestone))
 	local foyer = neon(f, Vector3.new(0.3, 3.4, 3.4), P(0, 5.55, 0) * CFrame.Angles(0, 0, math.rad(90)), C.failleIntense)
 	foyer.Shape = Enum.PartType.Cylinder
 	particules(foyer, {
@@ -616,53 +641,106 @@ local RUES = {
 	{ Vector2.new(0, 44), Vector2.new(0, 150), 20 }, -- sud, rue du marché
 }
 morceau("Rues", function(f)
-	-- sol : asphalte (haut en y = −0,1), percé autour de l'arène d'entraînement (creusée)
+	-- sol : dallage piéton clair (haut en y = −0,1), percé autour de l'arène d'entraînement (creusée)
 	local E = 280
 	local function dalle(x0, x1, z0, z1)
-		part(f, Vector3.new(x1 - x0, 2, z1 - z0), P((x0 + x1) / 2, -1.1, (z0 + z1) / 2), C.asphalte, M.Asphalt).Name = "Sol"
+		part(f, Vector3.new(x1 - x0, 2, z1 - z0), P((x0 + x1) / 2, -1.1, (z0 + z1) / 2), C.dallage, M.Pavement).Name = "Sol"
 	end
 	local hx0, hx1, hz0, hz1 = ENT.X - 44, ENT.X + 44, ENT.Z - 44, ENT.Z + 44
 	dalle(-E, E, -E, hz0)
 	dalle(-E, E, hz1, E)
 	dalle(-E, hx0, hz0, hz1)
 	dalle(hx1, E, hz0, hz1)
-	couronne(f, P(ENT.X, 0, ENT.Z), 37.5, 64, -0.3, 2, 48, C.asphalte, M.Asphalt)
-	-- nord : dalle puis grand escalier de béton (30 de large) jusqu'à la terrasse (+6)
-	part(f, Vector3.new(30, 4, 14), P(0, -2, -45), C.beton, M.Concrete)
+	couronne(f, P(ENT.X, 0, ENT.Z), 37.5, 64, -0.3, 2, 48, C.dallage, M.Pavement)
+	-- nord : parvis puis grand escalier de pierre claire (30 de large) jusqu'à la terrasse (+6)
+	part(f, Vector3.new(30, 4, 14), P(0, -1.95, -45), C.allee, M.Pavement)
 	local marches = 12
 	for i = 1, marches do
 		local z0 = -50 - (i - 1) * 45 / marches
 		local l = -95 - z0 + 1
 		local h = 4 + i * 0.5
-		part(f, Vector3.new(30, h, l), P(0, i * 0.5 - h / 2, z0 - l / 2), C.pierreClaire, M.Concrete)
+		part(f, Vector3.new(30, h, l), P(0, i * 0.5 - h / 2, z0 - l / 2), C.dallageClair, M.Concrete)
 		if i % 3 == 0 then
 			neon(f, Vector3.new(28, 0.1, 0.2), P(0, i * 0.5 + 0.02, z0 + 0.1), C.neon).Transparency = 0.3
 		end
 	end
 	for s = -1, 1, 2 do
-		part(f, Vector3.new(1.2, 2, 46), P(s * 15.4, 3.8, -72.5) * CFrame.Angles(math.atan(6 / 45), 0, 0), C.beton, M.Concrete)
+		part(f, Vector3.new(1.2, 2, 46), P(s * 15.4, 3.8, -72.5) * CFrame.Angles(math.atan(6 / 45), 0, 0), C.bordure, M.Limestone)
 	end
-	-- marquages effacés au milieu des rues
-	for _, rue in RUES do
+	-- promenade en anneau autour de la place : relie toutes les allées
+	couronne(f, P(0, 0, 0), 46, 50.5, 0.04, 0.3, 64, C.allee, M.Pavement)
+	-- bordure extérieure de la promenade, ouverte là où passent les allées et l'escalier
+	for i = 0, 63 do
+		local ang = (i + 0.5) * 2 * math.pi / 64
+		local p = Vector2.new(math.sin(ang), -math.cos(ang)) * 50.85
+		local ouvert = math.abs(p.X) < 16 and p.Y < 0
+		for _, rue in RUES do
+			local u = rue[1].Unit
+			if p:Dot(u) > 0 and math.abs(p.X * u.Y - p.Y * u.X) < rue[3] / 4 + 1 then
+				ouvert = true
+			end
+		end
+		if not ouvert then
+			part(f, Vector3.new(2 * 51.2 * math.tan(math.pi / 64) + 0.2, 0.4, 0.7), P(0, -0.12, 0) * CFrame.Angles(0, -ang, 0) * CFrame.new(0, 0, -50.85), C.bordure, M.Limestone)
+		end
+	end
+	-- obstacles du décor de rue : pas de bac à plantes dessus
+	local OCCUPE = { Vector2.new(-70, -6), Vector2.new(60, 50), Vector2.new(-58, 52) }
+	local function libre(q: Vector2): boolean
+		for _, o in OCCUPE do
+			if (q - o).Magnitude < 7 then
+				return false
+			end
+		end
+		return true
+	end
+	-- bac à plantes (bordure claire, herbe) avec un petit arbre ou un buisson
+	local function bac(cf: CFrame, l: number)
+		part(f, Vector3.new(2, 0.9, l), cf * CFrame.new(0, 0.45, 0), C.bordure, M.Limestone)
+		deco(part(f, Vector3.new(1.6, 0.1, l - 0.4), cf * CFrame.new(0, 0.92, 0), C.herbe, M.Grass))
+		if sr(0, 1) < 0.6 then
+			deco(cylindre(f, 4, 0.5, cf * CFrame.new(0, 2.9, 0), C.tronc, M.Wood), true)
+			for k = 1, 3 do
+				local boule = part(f, Vector3.new(1, 1, 1) * sr(2.4, 3.4), cf * CFrame.new(sr(-0.7, 0.7), sr(5, 6.2), sr(-0.9, 0.9)), C.feuillage, M.Grass)
+				boule.Shape = Enum.PartType.Ball
+				deco(boule, k == 1)
+			end
+		else
+			for _ = 1, 3 do
+				local boule = part(f, Vector3.new(1, 1, 1) * sr(1, 1.5), cf * CFrame.new(sr(-0.3, 0.3), 1.2, sr(-l / 2 + 1, l / 2 - 1)), C.feuillage, M.Grass)
+				boule.Shape = Enum.PartType.Ball
+				deco(boule)
+			end
+		end
+	end
+	for iRue, rue in RUES do
 		local a, b = rue[1], rue[2]
 		local d = b - a
 		local L = d.Magnitude
 		local base = CFrame.lookAt(V(a.X, 0, a.Y), V(b.X, 0, b.Y))
-		for t = 2, L - 4, 9 do
-			if dchance(0.7) then
-				deco(part(f, Vector3.new(0.5, 0.05, 4), base * CFrame.new(0, -0.08, -t - 2), hex("8C7C52"), M.SmoothPlastic)).Transparency = 0.55
+		bruler(math.floor((L - 6) / 9) + 1 + math.floor(L / 12) * 5) -- anciens marquages et flaques
+		-- allée beige au milieu de la rue, bordée de pierre claire (part du bord de la promenade)
+		local w = rue[3] / 2
+		local L0 = 46 - a.Magnitude
+		local La = L - L0 + 4
+		part(f, Vector3.new(w, 0.3, La), base * CFrame.new(0, -0.1, -L0 - La / 2), C.allee, M.Pavement)
+		for s = -1, 1, 2 do
+			part(f, Vector3.new(0.6, 0.4, La), base * CFrame.new(s * (w / 2 + 0.3), -0.12, -L0 - La / 2), C.bordure, M.Limestone)
+		end
+		-- bacs à plantes le long de l'allée (la rue sud a déjà le marché)
+		if iRue <= 4 then
+			for t = L0 + 6, L - 4, 13 do
+				for s = -1, 1, 2 do
+					local cf = base * CFrame.new(s * (w / 2 + 2.2), -0.1, -t)
+					local q = Vector2.new(cf.Position.X - CENTRE_POS.X, cf.Position.Z - CENTRE_POS.Z)
+					if libre(q) then
+						bac(cf, 6)
+					end
+				end
 			end
 		end
-		-- flaques qui reflètent les néons
-		for _ = 1, math.floor(L / 12) do
-			local pf = base * CFrame.new(dr(-rue[3] / 2 + 2, rue[3] / 2 - 2), -0.07, -dr(2, L - 2)) * CFrame.Angles(0, dr(0, 3), 0)
-			local fl = part(f, Vector3.new(dr(3, 7), 0.05, dr(2, 5)), pf, hex("141826"), M.Glass)
-			fl.Reflectance = 0.35
-			fl.Transparency = 0.1
-			deco(fl)
-		end
 		-- plaques d'égout qui fument
-		local pe = base * CFrame.new(dr(-3, 3), -0.06, -L * dr(0.3, 0.7))
+		local pe = base * CFrame.new(dr(-3, 3), 0.08, -L * dr(0.3, 0.7))
 		local plaque = cylindre(f, 0.1, 3, pe, hex("2A2A30"), M.DiamondPlate)
 		deco(plaque)
 		particules(plaque, {
@@ -697,10 +775,10 @@ morceau("Rues", function(f)
 		local a, b = rue[1], rue[2]
 		local t = dr(0.1, 0.95)
 		local p = a:Lerp(b, t)
-		local n = Vector2.new(-(b - a).Unit.Y, (b - a).Unit.X) * (rue[3] / 2 - 1.2) * (dchance(0.5) and 1 or -1)
+		local n = Vector2.new(-(b - a).Unit.Y, (b - a).Unit.X) * (rue[3] / 2 - 0.5) * (dchance(0.5) and 1 or -1)
 		local q = p + n
 		if dchance(0.65) then
-			sac(f, q.X + dr(-0.8, 0.8), q.Y + dr(-0.8, 0.8))
+			bruler(6) -- plus de sacs poubelle dans les allées (sol piéton propre)
 		else
 			caisseBois(f, P(q.X, 0.8, q.Y) * CFrame.Angles(0, dr(0, 3), 0), dr(1.5, 2.2))
 		end
@@ -721,7 +799,7 @@ local Y_ANNEAU = Y_ESTRADE + 10.5 -- centre de l'anneau (diamètre 20)
 
 morceau("Portes", function(f)
 	-- terrasse (+6) en dalles de métal
-	part(f, Vector3.new(184, 10, 46), P(0, Y_TERRASSE - 5, -117), C.metal, M.DiamondPlate).Name = "Terrasse"
+	part(f, Vector3.new(184, 10, 46), P(0, Y_TERRASSE - 5, -117), hex("8A919C"), M.DiamondPlate).Name = "Terrasse"
 	for i = -4, 4 do
 		neon(f, Vector3.new(0.12, 0.1, 44), P(i * 20, Y_TERRASSE + 0.03, -117), C.neon).Transparency = 0.4
 	end
@@ -871,7 +949,7 @@ end)
 
 -- 4. Forge (ouest) ------------------------------------------------------------------
 morceau("Forge", function(f)
-	part(f, Vector3.new(60, 4, 60), P(-104, -2, 0), C.pierre, M.Slate).Name = "Sol"
+	part(f, Vector3.new(60, 4, 60), P(-104, -2, 0), hex("9C8F80"), M.Slate).Name = "Sol" -- dalles de pierre chaude
 	-- halle 44 × 36, ouverte à l'est : piliers, poutres, toit à moitié effondré
 	local hx, hz = -108, 0
 	part(f, Vector3.new(2, 18, 36), P(hx - 22, 9, hz), C.metal, M.Metal)
@@ -981,7 +1059,7 @@ end)
 
 -- 5. Boutique (est) ------------------------------------------------------------------
 morceau("Boutique", function(f)
-	part(f, Vector3.new(60, 4, 60), P(104, -2, 0), C.pierre, M.Slate).Name = "Sol"
+	part(f, Vector3.new(60, 4, 60), P(104, -2, 0), hex("98A2AC"), M.Pavement).Name = "Sol" -- carrelage gris-bleu
 	-- 3 conteneurs (2 étages), découpés côté place
 	for _, info in { { 112, 5, -8, 26, C.metal }, { 112, 5, 16, 26, C.metalUse }, { 112, 15, 2, 30, C.metal } } do
 		local cf = P(info[1], info[2], info[3])
@@ -1045,7 +1123,7 @@ end)
 
 -- 6. Déchetterie (sud-est) ------------------------------------------------------------
 morceau("Dechetterie", function(f)
-	part(f, Vector3.new(64, 4, 54), P(90, -2, 85), C.pierre, M.Slate).Name = "Sol"
+	part(f, Vector3.new(64, 4, 54), P(90, -2, 85), hex("8E8A80"), M.Concrete).Name = "Sol" -- béton de chantier
 	-- tôles au sud et à l'est, grillage au nord et à l'ouest (entrée au coin nord-ouest)
 	for k = 0, 9 do
 		local x = 60 + k * 6.2
