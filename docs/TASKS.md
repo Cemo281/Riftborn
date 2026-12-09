@@ -348,7 +348,7 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
 
 ### Boutique : le konbini 24/7 RIFT-MART (tour 5, design : `docs/NEXUS.md` § 5.4)
 
-- [ ] **T2c.15 : Police NÉON et enseignes en tubes**
+- [x] **T2c.15 : Police NÉON et enseignes en tubes** (fait le 2026-12-09 : asset 74981436333360 ; `Enseigne_Nom` 3 768 triangles, `Enseigne_Kana` 1 550, `Picto_Ramen` 818 ; pivots en bas, au milieu, devant, WorldPivot à l'origine, face vers −Z ; rendus dans `Riftborn-references/visuels/boutique/rendus/N/`)
   - Scripts : `tools/police_neon.py` (nouveau), `tools/blender_enseignes.py` (nouveau), place : `ServerStorage.DecorModels.Nexus.Boutique` (`Enseigne_Nom`, `Enseigne_Kana`, `Picto_Ramen`)
   - Dépend de : –
   - Contenu : glyphes en double trait sur grille (A à Z, 0 à 9, `-`, `/`, `+`, `·`, et les katakana リフトマー), rendu Pillow pour validation ; puis tubes 3D dans Blender (tube à 6 faces, une MeshPart par lettre `Lettre_<n>`, électrodes et retours sombres, cadre, équerres et câbles en métal) ; pictogramme ramen ; import par Open Cloud.

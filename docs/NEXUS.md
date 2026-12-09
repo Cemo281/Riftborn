@@ -148,6 +148,9 @@ Autour du konbini, l'ambre est plus présent qu'ailleurs dans le Nexus : c'est l
 
 Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `docs/PARALLELE.md`, tour 5).
 
+**Police NÉON et enseignes (FAIT le 2026-12-09, T2c.15)** : glyphes dans `tools/police_neon.py` (lignes médianes sur grille 7 × 10, trait de 2 ; le tube suit le contour de la lettre épaisse, coins en pans coupés, une coupure aux électrodes par boucle, inclinaison 0,14). Sortie : planche PNG et `neon_glyphes.json`, lu par `tools/blender_enseignes.py` (tubes à 6 faces sans bouchons, électrodes sombres, supports ajourés). Fichier Blender : `Riftborn-modeles
+exus\enseignes\`. Asset 74981436333360 (arrivé à l'échelle 79,34 et tourné : recalé sur les centres des pièces notés dans `enseignes.json`). `Enseigne_Nom` 25,8 × 4,47 (support en `#565E70` pour qu'il se lise de nuit), `Enseigne_Kana` 3,46 × 12,44 (équerres côté −X Roblox), `Picto_Ramen` 4,16 × 3,79. Pour une nouvelle enseigne : ajouter le texte dans `blender_enseignes.py` (`tubes_ligne` ou `tubes_colonne`), et les lettres manquantes au dict `G` de `police_neon.py`.
+
 ### 5.5 Déchetterie (sud-est)
 - Cour de 50 × 40 entourée de grilles et de tôles.
 - **Tas de ferraille** : débris de combat (plaques, tuyaux, morceaux d'armes cassées, carcasses de machines), avec quelques pièces néon cassées qui clignotent.
