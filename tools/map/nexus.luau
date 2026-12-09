@@ -206,7 +206,8 @@ local function gardeCorps(parent, a: Vector3, b: Vector3, couleur: Color3?)
 	local barriere = part(parent, Vector3.new(0.6, 3, L), cf * CFrame.new(0, 1.5, 0), C.metal, M.Metal)
 	barriere.Transparency = 1
 	barriere.CastShadow = false
-	neon(parent, Vector3.new(0.3, 0.3, L), cf * CFrame.new(0, 3, 0), couleur or C.cyan)
+	local _ = couleur -- plus de barre néon (2026-12-09) : main courante en métal
+	deco(part(parent, Vector3.new(0.3, 0.3, L), cf * CFrame.new(0, 3, 0), C.metalUse, M.Metal))
 	deco(part(parent, Vector3.new(0.2, 0.2, L), cf * CFrame.new(0, 1.4, 0), C.metal, M.Metal))
 	local n = math.max(1, math.floor(L / 6))
 	for i = 0, n do
@@ -239,9 +240,6 @@ local function enseigne(parent, texte: string, pos: Vector3, regard: Vector3, la
 	t.TextStrokeTransparency = 0.6
 	t.TextStrokeColor3 = C.neon
 	t.Parent = gui
-	-- cadre néon fin
-	neon(parent, Vector3.new(largeur + 1, 0.2, 0.2), cf * CFrame.new(0, -hauteur / 2 - 0.4, 0), C.neon)
-	neon(parent, Vector3.new(largeur * 0.6, 0.15, 0.15), cf * CFrame.new(0, hauteur / 2 + 0.4, 0), C.neon)
 	tag(p, "NexusGresille", { Frequence = 0.35 })
 	return p
 end
@@ -308,7 +306,6 @@ end
 
 local function caisse(parent, cf: CFrame, t: number)
 	local p = part(parent, Vector3.new(t, t, t), cf, C.metal, M.DiamondPlate)
-	neon(parent, Vector3.new(t + 0.05, 0.15, 0.15), cf * CFrame.new(0, t / 2 - 0.4, -t / 2), C.neon)
 	return p
 end
 
@@ -369,7 +366,6 @@ local function panneau(parent, texte: string, cf: CFrame, l: number, h: number, 
 	local dos = gui:Clone()
 	dos.Face = Enum.NormalId.Back
 	dos.Parent = p
-	neon(parent, Vector3.new(l, 0.12, 0.12), cf * CFrame.new(0, -h / 2, -0.14), couleur)
 	if gresille then
 		tag(p, "NexusGresille", { Frequence = dr(0.3, 1) })
 	end
@@ -400,9 +396,6 @@ local function enseigneVerticale(parent, texte: string, cf: CFrame, h: number, c
 		t.TextScaled = true
 		t.TextColor3 = couleur
 		t.Parent = gui
-	end
-	for s = -1, 1, 2 do
-		neon(parent, Vector3.new(0.55, h, 0.12), cf * CFrame.new(0, 0, s * 1.3), couleur)
 	end
 	if dchance(0.4) then
 		tag(p, "NexusGresille", { Frequence = dr(0.3, 1.2) })
@@ -481,8 +474,6 @@ local function epave(parent, cf: CFrame)
 		part(m, Vector3.new(1.5, 1, 1.5), cf * CFrame.new(s * 1.6, 0.5, -3.5), hex("55555A"), M.Concrete)
 		part(m, Vector3.new(1.5, 1, 1.5), cf * CFrame.new(s * 1.6, 0.5, 3.5), hex("55555A"), M.Concrete)
 	end
-	local bande = neon(m, Vector3.new(5.05, 0.15, 3), cf * CFrame.new(0, 1.4, -3.5), C.rose)
-	tag(bande, "NexusGresille", { Frequence = 1.2 })
 end
 
 -- Câble tendu entre deux points (positions monde), qui pend au milieu ; lanternes parfois.
@@ -503,6 +494,143 @@ local function cable(parent, a: Vector3, b: Vector3, fleche: number)
 		end
 	end
 end
+
+-- Panneaux publicitaires lumineux (2026-12-09, ambiance Blade Runner) ---------------------------------
+-- La lumière de la ville vient des pubs, des vitrines et des fenêtres, plus des traits de néon.
+-- Marques inventées. Tirages séparés (rngP) : poser ou retirer des pubs ne déplace pas le reste du décor.
+local rngP = Random.new(GRAINE * 13)
+local function pr(a: number, b: number): number
+	return rngP:NextNumber(a, b)
+end
+local function pau(liste)
+	return liste[rngP:NextInteger(1, #liste)]
+end
+local PUBS = {
+	{ titre = "KAIRO", slogan = "L'ÉNERGIE DE LA FAILLE", kana = "カイロ", c1 = "FF2FB4", c2 = "5A1AFF", texte = "FFFFFF", icone = "●", police = Enum.Font.GothamBlack },
+	{ titre = "NEURO+", slogan = "VOIS PLUS LOIN", kana = "ニューロ", c1 = "00E5FF", c2 = "0B2A8A", texte = "FFFFFF", icone = "◉", police = Enum.Font.Michroma },
+	{ titre = "SOMA", slogan = "DORS SANS RÊVES", kana = "ソーマ", c1 = "B07CFF", c2 = "1A0F5A", texte = "F2E8FF", icone = "☾", police = Enum.Font.Sarpanch },
+	{ titre = "RAMEN 24/24", slogan = "BOUILLON VÉRITABLE", kana = "ラーメン", c1 = "FF7A2F", c2 = "B0102A", texte = "FFF4D6", icone = "◒", police = Enum.Font.GothamBlack },
+	{ titre = "KUROGANE", slogan = "CRÉDITS EN 3 MINUTES", kana = "クロガネ", c1 = "FFC83A", c2 = "5A2A00", texte = "1A1000", icone = "¥", police = Enum.Font.Oswald },
+	{ titre = "HOLO-AMI", slogan = "TU N'ES PLUS SEUL", kana = "ホロ", c1 = "FF6FD8", c2 = "2AD4FF", texte = "FFFFFF", icone = "♥", police = Enum.Font.Sarpanch },
+	{ titre = "ORBITAL", slogan = "QUITTEZ LE NEXUS", kana = "オービタル", c1 = "5CE1FF", c2 = "3A1A8A", texte = "FFFFFF", icone = "◐", police = Enum.Font.Michroma },
+	{ titre = "VOLT", slogan = "BATTERIES SANS FIN", kana = "ボルト", c1 = "B6FF3A", c2 = "0A4A2A", texte = "0A1A0A", icone = "ϟ", police = Enum.Font.GothamBlack },
+	{ titre = "SYNTH·EAU", slogan = "PURE À 99 %", kana = "シンセ", c1 = "7FE8FF", c2 = "0A5A8A", texte = "FFFFFF", icone = "◆", police = Enum.Font.Oswald },
+	{ titre = "ZEN-9", slogan = "LE CALME EN GÉLULE", kana = "ゼン", c1 = "FF3B5C", c2 = "3A0A2A", texte = "FFFFFF", icone = "✚", police = Enum.Font.Arcade },
+}
+local MAX_LUMIERES_PUB = 70
+local nbLumieresPub = 0
+
+local function texte(parent: Instance, t: string, pos: UDim2, taille: UDim2, couleur: Color3, police: Enum.Font): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Position = pos
+	l.Size = taille
+	l.Font = police
+	l.Text = t
+	l.TextScaled = true
+	l.TextColor3 = couleur
+	l.Parent = parent
+	return l
+end
+
+-- Contenu d'une pub : fond en dégradé, lignes de balayage, pastille avec un symbole, marque, slogan, katakana.
+local function contenuPub(gui: SurfaceGui, pub, vertical: boolean)
+	local fond = Instance.new("Frame")
+	fond.Size = UDim2.fromScale(1, 1)
+	fond.BackgroundColor3 = Color3.new(1, 1, 1)
+	fond.BorderSizePixel = 0
+	fond.Parent = gui
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(hex(pub.c1), hex(pub.c2))
+	g.Rotation = vertical and 90 or pr(-35, 35)
+	g.Parent = fond
+	local bord = Instance.new("UIStroke")
+	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bord.Color = Color3.new(1, 1, 1)
+	bord.Thickness = 4
+	bord.Transparency = 0.3
+	bord.Parent = fond
+	for i = 1, 8 do
+		local ligne = Instance.new("Frame")
+		ligne.BackgroundColor3 = Color3.new(0, 0, 0)
+		ligne.BackgroundTransparency = 0.82
+		ligne.BorderSizePixel = 0
+		ligne.Size = UDim2.new(1, 0, 0.015, 0)
+		ligne.Position = UDim2.fromScale(0, i / 9)
+		ligne.Parent = fond
+	end
+	local couleurTexte = hex(pub.texte)
+	local function pastille(pos: UDim2, taille: number)
+		local rond = Instance.new("Frame")
+		rond.AnchorPoint = Vector2.new(0.5, 0.5)
+		rond.Position = pos
+		rond.Size = UDim2.fromScale(taille, taille)
+		rond.BackgroundColor3 = hex(pub.c2)
+		rond.BackgroundTransparency = 0
+		rond.Parent = fond
+		local ratio = Instance.new("UIAspectRatioConstraint")
+		ratio.AspectRatio = 1
+		ratio.DominantAxis = vertical and Enum.DominantAxis.Width or Enum.DominantAxis.Height
+		ratio.Parent = rond
+		local coin = Instance.new("UICorner")
+		coin.CornerRadius = UDim.new(0.5, 0)
+		coin.Parent = rond
+		local anneau = Instance.new("UIStroke")
+		anneau.Color = hex(pub.c1)
+		anneau.Thickness = 3
+		anneau.Parent = rond
+		texte(rond, pub.icone, UDim2.fromScale(0.15, 0.15), UDim2.fromScale(0.7, 0.7), hex(pub.c1), Enum.Font.GothamBlack)
+	end
+	if vertical then
+		local lettres = {}
+		for _, c in utf8.codes(pub.kana) do
+			table.insert(lettres, utf8.char(c))
+		end
+		texte(fond, table.concat(lettres, "\n"), UDim2.fromScale(0.1, 0.03), UDim2.fromScale(0.8, 0.55), couleurTexte, Enum.Font.GothamBlack)
+		pastille(UDim2.fromScale(0.5, 0.7), 0.55)
+		texte(fond, pub.titre, UDim2.fromScale(0.05, 0.82), UDim2.fromScale(0.9, 0.1), couleurTexte, pub.police)
+		texte(fond, pub.slogan, UDim2.fromScale(0.05, 0.92), UDim2.fromScale(0.9, 0.05), couleurTexte, Enum.Font.GothamBold)
+	else
+		pastille(UDim2.fromScale(0.17, 0.5), 0.7)
+		texte(fond, pub.titre, UDim2.fromScale(0.34, 0.1), UDim2.fromScale(0.62, 0.45), couleurTexte, pub.police)
+		texte(fond, pub.slogan, UDim2.fromScale(0.34, 0.58), UDim2.fromScale(0.62, 0.17), couleurTexte, Enum.Font.GothamBold)
+		texte(fond, pub.kana, UDim2.fromScale(0.34, 0.78), UDim2.fromScale(0.35, 0.14), couleurTexte, Enum.Font.GothamBold).TextTransparency = 0.3
+	end
+end
+
+-- Panneau publicitaire : écran (face avant = −Z du cf) dans un cadre de métal. `eclaire` : la pub éclaire
+-- la rue (SurfaceLight de sa couleur), dans la limite de MAX_LUMIERES_PUB.
+local function pub(parent: Instance, cf: CFrame, l: number, h: number, eclaire: boolean): Part
+	local info = pau(PUBS)
+	local ecran = part(parent, Vector3.new(l, h, 0.3), cf, hex("0A0A10"), M.SmoothPlastic)
+	ecran.Name = "Pub"
+	deco(ecran)
+	deco(part(parent, Vector3.new(l + 0.6, h + 0.6, 0.3), cf * CFrame.new(0, 0, 0.25), hex("1A1C22"), M.Metal))
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = math.clamp(320 / math.max(l, h), 3, 40)
+	gui.LightInfluence = 0
+	gui.Brightness = pr(0.9, 1.2) -- plus fort, le bloom et la brume délavent les couleurs
+	gui.Parent = ecran
+	contenuPub(gui, info, h > l * 1.3)
+	if eclaire and nbLumieresPub < MAX_LUMIERES_PUB then
+		nbLumieresPub += 1
+		local lum = Instance.new("SurfaceLight")
+		lum.Face = Enum.NormalId.Front
+		lum.Color = hex(info.c1)
+		lum.Range = math.clamp(math.max(l, h) * 1.6, 14, 40)
+		lum.Brightness = 2.5
+		lum.Angle = 85
+		lum.Shadows = false
+		lum.Parent = ecran
+	end
+	if rngP:NextNumber() < 0.12 then
+		tag(ecran, "NexusGresille", { Frequence = pr(0.2, 0.5) })
+	end
+	return ecran
+end
+
 -- Chaque morceau est construit hors du DataModel puis rangé, pour ne pas bloquer Studio.
 local ancien = workspace:FindFirstChild("Nexus")
 if ancien then
@@ -521,10 +649,9 @@ local function morceau(nom: string, construire: (Folder) -> ())
 	task.wait()
 end
 
-local KIT_ETALS = game:GetService("ServerStorage"):WaitForChild("DecorModels"):WaitForChild("Nexus"):WaitForChild("Etals")
 local SORTES_ETAL = { "Nouilles", "Pieces", "Bric" }
 
--- 1. Place du Cœur : le marché autour du cristal ------------------------------------------
+-- 1. Place du Cœur : la fontaine et le cristal ------------------------------------------
 morceau("Place", function(f)
 	local sol = cylindre(f, 4, 90, P(0, -2, 0), C.dallageClair, M.Pavement)
 	sol.Name = "Sol"
@@ -586,27 +713,17 @@ morceau("Place", function(f)
 		anneau.WorldPivot = centre
 		tag(anneau, "NexusTourne", { Vitesse = info[3], Axe = info[4] })
 	end
-	-- étals du marché, face au cristal (on laisse libres les débouchés des rues et le spawn au sud)
-	for _, deg in { 28, 58, 112, 157, 203, 248, 302, 332 } do
-		local a = math.rad(deg)
-		local pos = V(math.sin(a) * 37, 0, -math.cos(a) * 37)
-		local cf = CFrame.lookAt(pos, V(0, 0, 0))
-		-- étal du kit Blender (ServerStorage.DecorModels.Nexus.Etals) : pivot au sol, au milieu, −Z côté clients
-		local m = modele(f, "Etal")
-		local sorte = au(SORTES_ETAL)
-		local corps = KIT_ETALS["Etal_" .. sorte]:Clone()
-		corps:PivotTo(cf)
-		corps.Parent = m
-		local toile = KIT_ETALS["Bache_" .. sorte]:Clone()
-		toile:PivotTo(cf)
-		local b = au(BACHES)
-		toile.SurfaceAppearance.Color = Color3.new(math.min(1, b.R * 1.7), math.min(1, b.G * 1.7), math.min(1, b.B * 1.7))
-		toile.Parent = m
-		-- lampe chaude qui pend sous la bâche, enseigne au-dessus du devant
-		deco(part(m, Vector3.new(0.08, 1.0, 0.08), cf * CFrame.new(0, 6.0, -0.8), C.vide, M.SmoothPlastic))
-		local lampe = neon(m, Vector3.new(0.6, 0.7, 0.6), cf * CFrame.new(0, 5.2, -0.8), C.chaud)
-		lumiere(lampe, C.chaud, 12, 1.3)
-		panneau(m, au(MOTS), cf * CFrame.new(0, 8.1, -2.9), 6.5, 1.4, au(NEONS), dchance(0.3))
+	-- (2026-12-09) plus d'étals de marché sur la place : les commerces sont dans les rez-de-chaussée des
+	-- immeubles (vitrines éclairées). Les tirages des 8 anciens étals sont consommés quand même, pour que
+	-- le reste du décor (immeubles, rues) reste identique.
+	for _ = 1, 8 do
+		au(SORTES_ETAL)
+		au(BACHES)
+		au(MOTS)
+		au(NEONS)
+		if dchance(0.3) then
+			dr(0.3, 1)
+		end
 	end
 	-- braseros et bancs de fortune
 	for _, deg in { 140, 220, 15 } do
@@ -843,9 +960,6 @@ local Y_ANNEAU = Y_ESTRADE + 10.5 -- centre de l'anneau (diamètre 20)
 morceau("Portes", function(f)
 	-- terrasse (+6) en dalles de métal
 	part(f, Vector3.new(184, 10, 46), P(0, Y_TERRASSE - 5, -117), hex("8A919C"), M.DiamondPlate).Name = "Terrasse"
-	for i = -4, 4 do
-		neon(f, Vector3.new(0.12, 0.1, 44), P(i * 20, Y_TERRASSE + 0.03, -117), C.neon).Transparency = 0.4
-	end
 	-- garde-corps avant (sauf l'escalier) et côtés
 	gardeCorps(f, Vector3.new(-92, Y_TERRASSE, -94.5), Vector3.new(-15, Y_TERRASSE, -94.5), C.neon)
 	gardeCorps(f, Vector3.new(15, Y_TERRASSE, -94.5), Vector3.new(92, Y_TERRASSE, -94.5), C.neon)
@@ -857,7 +971,6 @@ morceau("Portes", function(f)
 		local h = 26 + ((i * 7) % 5) * 3
 		part(f, Vector3.new(6, h, 4), P(x, Y_TERRASSE + h / 2, -139), C.pierre, M.Slate)
 		deco(part(f, Vector3.new(4, 3, 3), P(x + dr(-1, 1), Y_TERRASSE + h + 1, -139) * CFrame.Angles(dr(-0.4, 0.4), 0, dr(-0.5, 0.5)), C.pierreClaire, M.Slate))
-		neon(f, Vector3.new(0.3, h - 4, 0.3), P(x + 3.1, Y_TERRASSE + h / 2, -137), C.neon)
 	end
 	for i = -4, 3 do
 		local x = i * 20 + 10
@@ -1002,7 +1115,6 @@ morceau("Forge", function(f)
 	part(f, Vector3.new(14, 7, 2), P(hx + 15, 3.5, hz + 18), C.metal, M.Metal)
 	for _, z in { -18, -6, 6, 18 } do
 		part(f, Vector3.new(2.4, 20, 2.4), P(hx + 22, 10, hz + z), C.metalUse, M.Metal)
-		neon(f, Vector3.new(0.2, 18, 0.2), P(hx + 23.3, 10, hz + z), C.neon)
 	end
 	for i = 0, 5 do
 		local x = hx - 20 + i * 8
@@ -1070,7 +1182,6 @@ morceau("Forge", function(f)
 			local wx = x - 3 + w * 2
 			local long = k == 1 and 8 or 5
 			part(f, Vector3.new(0.3, long, 0.15), P(wx, 1.5 + long / 2, hz - 16.1), C.metalUse, M.Metal)
-			neon(f, Vector3.new(0.08, long - 1, 0.17), P(wx + 0.12, 1.8 + long / 2, hz - 16.1), C.neon)
 			part(f, Vector3.new(1, 0.3, 0.3), P(wx, 2.3, hz - 16), C.metal, M.Metal)
 		end
 	end
@@ -1110,11 +1221,9 @@ morceau("Boutique", function(f)
 		for k = -2, 2 do
 			deco(part(f, Vector3.new(10.2, 9.4, 0.3), cf * CFrame.new(0, 0, k * info[4] / 5), C.metal, M.Metal))
 		end
-		neon(f, Vector3.new(0.2, 0.2, info[4]), cf * CFrame.new(-5.1, 4.9, 0), C.neon)
 	end
-	-- auvent en tôle avec bande néon, câbles qui pendent
+	-- auvent en tôle, câbles qui pendent
 	part(f, Vector3.new(14, 0.5, 30), P(100, 11, 2) * CFrame.Angles(0, 0, math.rad(-8)), C.metalUse, M.CorrodedMetal)
-	neon(f, Vector3.new(0.3, 0.5, 30), P(93, 10.1, 2), C.neon)
 	for _, z in { -12, 16 } do
 		part(f, Vector3.new(0.8, 10, 0.8), P(94, 5, z), C.metal, M.Metal)
 	end
@@ -1232,8 +1341,6 @@ morceau("Dechetterie", function(f)
 	for _, x in { 86, 93, 100 } do
 		part(f, Vector3.new(0.8, 3, 3.6), P(x, 1.5, 100), C.metal, M.Metal)
 	end
-	neon(f, Vector3.new(18, 0.15, 0.2), P(93, 4.05, 98.1), C.neon)
-	neon(f, Vector3.new(18, 0.15, 0.2), P(93, 4.05, 101.9), C.neon)
 	for k = 0, 3 do
 		local objet = part(f, Vector3.new(dr(1.4, 2.4), dr(1, 2), dr(1.4, 2.4)), CFrame.lookAt(V(85, 5, 100), V(100, 5, 100)), dchance(0.5) and C.metalUse or C.rouille, M.CorrodedMetal)
 		deco(objet)
@@ -1278,14 +1385,6 @@ morceau("Entrainement", function(f)
 	couronne(f, cf, 29.5, 31, -0.67, 3, 40, C.pierreClaire, M.Slate)
 	couronne(f, cf, 31, 38, 0, 4, 40, C.pierre, M.Slate)
 	cercleNeon(f, cf * CFrame.new(0, -1.95, 0), 27.8, 0.2, 40, C.cyan)
-	-- grille holographique (lignes cyan qui pulsent doucement)
-	local grille = modele(f, "Grille")
-	for i = -3, 3 do
-		local l = 54 * math.cos(math.asin(math.abs(i) * 8 / 28))
-		neon(grille, Vector3.new(0.15, 0.1, l), cf * CFrame.new(i * 8, -1.95, 0), C.cyan)
-		neon(grille, Vector3.new(l, 0.1, 0.15), cf * CFrame.new(0, -1.95, i * 8), C.cyan)
-	end
-	tag(grille, "NexusPulse", { Periode = 3, Min = 0.3 })
 	-- barrière holographique basse, avec 4 ouvertures
 	for q = 0, 3 do
 		local a0 = q * math.pi / 2 + math.rad(55)
@@ -1298,7 +1397,6 @@ morceau("Entrainement", function(f)
 			p.Transparency = 0.5
 			deco(p).CanCollide = true
 		end
-		cercleNeon(f, cf * CFrame.new(0, 2.4, 0), 36.5, 0.15, 8, C.cyan, a0, a1)
 	end
 	-- tableau holographique au bord (le lot L y montre le DPS)
 	ecranHolo(f, CFrame.lookAt(V(ENT.X, 7, ENT.Z - 36), V(ENT.X, 7, ENT.Z)), 12, 5, "DPS\n—")
@@ -1406,13 +1504,34 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 			local teinte = Color3.new(math.min(1, couleur.R * 1.6), math.min(1, couleur.G * 1.6), math.min(1, couleur.B * 1.6))
 			local o = fcf * CFrame.new(0, 0, -1)
 			-- rez-de-chaussée : échoppe éclairée ou rideau de fer, enseigne sur le caisson
+			-- (2026-12-09) les commerces du marché sont passés dans les immeubles : plus de boutiques ouvertes
+			-- (vitrine éclairée qui jette sa lumière sur le trottoir), moins de rideaux de fer.
+			-- Les nouvelles boutiques tirent dans rngP : le reste du décor ne bouge pas.
 			local echoppe = dchance(0.55)
+			local boutique = echoppe or rngP:NextNumber() < 0.45
 			module("Mur_Rdc", o, teinte)
-			module(echoppe and "Details_RdcEchoppe" or "Details_RdcRideau", o)
-			if echoppe then
-				neon(m, Vector3.new(7.4 * s, 3.2, 0.05), o * CFrame.new(0.4 * s, 2.3, 0.74), dchance(0.6) and C.chaud or C.cyan).Transparency = 0.78
+			module(boutique and "Details_RdcEchoppe" or "Details_RdcRideau", o)
+			if boutique then
+				local couleurVitrine
+				if echoppe then
+					couleurVitrine = dchance(0.6) and C.chaud or C.cyan
+				else
+					couleurVitrine = pau({ C.chaud, C.chaud, C.cyan, C.rose, hex("DCEBFF") })
+				end
+				local vitrine = neon(m, Vector3.new(7.4 * s, 3.2, 0.05), o * CFrame.new(0.4 * s, 2.3, 0.74), couleurVitrine)
+				vitrine.Transparency = 0.6
+				if rngP:NextNumber() < 0.5 then
+					local lum = Instance.new("SurfaceLight")
+					lum.Face = Enum.NormalId.Front
+					lum.Color = couleurVitrine
+					lum.Range = 14
+					lum.Brightness = 1.6
+					lum.Angle = 80
+					lum.Shadows = false
+					lum.Parent = vitrine
+				end
 			end
-			panneau(m, au(MOTS), o * CFrame.new(0.4 * s, echoppe and 5.45 or 5.4, -0.55), 5.2 * s, 0.95, au(NEONS), dchance(0.3))
+			panneau(m, au(MOTS), o * CFrame.new(0.4 * s, boutique and 5.45 or 5.4, -0.55), 5.2 * s, 0.95, au(NEONS), dchance(0.3))
 			-- étages : mur teinté + une variante de détails ; la nuit, la plupart des fenêtres sont allumées,
 			-- dans la teinte de l'immeuble (parfois une autre), et quelques étages restent tout éteints
 			local teinteFen = teinteFenImm
@@ -1469,6 +1588,23 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 			end
 			-- points d'accroche des câbles qui traversent la rue
 			table.insert(ancres, (fcf * CFrame.new(dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24)), -1.3)).Position)
+			-- pub sur la façade, au-dessus du rez-de-chaussée, tenue au mur par deux bras de métal
+			if etages >= 3 and rngP:NextNumber() < 0.4 then
+				local lp, hp
+				if rngP:NextNumber() < 0.35 then
+					lp = math.min(5, largeur * 0.4)
+					hp = pr(12, 20)
+				else
+					lp = math.min(largeur * 0.85, pr(9, 13))
+					hp = lp * pr(0.5, 0.62)
+				end
+				hp = math.min(hp, etages * 6 - 2)
+				local yc = pr(6.5 + hp / 2, 6 + etages * 6 - 0.5 - hp / 2)
+				pub(m, fcf * CFrame.new(0, yc, -3.4), lp, hp, true)
+				for sb = -1, 1, 2 do
+					deco(part(m, Vector3.new(0.3, 0.3, 3.2), fcf * CFrame.new(sb * lp / 3, yc, -1.7), C.metal, M.Metal))
+				end
+			end
 		elseif etages > 0 and dchance(0.85) then
 			-- façade de fond, la nuit : un panneau de fenêtres allumées (modèle Blender, une pièce par façade,
 			-- ServerStorage.DecorModels.Nexus.FacadesNuit, 12 × 60, étiré à la façade) dans la teinte de l'immeuble
@@ -1499,6 +1635,21 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 		if dchance(0.35) then
 			deco(part(m, Vector3.new(0.3, dr(5, 10), 0.3), P(x + dr(-w / 3, w / 3), toit + 3.5, z + dr(-d / 3, d / 3)), C.metal, M.Metal))
 		end
+	end
+	-- grande pub sur le toit, tournée vers la place (près de la place) ou vers le centre (silhouettes du fond)
+	local dc = math.sqrt(x * x + z * z)
+	if (detail and dc < 170 and rngP:NextNumber() < 0.45) or (not detail and dc < 300 and h > 30 and rngP:NextNumber() < 0.15) then
+		local lp = detail and pr(14, 22) or pr(22, 34)
+		local hp = lp * pr(0.5, 0.6)
+		local versCentre = Vector3.new(-x, 0, -z).Unit
+		local pied = V(x, toit, z) - versCentre * (math.min(w, d) / 4)
+		local hauteur = 2.5 + hp / 2
+		local cf = CFrame.lookAt(pied + Vector3.new(0, hauteur, 0), pied + Vector3.new(0, hauteur, 0) + versCentre)
+		pub(m, cf, lp, hp, dc < 220)
+		for sb = -1, 1, 2 do
+			deco(part(m, Vector3.new(0.5, hauteur, 0.5), cf * CFrame.new(sb * lp * 0.35, -hauteur / 2, 0.5), C.metal, M.Metal), true)
+		end
+		deco(part(m, Vector3.new(lp, 0.4, 0.4), cf * CFrame.new(0, -hp / 2 - 0.4, 0.5), C.metal, M.Metal))
 	end
 	if h > 60 then
 		local feu = neon(m, Vector3.new(0.8, 0.8, 0.8), P(x, toit + 0.6, z), C.alerte)
@@ -1562,6 +1713,8 @@ morceau("Ville", function(f)
 	local FEN_A = { hex("DCEBFF"), hex("DCEBFF"), hex("BFD8FF"), hex("FFD9A8") }
 	local FEN_B = { C.rose, C.rose, C.cyan, hex("B07CFF") }
 	local ARETES = { C.cyan, C.rose, C.faille, C.neon }
+	-- hauteur du premier gradin de chaque modèle (tools/blender_tours.py, TOURS) : les écrans restent dessus
+	local GRADIN1_TOURS = { 150, 210, 110, 260, 90 }
 	local n = 0
 	for rang, info in { { 16, 360, 440 }, { 12, 520, 640 } } do
 		for i = 1, info[1] do
@@ -1573,15 +1726,40 @@ morceau("Ville", function(f)
 			n += 1
 			local dd = r(info[2], info[3])
 			local x, z = math.sin(a) * dd, -math.cos(a) * dd
-			local tour = TOURS["Tour" .. (n % 5 + 1)]:Clone()
+			local modeleTour = n % 5 + 1
+			local tour = TOURS["Tour" .. modeleTour]:Clone()
 			tour.Name = "TourHaute" .. n
-			tour:ScaleTo(r(0.8, 1.25) * (rang == 2 and 1.15 or 1))
+			local echelle = r(0.8, 1.25) * (rang == 2 and 1.15 or 1)
+			tour:ScaleTo(echelle)
 			tour:PivotTo(CFrame.lookAt(V(x, -0.1, z), V(0, -0.1, 0)) * CFrame.Angles(0, math.rad(au({ 0, 90, 180, 270 }) + r(-8, 8)), 0))
 			tour.Corps.Color = hex("14162A")
 			tour.FenetresA.Color = au(FEN_A)
 			tour.FenetresB.Color = au(FEN_B)
-			tour.Neon.Color = au(ARETES)
+			au(ARETES) -- tirage gardé : le reste du décor ne bouge pas
+			tour.Neon:Destroy() -- plus d'arêtes néon : la lumière vient des fenêtres et des écrans
 			tour.Parent = f
+			-- écran géant sur la face tournée vers la place, sur le premier gradin
+			if rngP:NextNumber() < 0.65 then
+				local piv = tour:GetPivot()
+				local versC = ((CENTRE_POS - piv.Position) * Vector3.new(1, 0, 1)).Unit
+				local face, meilleur = Vector3.zAxis, -2
+				for _, nl in { Vector3.zAxis, -Vector3.zAxis, Vector3.xAxis, -Vector3.xAxis } do
+					local d = piv:VectorToWorldSpace(nl):Dot(versC)
+					if d > meilleur then
+						face, meilleur = nl, d
+					end
+				end
+				local largeurFace = if face.X ~= 0 then tour.Corps.Size.Z else tour.Corps.Size.X
+				local demi = (if face.X ~= 0 then tour.Corps.Size.X else tour.Corps.Size.Z) / 2
+				local h1 = GRADIN1_TOURS[modeleTour] * echelle
+				local lw = largeurFace * pr(0.5, 0.7)
+				local lh = if rngP:NextNumber() < 0.5 then lw * pr(1.3, 1.9) else lw * pr(0.5, 0.65)
+				lh = math.min(lh, h1 * 0.7)
+				local y = pr(lh / 2 + 8, h1 - lh / 2 - 3)
+				local pos = piv:PointToWorldSpace(face * (demi + 0.8)) + Vector3.new(0, y, 0)
+				local normale = piv:VectorToWorldSpace(face)
+				pub(tour, CFrame.lookAt(pos, pos + normale), lw, lh, false)
+			end
 		end
 	end
 	-- faille dans le ciel (nord) : déchirure violette qui pulse au-dessus des toits
@@ -1635,8 +1813,6 @@ do
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 		local comptoir = part(m, size, cf, C.metal, M.Metal)
 		comptoir.Name = "Comptoir"
-		neon(m, Vector3.new(0.2, 0.2, size.Z), cf * CFrame.new(size.X / 2, size.Y / 2 - 0.1, 0), C.cyan)
-		neon(m, Vector3.new(size.X, 0.2, 0.2), cf * CFrame.new(0, size.Y / 2 - 0.1, -size.Z / 2), C.cyan)
 		m.PrimaryPart = comptoir
 	end
 	-- établi devant la halle, face à la place (est)
