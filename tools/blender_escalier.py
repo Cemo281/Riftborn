@@ -373,15 +373,9 @@ def construire(graine=7):
     # palier (z = 3) : grandes dalles, une dalle centrale fendue par la faille
     palier = []
     dalles("Palier", PALIER[0], PALIER[1], 3.0, 2.2, M, rnd, palier, xin, larg=(7, 10), long_max=7.5)
-    centre = Vector((0, (PALIER[0] + PALIER[1]) / 2, 3.0))
-    for o in palier:
-        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
-        mx = sum(v.x for v in bb) / 8
-        my = sum(v.y for v in bb) / 8
-        if abs(mx) < 4 and abs(my - centre.y) < 3.5:
-            o.data.materials[0] = M["pierre2"]
+
     marches += palier
-    fissure_faille("Faille", (0.3, centre.y, 3.0), M, rnd, neons, 8)
+    # (fissure de faille sur le palier retirée à la demande du développeur, 2026-12-09)
     # seuil en bas
     marches.append(boite("Seuil", -xin, xin, -1.2, 0.02, -0.6, 0.06, M["pierre2"], 0.07))
 
@@ -463,11 +457,13 @@ def regrouper():
     """Fusionne en 5 objets d'export (appliquer les modificateurs d'abord)."""
     c = bpy.data.collections[COLL]
     dg = bpy.context.evaluated_depsgraph_get()
-    groupes = {"Esc_Marches_A": [], "Esc_Marches_B": [], "Esc_Marches_C": [], "Esc_Limons": [], "Esc_Neon": []}
+    groupes = {"Esc_Marches_A": [], "Esc_Marches_B": [], "Esc_Marches_C": [], "Esc_Limons": [], "Esc_Neon": [], "Esc_Lampes": []}
     for o in c.objects:
         n = o.name
-        if o.active_material and o.active_material.name in ("Esc_NeonBleu", "Esc_Lampe", "Esc_Faille"):
+        if o.active_material and o.active_material.name == "Esc_NeonBleu":
             groupes["Esc_Neon"].append(o)
+        elif o.active_material and o.active_material.name == "Esc_Lampe":
+            groupes["Esc_Lampes"].append(o)
         elif n.startswith(("Dalle", "Nez")):
             i = int(n.split("_")[1])
             groupes["Esc_Marches_" + "ABC"[(i - 1) // 4]].append(o)
@@ -513,3 +509,84 @@ def regrouper():
     for nom, o in res.items():
         print(nom, len(o.data.polygons), "faces,", sum(len(p.vertices) - 2 for p in o.data.polygons), "triangles")
     return res
+
+
+# --- export vers Roblox -----------------------------------------------------------------------------
+# Comme le kit d'immeubles : couleur cuite dans une texture par pièce (1024), FBX avec textures intégrées,
+# centres des boîtes notés en JSON (le pivot d'un MeshPart importé est le centre de sa boîte).
+# Les néons (Esc_Neon, Esc_Lampes) partent sans texture : matériau Neon et couleur réglés dans Roblox.
+DOSSIER_EXPORT = r"C:\Users\alice\Documents\Roblox\Riftborn-uploads\nexus\escalier"
+TEXTURES = ("Esc_Marches_A", "Esc_Marches_B", "Esc_Marches_C", "Esc_Limons")
+
+
+def cuire(res, taille=1024):
+    import os
+    os.makedirs(DOSSIER_EXPORT, exist_ok=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 64
+    sc.render.bake.use_pass_direct = False
+    sc.render.bake.use_pass_indirect = False
+    sc.render.bake.margin = 4
+    for nom in TEXTURES:
+        o = res[nom]
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        img = bpy.data.images.get("T_" + nom) or bpy.data.images.new("T_" + nom, taille, taille)
+        img.scale(taille, taille)
+        for m in o.data.materials:
+            nt = m.node_tree
+            for n in [n for n in nt.nodes if n.name == "CibleCuisson"]:
+                nt.nodes.remove(n)
+            ni = nt.nodes.new("ShaderNodeTexImage")
+            ni.name = "CibleCuisson"
+            ni.image = img
+            nt.nodes.active = ni
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, use_clear=True)
+        img.filepath_raw = os.path.join(DOSSIER_EXPORT, "T_" + nom + ".png")
+        img.file_format = "PNG"
+        img.save()
+        for m in o.data.materials:
+            nt = m.node_tree
+            for n in [n for n in nt.nodes if n.name == "CibleCuisson"]:
+                nt.nodes.remove(n)
+        # une seule matière d'export qui lit la texture cuite
+        me = bpy.data.materials.get("Exp_" + nom) or bpy.data.materials.new("Exp_" + nom)
+        me.use_nodes = True
+        nt = me.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        ni = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None) or nt.nodes.new("ShaderNodeTexImage")
+        ni.image = img
+        nt.links.new(ni.outputs["Color"], bsdf.inputs["Base Color"])
+        o.data.materials.clear()
+        o.data.materials.append(me)
+        for p in o.data.polygons:
+            p.material_index = 0
+        print("cuit", nom)
+
+
+def exporter(res):
+    import os, json
+    centres = {}
+    for nom, o in res.items():
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        lo = [min(v[i] for v in bb) for i in range(3)]
+        hi = [max(v[i] for v in bb) for i in range(3)]
+        centres[nom] = {"centre": [(lo[i] + hi[i]) / 2 for i in range(3)], "taille": [hi[i] - lo[i] for i in range(3)],
+                        "triangles": sum(len(p.vertices) - 2 for p in o.data.polygons)}
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in res.values():
+        o.select_set(True)
+    chemin = os.path.join(DOSSIER_EXPORT, "escalier.fbx")
+    bpy.ops.export_scene.fbx(filepath=chemin, use_selection=True, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE",
+                             object_types={"MESH"}, use_mesh_modifiers=True, mesh_smooth_type="FACE",
+                             path_mode="COPY", embed_textures=True, axis_forward="-Z", axis_up="Y")
+    with open(os.path.join(DOSSIER_EXPORT, "escalier.json"), "w", encoding="utf-8") as f:
+        json.dump(centres, f, indent=1)
+    print(chemin, os.path.getsize(chemin))
+    return centres

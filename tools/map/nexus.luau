@@ -652,20 +652,61 @@ morceau("Rues", function(f)
 	dalle(-E, hx0, hz0, hz1)
 	dalle(hx1, E, hz0, hz1)
 	couronne(f, P(ENT.X, 0, ENT.Z), 37.5, 64, -0.3, 2, 48, C.dallage, M.Pavement)
-	-- nord : parvis puis grand escalier de pierre claire (30 de large) jusqu'à la terrasse (+6)
-	part(f, Vector3.new(30, 4, 14), P(0, -1.95, -45), C.allee, M.Pavement)
-	local marches = 12
-	for i = 1, marches do
-		local z0 = -50 - (i - 1) * 45 / marches
-		local l = -95 - z0 + 1
-		local h = 4 + i * 0.5
-		part(f, Vector3.new(30, h, l), P(0, i * 0.5 - h / 2, z0 - l / 2), C.dallageClair, M.Concrete)
-		if i % 3 == 0 then
-			neon(f, Vector3.new(28, 0.1, 0.2), P(0, i * 0.5 + 0.02, z0 + 0.1), C.neon).Transparency = 0.3
+	-- nord : parvis puis grand escalier (30 de large) jusqu'à la terrasse (+6), modélisé dans Blender
+	-- (tools/blender_escalier.py, ServerStorage.DecorModels.Nexus.Escalier, pivot = bas de l'escalier, au milieu,
+	-- sur le bord avant). Profil : 6 marches de 0,5 × 2,2, palier à +3 (z −63,2 à −81,8), 6 marches.
+	-- Le modèle est sans collision : on marche sur des blocs invisibles qui suivent les marches.
+	part(f, Vector3.new(30, 4, 10.7), P(0, -1.95, -43.35), C.allee, M.Pavement) -- s'arrête au seuil (pas de surfaces superposées)
+	do
+		local esc = modele(f, "Escalier")
+		local Z0 = -50
+		local function bloc(size: Vector3, cf: CFrame): Part
+			local p = part(esc, size, cf, C.dallageClair, M.Concrete)
+			p.Name = "Collision"
+			p.Transparency = 1
+			p.CastShadow = false
+			return p
 		end
-	end
-	for s = -1, 1, 2 do
-		part(f, Vector3.new(1.2, 2, 46), P(s * 15.4, 3.8, -72.5) * CFrame.Angles(math.atan(6 / 45), 0, 0), C.bordure, M.Limestone)
+		-- marches : chaque bloc va du devant de sa marche au bout de sa volée ; palier entre les deux volées
+		for vol = 0, 1 do
+			local yv = vol == 0 and 0 or 31.8
+			for k = 0, 5 do
+				local y0 = yv + k * 2.2
+				local y1 = yv + 13.2
+				local haut = vol * 3 + (k + 1) * 0.5
+				bloc(Vector3.new(29.6, haut + 4, y1 - y0), P(0, (haut - 4) / 2, Z0 - (y0 + y1) / 2))
+			end
+		end
+		bloc(Vector3.new(29.6, 7, 31.8 - 13.2), P(0, -0.5, Z0 - (13.2 + 31.8) / 2))
+		-- murets : un bloc par tronçon (montée, palier, montée), jusqu'en haut des mains courantes
+		local tron = { { -1.2, 1.8, 11.3, 4.3 }, { 11.3, 4.3, 32.1, 4.3 }, { 32.1, 4.3, 45.5, 7.3 } }
+		for s = -1, 1, 2 do
+			for _, t in tron do
+				local ya, za, yb, zb = t[1], t[2], t[3], t[4]
+				local long = math.sqrt((yb - ya) ^ 2 + (zb - za) ^ 2)
+				local pente = math.atan2(zb - za, yb - ya)
+				bloc(Vector3.new(1.9, 3.4, long + 0.6), P(s * 15.4, (za + zb) / 2 + 0.1, Z0 - (ya + yb) / 2) * CFrame.Angles(pente, 0, 0))
+			end
+		end
+		-- le modèle Blender, sans collision ; néons et lampes en Neon
+		local modeleEsc = game:GetService("ServerStorage").DecorModels.Nexus.Escalier:Clone()
+		modeleEsc:PivotTo(P(0, 0, Z0))
+		for _, mp in modeleEsc:GetDescendants() do
+			if mp:IsA("BasePart") then
+				mp.Anchored = true
+				mp.CanCollide = false
+				mp.CanTouch = false
+				mp.CanQuery = false
+			end
+		end
+		modeleEsc.Parent = esc
+		-- lumière chaude sous les 2 lampadaires du palier
+		for s = -1, 1, 2 do
+			local l = deco(part(esc, Vector3.new(0.2, 0.2, 0.2), P(s * 13.6, 12.4, Z0 - 22.5), C.chaud, M.SmoothPlastic))
+			l.Transparency = 1
+			l.Name = "LumiereLampadaire"
+			lumiere(l, C.chaud, 22, 1.4)
+		end
 	end
 	-- promenade en anneau autour de la place : relie toutes les allées
 	couronne(f, P(0, 0, 0), 46, 50.5, 0.04, 0.3, 64, C.allee, M.Pavement)
