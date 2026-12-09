@@ -201,7 +201,8 @@ La maquette en Parts (T2c.1) sert à valider le plan et les repères. Ensuite, c
 4. Rangement dans `ServerStorage.DecorModels.Nexus.<Element>`, avec le pivot noté (centre du bas, face vers −Z).
 5. `tools/map/nexus.luau` pose le modèle à la place de ses blocs. On règle à la main la `Color` des MeshParts (teinte moyenne) et l'ancrage, puis on remet les tags et les attributs d'animation. Les repères de `Nexus.Jeu` ne bougent pas.
 
-**Ordre des passes :** (1) cristal de faille et ses anneaux, (2) portails (anneau, estrade, sceau), (3) sol de la place et fissures, (4) forge, (5) tours brisées et débris (un kit de morceaux réutilisables), (6) boutique et déchetterie.
+**Ordre des passes (revu le 2026-12-09, Nexus en ville) :** (1) **kit d'immeubles** : modules d'étage (fenêtres allumées, à barreaux, condamnées par des planches, climatiseur), rez-de-chaussée à rideau de fer et auvent, corniche, plaques de brique sous l'enduit tombé, cabane de tôle sur étais, enseigne en caisson, tuyau, citerne (`Riftborn-modeles
+exus\kit-immeuble\`, rendu `rendus/immeuble_exemple_v1.png`) ; (2) étals du marché ; (3) cristal de faille et ses anneaux ; (4) portails ; (5) forge ; (6) boutique et déchetterie.
 
 ## 9. Noms et repères
 
