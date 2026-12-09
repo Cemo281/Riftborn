@@ -517,7 +517,7 @@ local PUBS = {
 	{ titre = "SYNTH·EAU", slogan = "PURE À 99 %", kana = "シンセ", c1 = "7FE8FF", c2 = "0A5A8A", texte = "FFFFFF", icone = "◆", police = Enum.Font.Oswald },
 	{ titre = "ZEN-9", slogan = "LE CALME EN GÉLULE", kana = "ゼン", c1 = "FF3B5C", c2 = "3A0A2A", texte = "FFFFFF", icone = "✚", police = Enum.Font.Arcade },
 }
-local MAX_LUMIERES_PUB = 70
+local MAX_LUMIERES_PUB = 40
 local nbLumieresPub = 0
 
 local function texte(parent: Instance, t: string, pos: UDim2, taille: UDim2, couleur: Color3, police: Enum.Font): TextLabel
@@ -598,20 +598,19 @@ local function contenuPub(gui: SurfaceGui, pub, vertical: boolean)
 	end
 end
 
--- Panneau publicitaire : écran (face avant = −Z du cf) dans un cadre de métal. `eclaire` : la pub éclaire
--- la rue (SurfaceLight de sa couleur), dans la limite de MAX_LUMIERES_PUB.
-local function pub(parent: Instance, cf: CFrame, l: number, h: number, eclaire: boolean): Part
+-- Écran d'une pub : Part sombre avec la pub en SurfaceGui (face avant = −Z du cf). `eclaire` : la pub éclaire la rue
+-- de sa couleur (SurfaceLight), dans la limite de MAX_LUMIERES_PUB.
+local function ecranPub(parent: Instance, cf: CFrame, l: number, h: number, eclaire: boolean): Part
 	local info = pau(PUBS)
-	local ecran = part(parent, Vector3.new(l, h, 0.3), cf, hex("0A0A10"), M.SmoothPlastic)
+	local ecran = part(parent, Vector3.new(l, h, 0.2), cf, hex("0A0A10"), M.SmoothPlastic)
 	ecran.Name = "Pub"
 	deco(ecran)
-	deco(part(parent, Vector3.new(l + 0.6, h + 0.6, 0.3), cf * CFrame.new(0, 0, 0.25), hex("1A1C22"), M.Metal))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = math.clamp(320 / math.max(l, h), 3, 40)
 	gui.LightInfluence = 0
-	gui.Brightness = pr(0.9, 1.2) -- plus fort, le bloom et la brume délavent les couleurs
+	gui.Brightness = pr(0.55, 0.8) -- retour du développeur : « un peu trop lumineux »
 	gui.Parent = ecran
 	contenuPub(gui, info, h > l * 1.3)
 	if eclaire and nbLumieresPub < MAX_LUMIERES_PUB then
@@ -619,16 +618,52 @@ local function pub(parent: Instance, cf: CFrame, l: number, h: number, eclaire: 
 		local lum = Instance.new("SurfaceLight")
 		lum.Face = Enum.NormalId.Front
 		lum.Color = hex(info.c1)
-		lum.Range = math.clamp(math.max(l, h) * 1.6, 14, 40)
-		lum.Brightness = 2.5
-		lum.Angle = 85
+		lum.Range = math.clamp(math.max(l, h) * 1.3, 12, 30)
+		lum.Brightness = 1.2
+		lum.Angle = 80
 		lum.Shadows = false
 		lum.Parent = ecran
 	end
-	if rngP:NextNumber() < 0.12 then
+	if rngP:NextNumber() < 0.1 then
 		tag(ecran, "NexusGresille", { Frequence = pr(0.2, 0.5) })
 	end
 	return ecran
+end
+
+-- Pub complète : support modélisé dans Blender (tools/blender_pubs.py, ServerStorage.DecorModels.Nexus.Pubs) et
+-- son écran posé dans l'ouverture du cadre. cf = centre de l'ouverture (façades, géant) ou pied (toit), face avant −Z.
+-- `largeur` étire les supports de façade en largeur ; `echelle` agrandit tout (toit, géant).
+local SUPPORTS_PUB = game:GetService("ServerStorage").DecorModels.Nexus.Pubs
+local ECRANS_PUB = { -- taille de l'ouverture (largeur, hauteur) et recul du mur par rapport à l'écran
+	Pub_Facade1 = { 8, 4.4, 1.05 },
+	Pub_Facade2 = { 8, 10.2, 1.05 },
+	Pub_Banniere = { 3.6, 15, 1.05 },
+	Pub_Toit = { 16, 9, 0 },
+	Pub_Geant = { 14, 24, 2.1 },
+}
+local Z_ECRAN_TOIT = 9
+local function posePub(parent: Instance, nom: string, cf: CFrame, largeur: number?, echelle: number?, eclaire: boolean): Model
+	local support = SUPPORTS_PUB[nom]:Clone()
+	local e = ECRANS_PUB[nom]
+	local sx = if largeur then largeur / e[1] else 1
+	if sx ~= 1 then
+		for _, p in support:GetChildren() do
+			if p:IsA("BasePart") then
+				local loc = support:GetPivot():ToObjectSpace(p.CFrame)
+				p.Size = Vector3.new(p.Size.X * sx, p.Size.Y, p.Size.Z)
+				p.CFrame = support:GetPivot() * (CFrame.new(loc.X * sx, loc.Y, loc.Z) * loc.Rotation)
+			end
+		end
+	end
+	if echelle and echelle ~= 1 then
+		support:ScaleTo(echelle)
+	end
+	local k = echelle or 1
+	support:PivotTo(cf)
+	support.Parent = parent
+	local centre = if nom == "Pub_Toit" then cf * CFrame.new(0, Z_ECRAN_TOIT * k, 0.05 * k) else cf * CFrame.new(0, 0, 0.05 * k)
+	ecranPub(support, centre, e[1] * sx * k, e[2] * k, eclaire)
+	return support
 end
 
 -- Chaque morceau est construit hors du DataModel puis rangé, pour ne pas bloquer Studio.
@@ -666,52 +701,67 @@ morceau("Place", function(f)
 	end
 	couronne(f, P(0, 0, 0), 43.5, 46, 0.08, 0.4, 64, C.bordure, M.Limestone)
 	-- fissures violettes qui rayonnent depuis le cristal
-	for i = 0, 6 do
-		local a = i * 2 * math.pi / 7 + dr(-0.2, 0.2)
-		fissure(f, Vector3.new(math.sin(a) * 11, 0.08, -math.cos(a) * 11), a, dr(16, 30), 0.6)
+	-- (2026-12-09) plus de fissures lumineuses au sol (trop de lumière au centre) : tirages consommés quand même
+	for _ = 0, 6 do
+		dr(-0.2, 0.2)
+		local longueur = dr(16, 30)
+		local fait = 0
+		while fait < longueur do
+			local l = math.min(dr(2.5, 5), longueur - fait)
+			dr(-0.6, 0.6)
+			if dchance(0.25) then
+				dchance(0.5)
+				dr(0.6, 1.1)
+				dr(1.5, 3)
+			end
+			fait += l
+		end
+		dr(2.5, 4)
 	end
-	-- vieille fontaine à sec : bassin de pierre fendu, eau croupie, socle d'une statue disparue
-	couronne(f, P(0, 0, 0), 8.6, 10.4, 2, 2, 24, hex("9A948A"), M.Limestone)
-	local eau = cylindre(f, 0.2, 17.4, P(0, 0.8, 0), hex("1B2433"), M.Glass)
-	eau.Transparency = 0.15
-	eau.Reflectance = 0.25
-	deco(eau)
-	for k = 1, 4 do
-		local a = dr(0, 2 * math.pi)
-		deco(part(f, Vector3.new(dr(1.5, 2.5), dr(1, 1.8), dr(1.5, 2.5)), P(math.sin(a) * dr(11, 13), 0.6, -math.cos(a) * dr(11, 13)) * CFrame.Angles(dr(-0.5, 0.5), dr(0, 3), dr(-0.5, 0.5)), hex("9A948A"), M.Limestone), true)
-	end
-	part(f, Vector3.new(5, 5, 5), P(0, 2.5, 0) * CFrame.Angles(0, math.rad(45), 0), hex("7D786F"), M.Limestone)
-	deco(part(f, Vector3.new(5.6, 0.6, 5.6), P(0, 5.2, 0) * CFrame.Angles(0, math.rad(45), 0), hex("9A948A"), M.Limestone))
-	local foyer = neon(f, Vector3.new(0.3, 3.4, 3.4), P(0, 5.55, 0) * CFrame.Angles(0, 0, math.rad(90)), C.failleIntense)
-	foyer.Shape = Enum.PartType.Cylinder
-	particules(foyer, {
-		Color = ColorSequence.new(C.failleIntense, C.cyan),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 0) }),
-		Transparency = NumberSequence.new(0.2, 1),
-		Lifetime = NumberRange.new(3, 5),
-		Rate = 14,
-		Speed = NumberRange.new(2, 4),
-		SpreadAngle = Vector2.new(15, 15),
-		EmissionDirection = Enum.NormalId.Right, -- axe du cylindre = vers le haut
-	})
-	-- cristal (flotte au-dessus du socle) : 3 éclats
-	local cristal = modele(f, "Cristal")
-	local yC = 20
-	local c1 = part(cristal, Vector3.new(7, 22, 7), P(0, yC, 0) * CFrame.Angles(0, math.rad(45), 0), C.faille, M.Neon)
-	part(cristal, Vector3.new(3.5, 12, 3.5), P(3.2, yC - 3, 1.5) * CFrame.Angles(0, math.rad(20), math.rad(-22)), C.failleIntense, M.Neon)
-	part(cristal, Vector3.new(3, 9, 3), P(-3, yC - 5, -2) * CFrame.Angles(math.rad(-15), math.rad(60), math.rad(25)), C.failleIntense, M.Neon)
-	for _, p in cristal:GetChildren() do
-		deco(p :: BasePart)
-	end
-	cristal.PrimaryPart = c1
-	tag(cristal, "NexusFlotte", { Amplitude = 1.2, Periode = 5 })
-	lumiere(c1, C.faille, 40, 2)
-	for i, info in { { 18, C.cyan, 25, "X" }, { 22, C.neon, -18, "Z" }, { 26, C.faille, 12, "Y" } } do
-		local anneau = modele(f, "Anneau" .. i)
-		local centre = P(0, yC, 0) * CFrame.Angles(math.rad(70 + i * 15), math.rad(i * 50), 0)
-		cercleNeon(anneau, centre, info[1] / 2, 0.5, 32, info[2])
-		anneau.WorldPivot = centre
-		tag(anneau, "NexusTourne", { Vitesse = info[3], Axe = info[4] })
+	-- (2026-12-09) centre de la place : fontaine à sec et statue brisée du fondateur de la ville basse, modélisées
+	-- dans Blender (tools/blender_statue.py, ServerStorage.DecorModels.Nexus.Fontaine : Fontaine_Pierre, Statue,
+	-- Faille_Eclat ; pivot = centre de la place au sol, la statue regarde le sud). Remplace le cristal lumineux et ses
+	-- anneaux (« trop lumineux, pas très beau »). Le modèle est sans collision : blocs invisibles pour le bassin,
+	-- le socle et la statue. Seule lumière propre : le petit éclat de faille qui sort du socle.
+	bruler(36) -- anciens blocs tombés autour du bassin (4 × 9 tirages)
+	do
+		local fontaine = game:GetService("ServerStorage").DecorModels.Nexus.Fontaine:Clone()
+		fontaine:PivotTo(P(0, 0, 0))
+		for _, mp in fontaine:GetDescendants() do
+			if mp:IsA("BasePart") then
+				mp.Anchored = true
+				mp.CanCollide = false
+				mp.CanTouch = false
+				mp.CanQuery = false
+			end
+		end
+		fontaine.Parent = f
+		lumiere(fontaine.Faille_Eclat, C.faille, 10, 0.8)
+		-- deux vieux projecteurs posés sur la margelle (côté sud) éclairent la statue par en dessous, lumière chaude
+		for sp = -1, 1, 2 do
+			local a = math.rad(sp * 28)
+			local pos = V(math.sin(a) * 9.5, 2.3, math.cos(a) * 9.5)
+			local cf = CFrame.lookAt(pos, V(0, 13, 0))
+			local proj = deco(part(f, Vector3.new(0.8, 0.6, 0.9), cf, C.metal, M.Metal))
+			proj.Name = "Projecteur"
+			local verre = neon(f, Vector3.new(0.6, 0.45, 0.05), cf * CFrame.new(0, 0, -0.46), hex("FFE2B0"))
+			local spot = Instance.new("SpotLight")
+			spot.Face = Enum.NormalId.Front
+			spot.Color = hex("FFD9A8")
+			spot.Angle = 45
+			spot.Range = 26
+			spot.Brightness = 2.2
+			spot.Shadows = false
+			spot.Parent = verre
+		end
+		local coll = modele(f, "CollisionFontaine")
+		couronne(coll, P(0, 0, 0), 8.6, 10.4, 2, 2.2, 24, C.dallage, M.Concrete)
+		cylindre(coll, 5.7, 7.2, P(0, 2.85, 0), C.dallage, M.Concrete)
+		part(coll, Vector3.new(6.5, 14, 4.5), P(0, 12.7, 0), C.dallage, M.Concrete)
+		for _, p in coll:GetChildren() do
+			p.Transparency = 1
+			p.CastShadow = false
+		end
 	end
 	-- (2026-12-09) plus d'étals de marché sur la place : les commerces sont dans les rez-de-chaussée des
 	-- immeubles (vitrines éclairées). Les tirages des 8 anciens étals sont consommés quand même, pour que
@@ -1535,15 +1585,40 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 			-- étages : mur teinté + une variante de détails ; la nuit, la plupart des fenêtres sont allumées,
 			-- dans la teinte de l'immeuble (parfois une autre), et quelques étages restent tout éteints
 			local teinteFen = teinteFenImm
+			-- pub de façade (support Blender Pub_Facade1/2 ou Pub_Banniere), décidée avant les étages : sur ses étages,
+			-- ni détails ni fenêtres ni cabane ni balcon (les tirages sont gardés pour que le reste ne bouge pas)
+			local pubNom, pubE0, pubE1
+			if etages >= 2 and rngP:NextNumber() < 0.22 then
+				local choix = { "Pub_Facade1" }
+				if etages >= 3 then
+					table.insert(choix, "Pub_Facade2")
+				end
+				if etages >= 4 then
+					table.insert(choix, "Pub_Banniere")
+				end
+				pubNom = pau(choix)
+				local n = if pubNom == "Pub_Facade1" then 1 elseif pubNom == "Pub_Facade2" then 2 else 3
+				pubE0 = rngP:NextInteger(2, etages - n + 1)
+				pubE1 = pubE0 + n - 1
+			end
+			local function sousPub(e: number): boolean
+				return pubE0 ~= nil and e >= pubE0 and e <= pubE1
+			end
 			for e = 1, etages do
 				local oe = o * CFrame.new(0, e * 6, 0)
 				module("Mur_Etage", oe, teinte)
-				module(au(VARIANTES_ETAGE), oe)
+				local variante = au(VARIANTES_ETAGE)
+				if not sousPub(e) then
+					module(variante, oe)
+				end
 				local eteint = dchance(0.15)
 				for _, bx in { -4, 0, 4 } do
 					if not eteint and dchance(0.65) then
 						local c = if dchance(0.8) then teinteFen else au(FENETRES)
-						neon(m, Vector3.new(2.2 * s, 2.6, 0.05), oe * CFrame.new(-bx * s, 3.0, 0.66), c).Transparency = dr(0.05, 0.35)
+						local tr = dr(0.05, 0.35)
+						if not sousPub(e) then
+							neon(m, Vector3.new(2.2 * s, 2.6, 0.05), oe * CFrame.new(-bx * s, 3.0, 0.66), c).Transparency = tr
+						end
 					end
 				end
 			end
@@ -1556,11 +1631,17 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 				local e = rngD:NextInteger(1, etages - 1)
 				local u = dr(-largeur / 2 + 3.3, largeur / 2 - 3.3)
 				local cc = o * CFrame.new(u, e * 6 + 1.2, 0)
-				local cab = KIT.Cabane:Clone()
-				cab:PivotTo(cc)
-				cab.Parent = m
+				local libre = not (sousPub(e) or sousPub(e + 1))
+				if libre then
+					local cab = KIT.Cabane:Clone()
+					cab:PivotTo(cc)
+					cab.Parent = m
+				end
 				if dchance(0.7) then
-					neon(m, Vector3.new(1.4, 1.0, 0.05), cc * CFrame.new(-1.0, 2.6, -3.36), au(FENETRES)).Transparency = 0.2
+					local c = au(FENETRES)
+					if libre then
+						neon(m, Vector3.new(1.4, 1.0, 0.05), cc * CFrame.new(-1.0, 2.6, -3.36), c).Transparency = 0.2
+					end
 				end
 			end
 			-- balcon avec du linge qui sèche
@@ -1568,11 +1649,15 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 				local e = rngD:NextInteger(1, etages)
 				local lb = math.min(largeur - 2, 6)
 				local bcf = fcf * CFrame.new(dr(-largeur / 2 + lb / 2 + 0.5, largeur / 2 - lb / 2 - 0.5), e * 6, -2)
-				part(m, Vector3.new(lb, 0.3, 2), bcf, C.betonSombre, M.Concrete)
-				deco(part(m, Vector3.new(lb, 1.2, 0.15), bcf * CFrame.new(0, 0.75, -0.95), C.metal, M.DiamondPlate))
-				deco(part(m, Vector3.new(lb, 0.05, 0.05), bcf * CFrame.new(0, 2.6, -0.6), C.vide, M.SmoothPlastic))
+				local balcon = modele(m, "Balcon")
+				part(balcon, Vector3.new(lb, 0.3, 2), bcf, C.betonSombre, M.Concrete)
+				deco(part(balcon, Vector3.new(lb, 1.2, 0.15), bcf * CFrame.new(0, 0.75, -0.95), C.metal, M.DiamondPlate))
+				deco(part(balcon, Vector3.new(lb, 0.05, 0.05), bcf * CFrame.new(0, 2.6, -0.6), C.vide, M.SmoothPlastic))
 				for k = 1, 3 do
-					deco(part(m, Vector3.new(dr(0.8, 1.4), dr(1, 1.6), 0.08), bcf * CFrame.new(-lb / 2 + k * lb / 4, 2, -0.6), au(BACHES), M.Fabric))
+					deco(part(balcon, Vector3.new(dr(0.8, 1.4), dr(1, 1.6), 0.08), bcf * CFrame.new(-lb / 2 + k * lb / 4, 2, -0.6), au(BACHES), M.Fabric))
+				end
+				if sousPub(e) then
+					balcon:Destroy()
 				end
 			end
 			-- tuyau qui descend le long du mur
@@ -1587,23 +1672,14 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 				enseigneVerticale(m, au(MOTS), fcf * CFrame.new(u, dr(8, math.min(h - hv / 2 - 1, 18)) + hv / 2, -2.6), hv, au(NEONS))
 			end
 			-- points d'accroche des câbles qui traversent la rue
-			table.insert(ancres, (fcf * CFrame.new(dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24)), -1.3)).Position)
-			-- pub sur la façade, au-dessus du rez-de-chaussée, tenue au mur par deux bras de métal
-			if etages >= 3 and rngP:NextNumber() < 0.4 then
-				local lp, hp
-				if rngP:NextNumber() < 0.35 then
-					lp = math.min(5, largeur * 0.4)
-					hp = pr(12, 20)
-				else
-					lp = math.min(largeur * 0.85, pr(9, 13))
-					hp = lp * pr(0.5, 0.62)
-				end
-				hp = math.min(hp, etages * 6 - 2)
-				local yc = pr(6.5 + hp / 2, 6 + etages * 6 - 0.5 - hp / 2)
-				pub(m, fcf * CFrame.new(0, yc, -3.4), lp, hp, true)
-				for sb = -1, 1, 2 do
-					deco(part(m, Vector3.new(0.3, 0.3, 3.2), fcf * CFrame.new(sb * lp / 3, yc, -1.7), C.metal, M.Metal))
-				end
+			-- (un câble qui partirait de derrière la pub part de devant)
+			local ax, ay = dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24))
+			local az = if pubE0 and ay > pubE0 * 6 - 1 and ay < (pubE1 + 1) * 6 + 1 then -2.8 else -1.3
+			table.insert(ancres, (fcf * CFrame.new(ax, ay, az)).Position)
+			if pubNom then
+				local yc = (pubE0 + pubE1 + 1) * 3
+				local largeurEcran = if pubNom == "Pub_Banniere" then nil else math.min(largeur - 3.6, 10)
+				posePub(m, pubNom, o * CFrame.new(0, yc, -ECRANS_PUB[pubNom][3]), largeurEcran, nil, true)
 			end
 		elseif etages > 0 and dchance(0.85) then
 			-- façade de fond, la nuit : un panneau de fenêtres allumées (modèle Blender, une pièce par façade,
@@ -1638,18 +1714,13 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 	end
 	-- grande pub sur le toit, tournée vers la place (près de la place) ou vers le centre (silhouettes du fond)
 	local dc = math.sqrt(x * x + z * z)
-	if (detail and dc < 170 and rngP:NextNumber() < 0.45) or (not detail and dc < 300 and h > 30 and rngP:NextNumber() < 0.15) then
-		local lp = detail and pr(14, 22) or pr(22, 34)
-		local hp = lp * pr(0.5, 0.6)
+	-- (support Blender Pub_Toit : pylônes en treillis, passerelle, projecteurs ; reculé pour tenir sur le toit)
+	if (detail and dc < 170 and rngP:NextNumber() < 0.25) or (not detail and dc < 300 and h > 30 and rngP:NextNumber() < 0.08) then
+		local k = if detail then pr(0.75, 0.95) else pr(1.1, 1.5)
 		local versCentre = Vector3.new(-x, 0, -z).Unit
-		local pied = V(x, toit, z) - versCentre * (math.min(w, d) / 4)
-		local hauteur = 2.5 + hp / 2
-		local cf = CFrame.lookAt(pied + Vector3.new(0, hauteur, 0), pied + Vector3.new(0, hauteur, 0) + versCentre)
-		pub(m, cf, lp, hp, dc < 220)
-		for sb = -1, 1, 2 do
-			deco(part(m, Vector3.new(0.5, hauteur, 0.5), cf * CFrame.new(sb * lp * 0.35, -hauteur / 2, 0.5), C.metal, M.Metal), true)
-		end
-		deco(part(m, Vector3.new(lp, 0.4, 0.4), cf * CFrame.new(0, -hp / 2 - 0.4, 0.5), C.metal, M.Metal))
+		local recul = math.max(0, math.min(w, d) / 2 - 3.4 * k)
+		local pied = V(x, toit, z) - versCentre * recul
+		posePub(m, "Pub_Toit", CFrame.lookAt(pied, pied + versCentre), nil, k, dc < 200)
 	end
 	if h > 60 then
 		local feu = neon(m, Vector3.new(0.8, 0.8, 0.8), P(x, toit + 0.6, z), C.alerte)
@@ -1739,7 +1810,7 @@ morceau("Ville", function(f)
 			tour.Neon:Destroy() -- plus d'arêtes néon : la lumière vient des fenêtres et des écrans
 			tour.Parent = f
 			-- écran géant sur la face tournée vers la place, sur le premier gradin
-			if rngP:NextNumber() < 0.65 then
+			if rngP:NextNumber() < 0.5 then
 				local piv = tour:GetPivot()
 				local versC = ((CENTRE_POS - piv.Position) * Vector3.new(1, 0, 1)).Unit
 				local face, meilleur = Vector3.zAxis, -2
@@ -1752,13 +1823,12 @@ morceau("Ville", function(f)
 				local largeurFace = if face.X ~= 0 then tour.Corps.Size.Z else tour.Corps.Size.X
 				local demi = (if face.X ~= 0 then tour.Corps.Size.X else tour.Corps.Size.Z) / 2
 				local h1 = GRADIN1_TOURS[modeleTour] * echelle
-				local lw = largeurFace * pr(0.5, 0.7)
-				local lh = if rngP:NextNumber() < 0.5 then lw * pr(1.3, 1.9) else lw * pr(0.5, 0.65)
-				lh = math.min(lh, h1 * 0.7)
-				local y = pr(lh / 2 + 8, h1 - lh / 2 - 3)
-				local pos = piv:PointToWorldSpace(face * (demi + 0.8)) + Vector3.new(0, y, 0)
+				-- support Blender Pub_Geant (cadre de 15,4 × 25,4 à l'échelle 1)
+				local k = math.min(largeurFace * pr(0.45, 0.6) / 15.4, h1 * 0.75 / 25.4)
+				local y = pr(12.7 * k + 8, h1 - 12.7 * k - 3)
+				local pos = piv:PointToWorldSpace(face * (demi + 2.1 * k)) + Vector3.new(0, y, 0)
 				local normale = piv:VectorToWorldSpace(face)
-				pub(tour, CFrame.lookAt(pos, pos + normale), lw, lh, false)
+				posePub(tour, "Pub_Geant", CFrame.lookAt(pos, pos + normale), nil, k, false)
 			end
 		end
 	end
