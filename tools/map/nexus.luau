@@ -516,7 +516,28 @@ local PUBS = {
 	{ titre = "VOLT", slogan = "BATTERIES SANS FIN", kana = "ボルト", c1 = "B6FF3A", c2 = "0A4A2A", texte = "0A1A0A", icone = "ϟ", police = Enum.Font.GothamBlack },
 	{ titre = "SYNTH·EAU", slogan = "PURE À 99 %", kana = "シンセ", c1 = "7FE8FF", c2 = "0A5A8A", texte = "FFFFFF", icone = "◆", police = Enum.Font.Oswald },
 	{ titre = "ZEN-9", slogan = "LE CALME EN GÉLULE", kana = "ゼン", c1 = "FF3B5C", c2 = "3A0A2A", texte = "FFFFFF", icone = "✚", police = Enum.Font.Arcade },
+	-- (2026-12-09) 10 marques de plus : « diversifier les panneaux publicitaires »
+	{ titre = "MIRAI MOTORS", slogan = "ROULEZ AU-DESSUS DES TOITS", kana = "ミライ", c1 = "FF4F4F", c2 = "2A0A4A", texte = "FFFFFF", icone = "▲", police = Enum.Font.Michroma },
+	{ titre = "AKANE TÉLÉCOM", slogan = "TOUJOURS CONNECTÉ", kana = "アカネ", c1 = "FF2F6F", c2 = "1A1A4A", texte = "FFFFFF", icone = "◎", police = Enum.Font.Oswald },
+	{ titre = "SUSHI-GLOW", slogan = "FRAIS DEPUIS CE MATIN", kana = "スシ", c1 = "FF9A3F", c2 = "3A1A0A", texte = "FFF4D6", icone = "◈", police = Enum.Font.Sarpanch },
+	{ titre = "NOVA RÊVE", slogan = "DES RÊVES SUR MESURE", kana = "ノヴァ", c1 = "9A7CFF", c2 = "0A1A4A", texte = "FFFFFF", icone = "✦", police = Enum.Font.Sarpanch },
+	{ titre = "CHROME+", slogan = "UN BRAS NEUF EN 1 HEURE", kana = "クローム", c1 = "C8D8E8", c2 = "2A3A4A", texte = "0A1420", icone = "⬢", police = Enum.Font.GothamBlack },
+	{ titre = "LUCKY 88", slogan = "LA CHANCE EST ICI", kana = "ラッキー", c1 = "FFD03A", c2 = "8A0A2A", texte = "FFFFFF", icone = "★", police = Enum.Font.Arcade },
+	{ titre = "PURE AIR", slogan = "RESPIREZ ENFIN", kana = "エア", c1 = "7AFFD8", c2 = "0A3A3A", texte = "06201A", icone = "○", police = Enum.Font.Michroma },
+	{ titre = "TAKO BAR", slogan = "OUVERT TOUTE LA NUIT", kana = "タコ", c1 = "FF5FA0", c2 = "2A0A3A", texte = "FFFFFF", icone = "♪", police = Enum.Font.GothamBlack },
+	{ titre = "SÉCU-9", slogan = "VOTRE VIE PROTÉGÉE", kana = "セキュ", c1 = "5CE1FF", c2 = "0A0A1A", texte = "FFFFFF", icone = "■", police = Enum.Font.Oswald },
+	{ titre = "KIBO CLINIQUE", slogan = "SOINS À CRÉDIT", kana = "キボ", c1 = "6AFF8A", c2 = "0A2A1A", texte = "06200E", icone = "✚", police = Enum.Font.Michroma },
 }
+-- les marques sortent dans un ordre mélangé, toutes avant qu'une revienne (moins de répétitions côte à côte)
+local paquetPubs: { number } = {}
+local function prochainePub()
+	if #paquetPubs == 0 then
+		for i = 1, #PUBS do
+			table.insert(paquetPubs, rngP:NextInteger(1, #paquetPubs + 1), i)
+		end
+	end
+	return PUBS[table.remove(paquetPubs)]
+end
 local MAX_LUMIERES_PUB = 40
 local nbLumieresPub = 0
 
@@ -533,41 +554,62 @@ local function texte(parent: Instance, t: string, pos: UDim2, taille: UDim2, cou
 	return l
 end
 
--- Contenu d'une pub : fond en dégradé, lignes de balayage, pastille avec un symbole, marque, slogan, katakana.
+-- Contenu d'une pub. Même style d'inscriptions partout (polices de la marque, slogan en GothamBold, katakana),
+-- mais 3 fonds et plusieurs mises en page tirés au hasard, pour que les pubs ne se ressemblent pas toutes :
+--   fonds : dégradé ; deux tons (bandeau de couleur) ; écran sombre à grille fine et bord de couleur
+--   à l'horizontale : pastille à gauche ; pastille à droite ; titre centré sur bandeau ; colonne de katakana
+--   à la verticale : katakana en colonne ; titre en tête et grosse pastille
+local function cadreCouleur(parent: Instance, pos: UDim2, taille: UDim2, couleur: Color3, transp: number?): Frame
+	local b = Instance.new("Frame")
+	b.Position = pos
+	b.Size = taille
+	b.BackgroundColor3 = couleur
+	b.BackgroundTransparency = transp or 0
+	b.BorderSizePixel = 0
+	b.Parent = parent
+	return b
+end
 local function contenuPub(gui: SurfaceGui, pub, vertical: boolean)
-	local fond = Instance.new("Frame")
-	fond.Size = UDim2.fromScale(1, 1)
-	fond.BackgroundColor3 = Color3.new(1, 1, 1)
-	fond.BorderSizePixel = 0
-	fond.Parent = gui
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(hex(pub.c1), hex(pub.c2))
-	g.Rotation = vertical and 90 or pr(-35, 35)
-	g.Parent = fond
+	local c1, c2 = hex(pub.c1), hex(pub.c2)
+	local couleurTexte = hex(pub.texte)
+	local couleurTitre = couleurTexte
+	local fondStyle = rngP:NextInteger(1, 3)
+	local fond = cadreCouleur(gui, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Color3.new(1, 1, 1))
+	if fondStyle == 1 then
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new(c1, c2)
+		g.Rotation = vertical and 90 or pr(-35, 35)
+		g.Parent = fond
+	elseif fondStyle == 2 then
+		fond.BackgroundColor3 = c2
+		if vertical then
+			cadreCouleur(fond, UDim2.fromScale(0, 0.62), UDim2.fromScale(1, 0.38), c1, 0.15)
+		else
+			cadreCouleur(fond, UDim2.fromScale(0, 0), UDim2.fromScale(0.32, 1), c1, 0.15)
+		end
+		couleurTexte = Color3.new(1, 1, 1)
+		couleurTitre = Color3.new(1, 1, 1)
+	else
+		fond.BackgroundColor3 = hex("0A0A14")
+		for k = 1, 9 do
+			cadreCouleur(fond, UDim2.fromScale(k / 10, 0), UDim2.new(0, 1, 1, 0), c1, 0.85)
+			cadreCouleur(fond, UDim2.fromScale(0, k / 10), UDim2.new(1, 0, 0, 1), c1, 0.85)
+		end
+		couleurTexte = Color3.new(1, 1, 1)
+		couleurTitre = c1
+	end
 	local bord = Instance.new("UIStroke")
 	bord.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	bord.Color = Color3.new(1, 1, 1)
-	bord.Thickness = 4
+	bord.Color = if fondStyle == 3 then c1 else Color3.new(1, 1, 1)
+	bord.Thickness = if fondStyle == 3 then 6 else 4
 	bord.Transparency = 0.3
 	bord.Parent = fond
 	for i = 1, 8 do
-		local ligne = Instance.new("Frame")
-		ligne.BackgroundColor3 = Color3.new(0, 0, 0)
-		ligne.BackgroundTransparency = 0.82
-		ligne.BorderSizePixel = 0
-		ligne.Size = UDim2.new(1, 0, 0.015, 0)
-		ligne.Position = UDim2.fromScale(0, i / 9)
-		ligne.Parent = fond
+		cadreCouleur(fond, UDim2.fromScale(0, i / 9), UDim2.new(1, 0, 0.015, 0), Color3.new(0, 0, 0), 0.82)
 	end
-	local couleurTexte = hex(pub.texte)
 	local function pastille(pos: UDim2, taille: number)
-		local rond = Instance.new("Frame")
+		local rond = cadreCouleur(fond, pos, UDim2.fromScale(taille, taille), c2)
 		rond.AnchorPoint = Vector2.new(0.5, 0.5)
-		rond.Position = pos
-		rond.Size = UDim2.fromScale(taille, taille)
-		rond.BackgroundColor3 = hex(pub.c2)
-		rond.BackgroundTransparency = 0
-		rond.Parent = fond
 		local ratio = Instance.new("UIAspectRatioConstraint")
 		ratio.AspectRatio = 1
 		ratio.DominantAxis = vertical and Enum.DominantAxis.Width or Enum.DominantAxis.Height
@@ -576,32 +618,59 @@ local function contenuPub(gui: SurfaceGui, pub, vertical: boolean)
 		coin.CornerRadius = UDim.new(0.5, 0)
 		coin.Parent = rond
 		local anneau = Instance.new("UIStroke")
-		anneau.Color = hex(pub.c1)
+		anneau.Color = c1
 		anneau.Thickness = 3
 		anneau.Parent = rond
-		texte(rond, pub.icone, UDim2.fromScale(0.15, 0.15), UDim2.fromScale(0.7, 0.7), hex(pub.c1), Enum.Font.GothamBlack)
+		texte(rond, pub.icone, UDim2.fromScale(0.15, 0.15), UDim2.fromScale(0.7, 0.7), c1, Enum.Font.GothamBlack)
 	end
-	if vertical then
+	local function colonneKana(pos: UDim2, taille: UDim2, couleur: Color3)
 		local lettres = {}
 		for _, c in utf8.codes(pub.kana) do
 			table.insert(lettres, utf8.char(c))
 		end
-		texte(fond, table.concat(lettres, "\n"), UDim2.fromScale(0.1, 0.03), UDim2.fromScale(0.8, 0.55), couleurTexte, Enum.Font.GothamBlack)
-		pastille(UDim2.fromScale(0.5, 0.7), 0.55)
-		texte(fond, pub.titre, UDim2.fromScale(0.05, 0.82), UDim2.fromScale(0.9, 0.1), couleurTexte, pub.police)
-		texte(fond, pub.slogan, UDim2.fromScale(0.05, 0.92), UDim2.fromScale(0.9, 0.05), couleurTexte, Enum.Font.GothamBold)
+		texte(fond, table.concat(lettres, "\n"), pos, taille, couleur, Enum.Font.GothamBlack)
+	end
+	if vertical then
+		if rngP:NextNumber() < 0.5 then
+			colonneKana(UDim2.fromScale(0.1, 0.03), UDim2.fromScale(0.8, 0.55), couleurTexte)
+			pastille(UDim2.fromScale(0.5, 0.7), 0.55)
+			texte(fond, pub.titre, UDim2.fromScale(0.05, 0.82), UDim2.fromScale(0.9, 0.1), couleurTitre, pub.police)
+			texte(fond, pub.slogan, UDim2.fromScale(0.05, 0.92), UDim2.fromScale(0.9, 0.05), couleurTexte, Enum.Font.GothamBold)
+		else
+			local bandeau = cadreCouleur(fond, UDim2.fromScale(0, 0.04), UDim2.fromScale(1, 0.16), c2, 0.1)
+			texte(bandeau, pub.titre, UDim2.fromScale(0.05, 0.1), UDim2.fromScale(0.9, 0.8), if fondStyle == 3 then c1 else Color3.new(1, 1, 1), pub.police)
+			pastille(UDim2.fromScale(0.5, 0.42), 0.75)
+			texte(fond, pub.kana, UDim2.fromScale(0.08, 0.66), UDim2.fromScale(0.84, 0.12), couleurTexte, Enum.Font.GothamBlack)
+			texte(fond, pub.slogan, UDim2.fromScale(0.06, 0.82), UDim2.fromScale(0.88, 0.12), couleurTexte, Enum.Font.GothamBold)
+		end
 	else
-		pastille(UDim2.fromScale(0.17, 0.5), 0.7)
-		texte(fond, pub.titre, UDim2.fromScale(0.34, 0.1), UDim2.fromScale(0.62, 0.45), couleurTexte, pub.police)
-		texte(fond, pub.slogan, UDim2.fromScale(0.34, 0.58), UDim2.fromScale(0.62, 0.17), couleurTexte, Enum.Font.GothamBold)
-		texte(fond, pub.kana, UDim2.fromScale(0.34, 0.78), UDim2.fromScale(0.35, 0.14), couleurTexte, Enum.Font.GothamBold).TextTransparency = 0.3
+		local mise = rngP:NextInteger(1, 4)
+		if mise == 1 or mise == 2 then
+			local gauche = mise == 1
+			pastille(UDim2.fromScale(gauche and 0.17 or 0.83, 0.5), 0.7)
+			local x = gauche and 0.34 or 0.04
+			texte(fond, pub.titre, UDim2.fromScale(x, 0.1), UDim2.fromScale(0.62, 0.45), couleurTitre, pub.police)
+			texte(fond, pub.slogan, UDim2.fromScale(x, 0.58), UDim2.fromScale(0.62, 0.17), couleurTexte, Enum.Font.GothamBold)
+			texte(fond, pub.kana, UDim2.fromScale(x, 0.78), UDim2.fromScale(0.35, 0.14), couleurTexte, Enum.Font.GothamBold).TextTransparency = 0.3
+		elseif mise == 3 then
+			texte(fond, pub.kana, UDim2.fromScale(0.05, 0.05), UDim2.fromScale(0.3, 0.16), couleurTexte, Enum.Font.GothamBold).TextTransparency = 0.25
+			texte(fond, pub.titre, UDim2.fromScale(0.06, 0.2), UDim2.fromScale(0.88, 0.48), couleurTitre, pub.police)
+			local bandeau = cadreCouleur(fond, UDim2.fromScale(0, 0.72), UDim2.fromScale(1, 0.2), c1, 0.05)
+			texte(bandeau, pub.icone .. "  " .. pub.slogan .. "  " .. pub.icone, UDim2.fromScale(0.04, 0.12), UDim2.fromScale(0.92, 0.76), c2, Enum.Font.GothamBold)
+		else
+			cadreCouleur(fond, UDim2.fromScale(0, 0), UDim2.fromScale(0.24, 1), c2, 0.05)
+			colonneKana(UDim2.fromScale(0.04, 0.06), UDim2.fromScale(0.16, 0.88), c1)
+			texte(fond, pub.titre, UDim2.fromScale(0.28, 0.12), UDim2.fromScale(0.68, 0.42), couleurTitre, pub.police)
+			texte(fond, pub.slogan, UDim2.fromScale(0.28, 0.58), UDim2.fromScale(0.68, 0.16), couleurTexte, Enum.Font.GothamBold)
+			pastille(UDim2.fromScale(0.86, 0.84), 0.2)
+		end
 	end
 end
 
 -- Écran d'une pub : Part sombre avec la pub en SurfaceGui (face avant = −Z du cf). `eclaire` : la pub éclaire la rue
 -- de sa couleur (SurfaceLight), dans la limite de MAX_LUMIERES_PUB.
 local function ecranPub(parent: Instance, cf: CFrame, l: number, h: number, eclaire: boolean): Part
-	local info = pau(PUBS)
+	local info = prochainePub()
 	local ecran = part(parent, Vector3.new(l, h, 0.2), cf, hex("0A0A10"), M.SmoothPlastic)
 	ecran.Name = "Pub"
 	deco(ecran)
