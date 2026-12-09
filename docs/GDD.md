@@ -82,6 +82,8 @@ Une cité en ruines high-tech qui flotte dans un vide violet : le lieu où les j
 - le **Mur des Légendes**, le classement (hors MVP).
 
 ### 3.7 Arènes
+Chaque arène a **sa propre direction artistique**, tirée du thème de son invasion (fiche à écrire et valider avant de la construire). Le Nexus garde la sienne (Blade Runner / cyberpunk, `docs/NEXUS.md`). Communs à tout le jeu : l'interface et le violet de la faille.
+
 | Arène | Thème | Ennemis | MVP |
 |---|---|---|---|
 | Ville envahie | Ville en ruines envahie par la faille | Pirates, utilisateurs de fruits | ✅ |

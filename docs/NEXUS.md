@@ -5,6 +5,8 @@
 
 ## 1. L'idée
 
+> **Direction artistique fixe (2026-12-09)** : tout ce qu'on ajoute au Nexus suit la DA Blade Runner / cyberpunk décrite ici. Les maps d'invasion ont chacune la leur (`docs/GDD.md` § 3.7).
+
 > **Changement du 2026-12-09 : le Nexus est une ville, plus une plateforme dans le vide.** La version « plateforme qui flotte » faisait trop futuriste générique. Le texte ci-dessous remplace l'ancienne idée ; le plan (§ 4), les zones (§ 5) et les repères (§ 9) ne changent pas.
 
 **Le Nexus est la ville basse, le dernier refuge des gens d'en bas.** Une ville cyberpunk pauvre : des immeubles de béton sale serrés les uns contre les autres, des pièces en tôle ajoutées sur les façades, du linge aux balcons, des câbles qui pendent au-dessus des rues, des enseignes qui grésillent, des boutiques dans les rez-de-chaussée, des panneaux publicitaires lumineux partout, des abris de fortune, des braseros, des flaques. Au loin, derrière la brume, **la ville haute** : des tours propres et éclairées, inaccessibles (ceux d'en haut). Au centre de la place, une vieille fontaine à sec et la **statue brisée du fondateur** de la ville basse (bras levé vers le ciel, tête tombée dans le bassin) ; un petit éclat de la faille sort d'une fente du socle.
