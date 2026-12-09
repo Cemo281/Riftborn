@@ -29,6 +29,26 @@ UiStyle.Colors = {
 	Text = Color3.fromHex("DCEBFF"), -- blanc bleuté
 	Muted = Color3.fromHex("8C93B0"),
 	Danger = Color3.fromHex("FF3B5C"), -- dégâts, échec
+	Pink = Color3.fromHex("FF2E9A"), -- néon rose (reflets des titres)
+	Amber = Color3.fromHex("FF8A3D"), -- brume orangée (titre du jeu)
+}
+
+-- Dégradés des titres (UIGradient, multiplié par la couleur du texte). Effet chrome :
+-- clair en haut, cassure nette au milieu, teinté rose-violet en bas.
+UiStyle.Gradients = {
+	Chrome = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.47, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 165, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(240, 130, 255)),
+	}),
+	-- Coucher de soleil dans la brume : blanc rosé, rose néon, orange (pour un texte blanc).
+	Sunset = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 250)),
+		ColorSequenceKeypoint.new(0.47, Color3.fromRGB(255, 120, 200)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 70, 150)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 150, 70)),
+	}),
 }
 
 -- Polices (à poser sur `FontFace`). Titres anguleux, très gras et penchés, façon néon
@@ -222,8 +242,110 @@ function UiStyle.panel(parent: Instance?, options: PanelOptions?): (CanvasGroup,
 	return root, content
 end
 
--- Texte de titre (Sarpanch très gras et penché, en capitales serrées).
-function UiStyle.title(parent: Instance?, text: string, props: { [string]: any }?): TextLabel
+export type NeonOptions = {
+	gradient: ColorSequence?, -- dégradé des lettres (défaut : Chrome)
+	glow: Color3?, -- couleur du halo (défaut : couleur du texte tirée vers le violet)
+}
+
+-- Habillage néon d'un titre : dégradé chrome dans les lettres, double halo qui vacille
+-- parfois comme un vieux tube, reflets rose et cyan décalés de chaque côté.
+-- Halo et reflets sont des copies posées à côté du titre (même parent, juste derrière) :
+-- une copie enfant passerait devant lui. Elles suivent toutes ses propriétés.
+function UiStyle.neon(label: TextLabel, options: NeonOptions?)
+	local o: NeonOptions = options or {}
+	new("UIGradient", { Name = "Chrome", Rotation = 90, Color = o.gradient or UiStyle.Gradients.Chrome }, label)
+
+	type Layer = { label: TextLabel, alpha: number, dx: number, stroke: UIStroke?, strokeScale: number, halo: boolean }
+	local layers: { Layer } = {}
+	local function layer(color: Color3?, alpha: number, dx: number, strokeScale: number, strokeAlpha: number): Layer
+		local copy = new("TextLabel", { Name = "Neon", BackgroundTransparency = 1 })
+		local stroke: UIStroke? = nil
+		if strokeScale > 0 then
+			stroke = new("UIStroke", { Transparency = strokeAlpha, LineJoinMode = Enum.LineJoinMode.Round }, copy)
+		end
+		local entry = { label = copy, alpha = alpha, dx = dx, stroke = stroke, strokeScale = strokeScale, halo = color == nil }
+		if color then
+			copy.TextColor3 = color
+		end
+		table.insert(layers, entry)
+		return entry
+	end
+	local wide = layer(nil, 0.9, 0, 0.12, 0.88) -- halo large
+	layer(nil, 0.65, 0, 0.045, 0.7) -- halo serré
+	local pink = layer(UiStyle.Colors.Pink, 0.3, -1, 0, 0) -- reflet rose à gauche
+	local cyan = layer(UiStyle.Colors.Cyan, 0.3, 1, 0, 0) -- reflet cyan à droite
+
+	local flicker = 1 -- 1 = allumé ; plus bas, le halo s'éteint un instant
+	local function sync()
+		local height = label.AbsoluteSize.Y
+		local shift = math.clamp(math.round(height * 0.05), 1, 4)
+		local glow = o.glow or label.TextColor3:Lerp(UiStyle.Colors.Violet, 0.45)
+		-- Petit texte (boutons, badges) : pas de grand halo, reflets plus légers, sinon il devient flou.
+		local small = height < 34
+		wide.alpha = if small then 1 else 0.9
+		pink.alpha = if small then 0.6 else 0.3
+		cyan.alpha = pink.alpha
+		for _, entry in layers do
+			local copy = entry.label
+			copy.Text = label.Text
+			copy.FontFace = label.FontFace
+			copy.TextScaled = label.TextScaled
+			copy.TextSize = label.TextSize
+			copy.TextXAlignment = label.TextXAlignment
+			copy.TextYAlignment = label.TextYAlignment
+			copy.AnchorPoint = label.AnchorPoint
+			copy.Size = label.Size
+			copy.Rotation = label.Rotation
+			copy.Visible = label.Visible
+			copy.ZIndex = label.ZIndex - 1
+			copy.Position = label.Position + UDim2.fromOffset(entry.dx * shift, 0)
+			local lit = if entry.halo then flicker else 1
+			copy.TextTransparency = 1 - (1 - entry.alpha) * (1 - label.TextTransparency) * lit
+			if entry.halo then
+				copy.TextColor3 = glow
+			end
+			if entry.stroke then
+				entry.stroke.Color = glow
+				entry.stroke.Thickness = math.max(1, height * entry.strokeScale)
+			end
+			copy.Parent = label.Parent
+		end
+	end
+	label.Changed:Connect(sync)
+	sync()
+
+	local alive = true
+	label.Destroying:Once(function()
+		alive = false
+		for _, entry in layers do
+			entry.label:Destroy()
+		end
+	end)
+	-- Vacillement : toutes les 4 à 10 s, le halo s'éteint 1 à 3 fois très brièvement.
+	task.spawn(function()
+		local rng = Random.new()
+		while alive do
+			task.wait(rng:NextNumber(4, 10))
+			for _ = 1, rng:NextInteger(1, 3) do
+				if not alive then
+					return
+				end
+				flicker = rng:NextNumber(0.1, 0.4)
+				sync()
+				task.wait(rng:NextNumber(0.03, 0.09))
+				flicker = 1
+				if alive then
+					sync()
+				end
+				task.wait(rng:NextNumber(0.05, 0.15))
+			end
+		end
+	end)
+end
+
+-- Texte de titre (Sarpanch très gras et penché, en capitales serrées, habillé en néon).
+-- `neon` règle l'habillage (dégradé, halo) ; `false` pour un titre sans habillage.
+function UiStyle.title(parent: Instance?, text: string, props: { [string]: any }?, neon: (NeonOptions | false)?): TextLabel
 	local label = new("TextLabel", {
 		BackgroundTransparency = 1,
 		FontFace = UiStyle.Fonts.Title,
@@ -236,6 +358,9 @@ function UiStyle.title(parent: Instance?, text: string, props: { [string]: any }
 		for key, value in props do
 			(label :: any)[key] = value
 		end
+	end
+	if neon ~= false then
+		UiStyle.neon(label, neon or nil)
 	end
 	if parent then
 		label.Parent = parent

@@ -231,9 +231,20 @@ function TitleController.init()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.34),
 		Size = UDim2.fromScale(0.72, 0.14),
-	})
-	new("UIStroke", { Color = Colors.Blue, Thickness = 3, Transparency = 0.45 }, title)
+		TextColor3 = Color3.new(1, 1, 1),
+	}, { gradient = UiStyle.Gradients.Sunset, glow = Colors.Pink })
+	new("UIStroke", { Color = Color3.fromHex("3A0B2E"), Thickness = 2, Transparency = 0.2 }, title)
 	UiStyle.glitch(title, 2.5, 5)
+
+	-- Nom en katakana, façon enseigne au néon d'une ville sous la pluie.
+	UiStyle.text(column, "リ フ ト ボ ー ン", {
+		Name = "Katakana",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.235),
+		Size = UDim2.fromScale(0.3, 0.042),
+		TextColor3 = Colors.Pink,
+		TextTransparency = 0.1,
+	})
 
 	local subtitle = UiStyle.title(column, "La dernière faille", {
 		Name = "SousTitre",

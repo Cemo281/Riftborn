@@ -154,6 +154,7 @@ Particules (posées par le lot K dans la map) : étincelles bleues (forge), tour
 - Fond des panneaux : `#0B0618` à 15 % de transparence ; bord fin (1 à 2 px) en cyan `#5CE1FF` ; **coins coupés** à 45° (cadres anguleux) ; légère lueur extérieure.
 - Titres : police **Sarpanch 900 en italique** (anguleuse, très grasse, penchée, façon néon cyberpunk), en capitales serrées. Petits textes en gras et chiffres (statut, compteurs, nombres de dégâts) : Sarpanch 700 en italique. Texte courant : Builder Sans, droit et lisible, blanc bleuté `#DCEBFF`.
 - Accent : bleu `#2E8BFF` (boutons, sélection), violet `#8A3FFF` (faille, mission), rouge `#FF3B5C` (dégâts, échec).
+- **Titres en néon** (`UiStyle.neon`, posé par `UiStyle.title`) : dégradé chrome dans les lettres (clair en haut, cassure nette au milieu, rose-violet en bas), double halo qui vacille parfois comme un vieux tube, reflets rose `#FF2E9A` et cyan décalés de chaque côté. Allégé sur les petits textes. Titre du jeu : dégradé coucher de soleil (blanc rosé, rose, orange) et nom en katakana au-dessus, façon enseigne d'une ville sous la pluie.
 - Animations : apparition en glissé de 0,25 s, lignes de balayage horizontales très discrètes, **grésillement** (décalage bleu et violet de 2 px pendant 2 images, toutes les 3 à 6 s) sur les titres seulement.
 - Boutons : gros (au moins 64 px de haut), coins coupés, ils pulsent doucement et s'illuminent au survol ou à la sélection manette, et s'enfoncent au clic.
 
