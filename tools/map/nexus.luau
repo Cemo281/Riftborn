@@ -499,6 +499,9 @@ local function morceau(nom: string, construire: (Folder) -> ())
 	task.wait()
 end
 
+local KIT_ETALS = game:GetService("ServerStorage"):WaitForChild("DecorModels"):WaitForChild("Nexus"):WaitForChild("Etals")
+local SORTES_ETAL = { "Nouilles", "Pieces", "Bric" }
+
 -- 1. Place du Cœur : le marché autour du cristal ------------------------------------------
 morceau("Place", function(f)
 	local sol = cylindre(f, 4, 90, P(0, -2, 0), C.beton, M.Concrete)
@@ -561,26 +564,22 @@ morceau("Place", function(f)
 		local a = math.rad(deg)
 		local pos = V(math.sin(a) * 37, 0, -math.cos(a) * 37)
 		local cf = CFrame.lookAt(pos, V(0, 0, 0))
+		-- étal du kit Blender (ServerStorage.DecorModels.Nexus.Etals) : pivot au sol, au milieu, −Z côté clients
 		local m = modele(f, "Etal")
-		part(m, Vector3.new(7, 3, 2.2), cf * CFrame.new(0, 1.5, -1.4), C.bois, M.WoodPlanks)
-		deco(part(m, Vector3.new(7.2, 0.2, 2.4), cf * CFrame.new(0, 3.1, -1.4), C.metalUse, M.Metal))
-		for sx = -1, 1, 2 do
-			for _, sz in { -2.6, 2.4 } do
-				part(m, Vector3.new(0.35, 7, 0.35), cf * CFrame.new(sx * 3.6, 3.5, sz), C.metal, M.Metal)
-			end
-		end
-		deco(part(m, Vector3.new(8.6, 0.2, 6.4), cf * CFrame.new(0, 7.1, -0.1) * CFrame.Angles(math.rad(-9), 0, 0), au(BACHES), M.Fabric), true)
-		-- marchandises et caisses
-		for k = -1, 1 do
-			deco(part(m, Vector3.new(1.2, dr(0.6, 1.2), 1), cf * CFrame.new(k * 2.2, 3.5, -1.4), au(FENETRES), M.SmoothPlastic))
-		end
-		caisseBois(m, cf * CFrame.new(-2, 1, 1.5) * CFrame.Angles(0, dr(-0.3, 0.3), 0), 2)
-		caisseBois(m, cf * CFrame.new(2.2, 0.8, 1.8), 1.6)
-		-- lampe qui pend sous la bâche
-		deco(part(m, Vector3.new(0.08, 1.2, 0.08), cf * CFrame.new(0, 6.3, -0.8), C.vide, M.SmoothPlastic))
-		local lampe = neon(m, Vector3.new(0.6, 0.7, 0.6), cf * CFrame.new(0, 5.5, -0.8), C.chaud)
+		local sorte = au(SORTES_ETAL)
+		local corps = KIT_ETALS["Etal_" .. sorte]:Clone()
+		corps:PivotTo(cf)
+		corps.Parent = m
+		local toile = KIT_ETALS["Bache_" .. sorte]:Clone()
+		toile:PivotTo(cf)
+		local b = au(BACHES)
+		toile.SurfaceAppearance.Color = Color3.new(math.min(1, b.R * 1.7), math.min(1, b.G * 1.7), math.min(1, b.B * 1.7))
+		toile.Parent = m
+		-- lampe chaude qui pend sous la bâche, enseigne au-dessus du devant
+		deco(part(m, Vector3.new(0.08, 1.0, 0.08), cf * CFrame.new(0, 6.0, -0.8), C.vide, M.SmoothPlastic))
+		local lampe = neon(m, Vector3.new(0.6, 0.7, 0.6), cf * CFrame.new(0, 5.2, -0.8), C.chaud)
 		lumiere(lampe, C.chaud, 12, 1.3)
-		panneau(m, au(MOTS), cf * CFrame.new(0, 8.4, -2.4), 6.5, 1.5, au(NEONS), dchance(0.3))
+		panneau(m, au(MOTS), cf * CFrame.new(0, 8.1, -2.9), 6.5, 1.4, au(NEONS), dchance(0.3))
 	end
 	-- braseros et bancs de fortune
 	for _, deg in { 140, 220, 15 } do
