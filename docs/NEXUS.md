@@ -133,6 +133,13 @@ Repère : **centre C = (−2000, 100, 0)**. Nord = −Z. Coordonnées ci-dessous
 - **Abords** : distributeur de boissons à l'écran allumé, lanternes en papier ambre sous l'auvent, caisses de livraison, poubelles et sacs, chevalet « OUVERT 24H », flaques qui reflètent le rose.
 - Lumière : la vitrine et les enseignes éclairent la rue (DA § 2.2) ; pas d'autre trait de néon. Le sol devant reste bien lisible.
 
+**Références ajoutées par le développeur** (`Riftborn-references\visuels\boutique\ref-boutique-1..3.jpg`), à suivre au plus près :
+1. **Bâtiment empilé** : le konbini n'est pas un simple rez-de-chaussée. Au-dessus, des modules ajoutés de travers (un étage en conteneur, une petite tour vitrée avec un toit à chevrons jaunes et noirs), des passerelles, des panneaux de couleurs mêlées (sarcelle, orange, jaune-noir sur le métal sombre), des petits écrans et de petites enseignes accrochées partout. Silhouette haute et rafistolée, qui se repère de loin.
+2. **Devanture chaude** : un long **bandeau lumineux** au-dessus de la vitrine (fond ambre et jaune, pictos des produits : onigiri, canette, ramen, piles), un comptoir ouvert sur la rue avec des tabourets, des **guirlandes d'ampoules** tendues au-dessus de la rue, des lanternes, de petites enseignes verticales en kanji et katakana.
+3. **Néons dessinés au trait** : le pictogramme ramen est un dessin au trait en tube (pas un logo plein), les lettres verticales sont empilées comme sur une enseigne de motel, et le sol mouillé devant reflète le rose, le cyan et l'ambre (flaques).
+
+Autour du konbini, l'ambre est plus présent qu'ailleurs dans le Nexus : c'est le coin chaud de la ville, mais les 80 % de sombre restent.
+
 **Police NÉON** (police d'enseigne, à côté de FAILLE qui reste la police de l'interface) : capitales géométriques un peu étroites, tracées **en double trait** (le tube suit le contour de la lettre), épaisseur égale partout, coins arrondis, légère inclinaison, petites coupures aux électrodes. Glyphes dessinés sur grille dans `tools/police_neon.py` (comme `tools/police_faille.py`), rendus en image pour validation, puis changés en tubes 3D dans Blender (une MeshPart `Neon` par lettre). Elle servira aux autres enseignes du Nexus.
 
 Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `docs/PARALLELE.md`, tour 5).
