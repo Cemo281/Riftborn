@@ -2,8 +2,9 @@
 	Riftborn : construction du Nexus (hub), d'après docs/NEXUS.md.
 
 	À lancer par le MCP : execute_luau, contexte Edit (prendre le verrou Studio avant).
-	Le script détruit puis reconstruit Workspace.Nexus à l'identique (graines fixes). Pas de Terrain :
-	en dessous, le vide.
+	Le script détruit puis reconstruit Workspace.Nexus à l'identique (graines fixes). Pas de Terrain.
+	Depuis le 2026-12-09, le Nexus est une ville basse cyberpunk et pauvre (plus une plateforme dans le
+	vide) : sol d'asphalte, immeubles de bidonville tout autour, marché sur la place (docs/NEXUS.md § 1).
 
 	Repère : centre C = (−2000, 100, 0), nord = −Z, sol des zones en y = 100 (haut des dalles).
 	Les coordonnées des zones sont relatives à C (voir le plan de docs/NEXUS.md § 4).
@@ -300,36 +301,186 @@ local function caisse(parent, cf: CFrame, t: number)
 	return p
 end
 
--- Dessous rocheux d'une plateforme qui flotte : couches qui rétrécissent vers le bas.
-local function dessous(parent, cfHaut: CFrame, sx: number, sz: number, profondeur: number, rond: boolean?)
-	local y = -4
-	local echelle = 1
-	local k = 0
-	while y > -profondeur do
-		k += 1
-		local h = dr(5, 9)
-		echelle *= dr(0.68, 0.8)
-		local cf = cfHaut * CFrame.new(dr(-2, 2), y - h / 2, dr(-2, 2)) * CFrame.Angles(0, dr(-0.3, 0.3), 0)
-		local p
-		if rond then
-			p = cylindre(parent, h, sx * echelle, cf, C.roche, M.Slate)
-		else
-			p = part(parent, Vector3.new(sx * echelle, h, sz * echelle), cf, C.roche, M.Slate)
-		end
-		deco(p)
-		y -= h * 0.8
-		if k > 6 then
-			break
-		end
+
+-- Ville basse : couleurs en plus de la palette (béton sale, rouille, fenêtres, bâches)
+C.beton = hex("3A3D45")
+C.betonSombre = hex("2C2E35")
+C.trottoir = hex("4A4D55")
+C.asphalte = hex("1C1D23")
+C.vitre = hex("12101A")
+C.rose = hex("FF4FD8")
+C.chaud = hex("E8A05A")
+C.bois = hex("4A3A2E")
+local BETONS = { hex("3A3F4A"), hex("2F3440"), hex("474B52"), hex("3E3A44"), hex("4A4038"), hex("35413F"), hex("50464A") }
+local FENETRES = { C.chaud, C.chaud, C.chaud, C.cyan, C.rose, hex("9FE8C8") }
+local TOLES = { hex("3A2C2A"), hex("2E333B"), hex("2C3636"), hex("383024") }
+local BACHES = { hex("6B3A4A"), hex("2F5A66"), hex("6A5A3A"), hex("4A3466"), hex("3A5A44"), hex("5A5F6A") }
+local NEONS = { C.rose, C.cyan, C.neon, C.failleIntense, C.chaud }
+local MOTS = { "NOUILLES", "PIÈCES", "SOUPE", "BATTERIES", "PUCES", "THÉ", "BROCHETTES", "ÉCHANGE", "RÉPARE", "DORTOIR", "CLINIQUE", "PRÊTS", "BAR", "JEUX", "HÔTEL", "CRÉDITS", "IMPLANTS", "EAU" }
+local TAGS = { "LIBRES", "LA FAILLE MENT", "∆ RIFT ∆", "PAS DE RETOUR", "ZONE 9", "ON SURVIT", "BAS-NEXUS", "ILS NOUS OUBLIENT" }
+local function au(liste)
+	return liste[rngD:NextInteger(1, #liste)]
+end
+
+-- Le centre de la zone d'entraînement (le sol de la ville est percé autour de son arène).
+local ENT = Vector3.new(-90, 0, 85)
+
+-- Panneau lumineux : fond sombre et texte néon sur sa face avant (−Z du cf).
+local function panneau(parent, texte: string, cf: CFrame, l: number, h: number, couleur: Color3, gresille: boolean?): Part
+	local p = part(parent, Vector3.new(l, h, 0.25), cf, hex("120E18"), M.SmoothPlastic)
+	deco(p)
+	local gui = Instance.new("SurfaceGui")
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.LightInfluence = 0
+	gui.Brightness = 2.5
+	gui.Parent = p
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.Michroma
+	t.Text = texte
+	t.TextScaled = true
+	t.TextColor3 = couleur
+	t.Parent = gui
+	-- lisible des deux côtés
+	local dos = gui:Clone()
+	dos.Face = Enum.NormalId.Back
+	dos.Parent = p
+	neon(parent, Vector3.new(l, 0.12, 0.12), cf * CFrame.new(0, -h / 2, -0.14), couleur)
+	if gresille then
+		tag(p, "NexusGresille", { Frequence = dr(0.3, 1) })
 	end
-	-- éclats qui dépassent sur le pourtour
-	for _ = 1, math.floor((sx + sz) / 12) do
-		local a = dr(0, 2 * math.pi)
-		local rx, rz = math.sin(a) * sx * 0.4, math.cos(a) * sz * 0.4
-		deco(part(parent, Vector3.new(dr(4, 9), dr(6, 14), dr(4, 9)), cfHaut * CFrame.new(rx, dr(-10, -6), rz) * CFrame.Angles(dr(-0.5, 0.5), dr(0, 3), dr(-0.5, 0.5)), C.roche, M.Slate))
+	return p
+end
+
+-- Enseigne verticale perpendiculaire à la façade, texte lettre par lettre sur les deux côtés.
+local function enseigneVerticale(parent, texte: string, cf: CFrame, h: number, couleur: Color3)
+	local p = part(parent, Vector3.new(0.5, h, 2.6), cf, hex("120E18"), M.SmoothPlastic)
+	deco(p)
+	local lettres = {}
+	for _, c in utf8.codes(texte) do
+		table.insert(lettres, utf8.char(c))
+	end
+	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 20
+		gui.LightInfluence = 0
+		gui.Brightness = 2.5
+		gui.Parent = p
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.Font = Enum.Font.Michroma
+		t.Text = table.concat(lettres, "\n")
+		t.TextScaled = true
+		t.TextColor3 = couleur
+		t.Parent = gui
+	end
+	for s = -1, 1, 2 do
+		neon(parent, Vector3.new(0.55, h, 0.12), cf * CFrame.new(0, 0, s * 1.3), couleur)
+	end
+	if dchance(0.4) then
+		tag(p, "NexusGresille", { Frequence = dr(0.3, 1.2) })
 	end
 end
 
+-- Graffiti peint sur un mur (éclairé par la scène, il ne brille pas).
+local function graffiti(parent, cf: CFrame, texte: string)
+	local p = part(parent, Vector3.new(7, 2.6, 0.05), cf, C.holo, M.SmoothPlastic)
+	p.Transparency = 1
+	deco(p)
+	local gui = Instance.new("SurfaceGui")
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.LightInfluence = 1
+	gui.Parent = p
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.PermanentMarker
+	t.Text = texte
+	t.TextScaled = true
+	t.TextColor3 = au({ C.rose, C.cyan, hex("E8E04A"), hex("E86A4A"), C.holo })
+	t.Rotation = dr(-6, 6)
+	t.Parent = gui
+end
+
+-- Brasero : fût rouillé avec un feu, seule lumière chaude de la rue.
+local function brasero(parent, x: number, z: number)
+	cylindre(parent, 3, 2.2, P(x, 1.5, z), hex("3A2A24"), M.Metal)
+	local foyer = part(parent, Vector3.new(1.6, 0.4, 1.6), P(x, 3.1, z), C.orange, M.Neon)
+	deco(foyer)
+	local feu = Instance.new("Fire")
+	feu.Size = 4
+	feu.Heat = 7
+	feu.Color = C.orange
+	feu.SecondaryColor = hex("FF3B1A")
+	feu.Parent = foyer
+	lumiere(foyer, C.orange, 18, 2)
+end
+
+-- Caisse en bois, sac poubelle.
+local function caisseBois(parent, cf: CFrame, t: number)
+	return part(parent, Vector3.new(t, t * 0.8, t), cf, C.bois, M.WoodPlanks)
+end
+local function sac(parent, x: number, z: number)
+	local p = part(parent, Vector3.new(dr(1.6, 2.4), dr(1.2, 1.8), dr(1.6, 2.4)), P(x, 0.6, z) * CFrame.Angles(0, dr(0, 3), 0), hex("17171C"), M.Plastic)
+	p.Shape = Enum.PartType.Ball
+	deco(p, true)
+end
+
+-- Abri de fortune contre un mur : bâche tendue, carton, matelas. cf au sol, dos au mur (+Z).
+local function abri(parent, cf: CFrame)
+	local m = modele(parent, "Abri")
+	for s = -1, 1, 2 do
+		part(m, Vector3.new(0.3, 3.4, 0.3), cf * CFrame.new(s * 3, 1.7, -2.6), C.metalUse, M.Metal)
+	end
+	deco(part(m, Vector3.new(7, 0.1, 6), cf * CFrame.new(0, 4.1, -0.4) * CFrame.Angles(math.rad(-14), 0, 0), au(BACHES), M.Fabric), true)
+	deco(part(m, Vector3.new(3, 0.5, 5), cf * CFrame.new(-1.4, 0.25, 0), hex("5A5550"), M.Fabric))
+	part(m, Vector3.new(2.2, 1.8, 1.8), cf * CFrame.new(2, 0.9, 1) * CFrame.Angles(0, dr(-0.3, 0.3), 0), hex("6A5A40"), M.Cardboard)
+	part(m, Vector3.new(1.6, 1.2, 1.4), cf * CFrame.new(2.2, 2.4, 1) * CFrame.Angles(0, dr(-0.3, 0.3), 0), hex("6A5A40"), M.Cardboard)
+	if dchance(0.5) then
+		local l = neon(m, Vector3.new(0.4, 0.5, 0.4), cf * CFrame.new(0.6, 3.3, -1.5), C.chaud)
+		lumiere(l, C.chaud, 9, 1)
+	end
+end
+
+-- Épave de voiture volante, posée sur des parpaings.
+local function epave(parent, cf: CFrame)
+	local m = modele(parent, "Epave")
+	local teinte = au({ hex("2E3440"), hex("3A2626"), hex("26302C"), hex("3A3426") })
+	part(m, Vector3.new(5, 1.8, 11), cf * CFrame.new(0, 1.9, 0), teinte, M.Metal)
+	part(m, Vector3.new(4.4, 1.6, 5), cf * CFrame.new(0, 3.6, 0.8), teinte, M.Metal)
+	deco(part(m, Vector3.new(4.5, 1.1, 4.6), cf * CFrame.new(0, 3.6, 0.8), C.vitre, M.Glass))
+	for s = -1, 1, 2 do
+		part(m, Vector3.new(1.5, 1, 1.5), cf * CFrame.new(s * 1.6, 0.5, -3.5), hex("55555A"), M.Concrete)
+		part(m, Vector3.new(1.5, 1, 1.5), cf * CFrame.new(s * 1.6, 0.5, 3.5), hex("55555A"), M.Concrete)
+	end
+	local bande = neon(m, Vector3.new(5.05, 0.15, 3), cf * CFrame.new(0, 1.4, -3.5), C.rose)
+	tag(bande, "NexusGresille", { Frequence = 1.2 })
+end
+
+-- Câble tendu entre deux points (positions monde), qui pend au milieu ; lanternes parfois.
+local function cable(parent, a: Vector3, b: Vector3, fleche: number)
+	local n = 6
+	local function pt(t: number): Vector3
+		return a:Lerp(b, t) - Vector3.new(0, fleche * 4 * t * (1 - t), 0)
+	end
+	for i = 0, n - 1 do
+		local p0, p1 = pt(i / n), pt((i + 1) / n)
+		deco(part(parent, Vector3.new(0.12, 0.12, (p1 - p0).Magnitude + 0.05), CFrame.lookAt((p0 + p1) / 2, p1), hex("0E0E12"), M.SmoothPlastic))
+	end
+	if dchance(0.3) then
+		local couleur = au({ C.rose, C.chaud, C.cyan })
+		for _, t in { 0.25, 0.5, 0.75 } do
+			local l = neon(parent, Vector3.new(0.7, 0.9, 0.7), CFrame.new(pt(t) - Vector3.new(0, 0.6, 0)), couleur)
+			l.Shape = Enum.PartType.Ball
+		end
+	end
+end
 -- Chaque morceau est construit hors du DataModel puis rangé, pour ne pas bloquer Studio.
 local ancien = workspace:FindFirstChild("Nexus")
 if ancien then
@@ -348,77 +499,33 @@ local function morceau(nom: string, construire: (Folder) -> ())
 	task.wait()
 end
 
--- Avenue de a à b (2D relatifs à C), avec une brèche au milieu enjambée par un pont de lumière.
-local function avenue(f: Instance, a: Vector2, b: Vector2, largeur: number, breche: number)
-	local d = b - a
-	local L = d.Magnitude
-	local dir = Vector3.new(d.X, 0, d.Y).Unit
-	local base = CFrame.lookAt(V(a.X, 0, a.Y), V(a.X, 0, a.Y) + dir)
-	local m1 = L / 2 - breche / 2
-	local m2 = L / 2 + breche / 2
-	for _, seg in { { 0, m1 }, { m2, L } } do
-		local l = seg[2] - seg[1]
-		local cf = base * CFrame.new(0, 0, -(seg[1] + l / 2))
-		part(f, Vector3.new(largeur, 4, l), cf * CFrame.new(0, -2, 0), C.pierre, M.Slate)
-		for s = -1, 1, 2 do
-			neon(f, Vector3.new(0.4, 0.2, l), cf * CFrame.new(s * (largeur / 2 - 0.6), 0.1, 0), C.neon)
-		end
-		dessous(f, cf, largeur, l, 14)
-	end
-	-- bords cassés de la brèche
-	for _, z in { m1, m2 } do
-		for k = 1, 3 do
-			deco(part(f, Vector3.new(dr(2, 4), dr(1, 2.5), dr(1.5, 3)), base * CFrame.new(dr(-largeur / 2, largeur / 2), dr(-1.5, -0.5), -z) * CFrame.Angles(dr(-0.4, 0.4), dr(0, 3), dr(-0.4, 0.4)), C.pierreClaire, M.Slate))
-		end
-		neon(f, Vector3.new(largeur - 1, 0.15, 0.3), base * CFrame.new(0, 0.05, -z), C.faille)
-	end
-	-- pont de lumière
-	local cfp = base * CFrame.new(0, 0, -L / 2)
-	local pont = part(f, Vector3.new(largeur - 2, 0.6, breche + 2), cfp * CFrame.new(0, -0.3, 0), C.cyan, M.Glass)
-	pont.Transparency = 0.55
-	pont.Name = "PontDeLumiere"
-	for i = -2, 2 do
-		neon(f, Vector3.new(largeur - 3, 0.1, 0.15), cfp * CFrame.new(0, 0.02, i * (breche + 2) / 5), C.cyan)
-	end
-	for s = -1, 1, 2 do
-		local x = s * (largeur / 2 - 1)
-		local p0 = (cfp * CFrame.new(x, 0, breche / 2 + 1)).Position - CENTRE_POS
-		local p1 = (cfp * CFrame.new(x, 0, -breche / 2 - 1)).Position - CENTRE_POS
-		gardeCorps(f, p0, p1, C.cyan)
-		neon(f, Vector3.new(0.4, 0.4, breche + 2), cfp * CFrame.new(x, 0, 0), C.neon)
-	end
-	-- lampadaires aux deux bouts du pont
-	for _, z in { m1 - 2, m2 + 2 } do
-		local pos = (base * CFrame.new(largeur / 2 - 1, 0, -z)).Position - CENTRE_POS
-		lampadaire(f, pos)
-	end
-end
-
--- 1. Place du Cœur ----------------------------------------------------------------
+-- 1. Place du Cœur : le marché autour du cristal ------------------------------------------
 morceau("Place", function(f)
-	cylindre(f, 4, 90, P(0, -2, 0), C.pierre, M.Slate).Name = "Sol"
-	dessous(f, P(0, 0, 0), 84, 84, 40, true)
-	-- joints des dalles en néon bleu (cercles et rayons ; les vraies dalles hexagonales viendront de Blender)
-	local joints = dossier("Joints", f)
-	for _, rayon in { 14, 24, 34, 44.2 } do
-		cercleNeon(joints, P(0, 0.03, 0), rayon, 0.15, math.floor(rayon * 1.2), C.neon)
-	end
-	for i = 0, 11 do
-		local a = (i + 0.5) * math.pi / 6
-		local l = 44 - 10
-		neon(joints, Vector3.new(0.15, 0.15, l), P(0, 0.03, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -(10 + l / 2)), C.neon)
+	local sol = cylindre(f, 4, 90, P(0, -2, 0), C.beton, M.Concrete)
+	sol.Name = "Sol"
+	-- dalles rapiécées, posées de travers
+	for _ = 1, 22 do
+		local a, d = dr(0, 2 * math.pi), dr(13, 41)
+		deco(part(f, Vector3.new(dr(3, 7), 0.1, dr(3, 7)), P(math.sin(a) * d, 0.04, -math.cos(a) * d) * CFrame.Angles(0, dr(0, 3), 0), dchance(0.5) and C.trottoir or C.betonSombre, M.Concrete))
 	end
 	-- fissures violettes qui rayonnent depuis le cristal
 	for i = 0, 6 do
 		local a = i * 2 * math.pi / 7 + dr(-0.2, 0.2)
-		fissure(f, Vector3.new(math.sin(a) * 9, 0.06, -math.cos(a) * 9), a, dr(18, 34), 0.7)
+		fissure(f, Vector3.new(math.sin(a) * 11, 0.08, -math.cos(a) * 11), a, dr(16, 30), 0.6)
 	end
-	-- socle du cristal : 3 marches, néon sur les arêtes
-	for i, d in { 18, 14, 10 } do
-		cylindre(f, 1, d, P(0, i - 0.5, 0), C.metal, M.DiamondPlate)
-		cercleNeon(f, P(0, i, 0), d / 2 - 0.1, 0.15, 24, i == 3 and C.faille or C.neon)
+	-- vieille fontaine à sec : bassin de pierre fendu, eau croupie, socle d'une statue disparue
+	couronne(f, P(0, 0, 0), 8.6, 10.4, 2, 2, 24, C.pierreClaire, M.Concrete)
+	local eau = cylindre(f, 0.2, 17.4, P(0, 0.8, 0), hex("1B2433"), M.Glass)
+	eau.Transparency = 0.15
+	eau.Reflectance = 0.25
+	deco(eau)
+	for k = 1, 4 do
+		local a = dr(0, 2 * math.pi)
+		deco(part(f, Vector3.new(dr(1.5, 2.5), dr(1, 1.8), dr(1.5, 2.5)), P(math.sin(a) * dr(11, 13), 0.6, -math.cos(a) * dr(11, 13)) * CFrame.Angles(dr(-0.5, 0.5), dr(0, 3), dr(-0.5, 0.5)), C.pierreClaire, M.Concrete), true)
 	end
-	local foyer = neon(f, Vector3.new(0.4, 7, 7), P(0, 3.05, 0) * CFrame.Angles(0, 0, math.rad(90)), C.failleIntense)
+	part(f, Vector3.new(5, 5, 5), P(0, 2.5, 0) * CFrame.Angles(0, math.rad(45), 0), C.pierre, M.Concrete)
+	deco(part(f, Vector3.new(5.6, 0.6, 5.6), P(0, 5.2, 0) * CFrame.Angles(0, math.rad(45), 0), C.pierreClaire, M.Concrete))
+	local foyer = neon(f, Vector3.new(0.3, 3.4, 3.4), P(0, 5.55, 0) * CFrame.Angles(0, 0, math.rad(90)), C.failleIntense)
 	foyer.Shape = Enum.PartType.Cylinder
 	particules(foyer, {
 		Color = ColorSequence.new(C.failleIntense, C.cyan),
@@ -430,9 +537,9 @@ morceau("Place", function(f)
 		SpreadAngle = Vector2.new(15, 15),
 		EmissionDirection = Enum.NormalId.Right, -- axe du cylindre = vers le haut
 	})
-	-- cristal (flotte 6 studs au-dessus du socle) : 3 éclats
+	-- cristal (flotte au-dessus du socle) : 3 éclats
 	local cristal = modele(f, "Cristal")
-	local yC = 3 + 6 + 11
+	local yC = 20
 	local c1 = part(cristal, Vector3.new(7, 22, 7), P(0, yC, 0) * CFrame.Angles(0, math.rad(45), 0), C.faille, M.Neon)
 	part(cristal, Vector3.new(3.5, 12, 3.5), P(3.2, yC - 3, 1.5) * CFrame.Angles(0, math.rad(20), math.rad(-22)), C.failleIntense, M.Neon)
 	part(cristal, Vector3.new(3, 9, 3), P(-3, yC - 5, -2) * CFrame.Angles(math.rad(-15), math.rad(60), math.rad(25)), C.failleIntense, M.Neon)
@@ -442,7 +549,6 @@ morceau("Place", function(f)
 	cristal.PrimaryPart = c1
 	tag(cristal, "NexusFlotte", { Amplitude = 1.2, Periode = 5 })
 	lumiere(c1, C.faille, 40, 2)
-	-- 3 anneaux (diamètres 18, 22, 26)
 	for i, info in { { 18, C.cyan, 25, "X" }, { 22, C.neon, -18, "Z" }, { 26, C.faille, 12, "Y" } } do
 		local anneau = modele(f, "Anneau" .. i)
 		local centre = P(0, yC, 0) * CFrame.Angles(math.rad(70 + i * 15), math.rad(i * 50), 0)
@@ -450,84 +556,175 @@ morceau("Place", function(f)
 		anneau.WorldPivot = centre
 		tag(anneau, "NexusTourne", { Vitesse = info[3], Axe = info[4] })
 	end
-	-- bancs, bornes holographiques et caisses sur le pourtour
-	for i = 0, 3 do
-		local a = math.rad(45 + i * 90)
-		local cf = P(math.sin(a) * 30, 0, -math.cos(a) * 30) * CFrame.Angles(0, -a, 0)
-		local banc = modele(f, "Banc")
-		part(banc, Vector3.new(7, 0.5, 2), cf * CFrame.new(0, 1.6, 0), C.metal, M.Metal)
-		part(banc, Vector3.new(7, 1.6, 0.4), cf * CFrame.new(0, 2.6, 1), C.metal, M.Metal)
-		for s = -1, 1, 2 do
-			part(banc, Vector3.new(0.5, 1.4, 1.8), cf * CFrame.new(s * 3, 0.7, 0), C.metalUse, M.Metal)
+	-- étals du marché, face au cristal (on laisse libres les débouchés des rues et le spawn au sud)
+	for _, deg in { 28, 58, 112, 157, 203, 248, 302, 332 } do
+		local a = math.rad(deg)
+		local pos = V(math.sin(a) * 37, 0, -math.cos(a) * 37)
+		local cf = CFrame.lookAt(pos, V(0, 0, 0))
+		local m = modele(f, "Etal")
+		part(m, Vector3.new(7, 3, 2.2), cf * CFrame.new(0, 1.5, -1.4), C.bois, M.WoodPlanks)
+		deco(part(m, Vector3.new(7.2, 0.2, 2.4), cf * CFrame.new(0, 3.1, -1.4), C.metalUse, M.Metal))
+		for sx = -1, 1, 2 do
+			for _, sz in { -2.6, 2.4 } do
+				part(m, Vector3.new(0.35, 7, 0.35), cf * CFrame.new(sx * 3.6, 3.5, sz), C.metal, M.Metal)
+			end
 		end
-		neon(banc, Vector3.new(7, 0.1, 0.1), cf * CFrame.new(0, 1.86, -1), C.neon)
-		-- borne à côté
-		local bcf = cf * CFrame.new(6, 0, 0)
-		part(f, Vector3.new(1.2, 3.5, 1.2), bcf * CFrame.new(0, 1.75, 0), C.metal, M.Metal)
-		neon(f, Vector3.new(1.3, 0.2, 1.3), bcf * CFrame.new(0, 3.5, 0), C.cyan)
-		ecranHolo(f, bcf * CFrame.new(0, 5.4, 0) * CFrame.Angles(math.rad(-10), 0, 0), 3, 2)
-	end
-	for i = 0, 2 do
-		local a = math.rad(160 + i * 25)
-		local cf = P(math.sin(a) * 40, 0, -math.cos(a) * 40) * CFrame.Angles(0, dr(0, 3), 0)
-		caisse(f, cf * CFrame.new(0, 1.5, 0), 3)
-		if dchance(0.6) then
-			caisse(f, cf * CFrame.new(0.3, 4, 0.2) * CFrame.Angles(0, 0.3, 0), 2.4)
+		deco(part(m, Vector3.new(8.6, 0.2, 6.4), cf * CFrame.new(0, 7.1, -0.1) * CFrame.Angles(math.rad(-9), 0, 0), au(BACHES), M.Fabric), true)
+		-- marchandises et caisses
+		for k = -1, 1 do
+			deco(part(m, Vector3.new(1.2, dr(0.6, 1.2), 1), cf * CFrame.new(k * 2.2, 3.5, -1.4), au(FENETRES), M.SmoothPlastic))
 		end
+		caisseBois(m, cf * CFrame.new(-2, 1, 1.5) * CFrame.Angles(0, dr(-0.3, 0.3), 0), 2)
+		caisseBois(m, cf * CFrame.new(2.2, 0.8, 1.8), 1.6)
+		-- lampe qui pend sous la bâche
+		deco(part(m, Vector3.new(0.08, 1.2, 0.08), cf * CFrame.new(0, 6.3, -0.8), C.vide, M.SmoothPlastic))
+		local lampe = neon(m, Vector3.new(0.6, 0.7, 0.6), cf * CFrame.new(0, 5.5, -0.8), C.chaud)
+		lumiere(lampe, C.chaud, 12, 1.3)
+		panneau(m, au(MOTS), cf * CFrame.new(0, 8.4, -2.4), 6.5, 1.5, au(NEONS), dchance(0.3))
 	end
-	-- lampadaires autour de la place
-	for i = 0, 5 do
-		local a = math.rad(30 + i * 60)
-		lampadaire(f, Vector3.new(math.sin(a) * 42.5, 0, -math.cos(a) * 42.5))
+	-- braseros et bancs de fortune
+	for _, deg in { 140, 220, 15 } do
+		local a = math.rad(deg)
+		brasero(f, math.sin(a) * 26, -math.cos(a) * 26)
+	end
+	for _, deg in { 75, 285 } do
+		local a = math.rad(deg)
+		local cf = P(math.sin(a) * 28, 0, -math.cos(a) * 28) * CFrame.Angles(0, -a, 0)
+		part(f, Vector3.new(6, 1.2, 1.6), cf * CFrame.new(0, 0.6, 0), C.bois, M.WoodPlanks)
+		caisseBois(f, cf * CFrame.new(4, 0.8, 0), 1.6)
+	end
+	-- lampadaires (certains grésillent)
+	for _, deg in { 20, 72, 108, 250, 288, 340 } do
+		local a = math.rad(deg)
+		local l = lampadaire(f, Vector3.new(math.sin(a) * 43, 0, -math.cos(a) * 43))
+		if dchance(0.4) then
+			for _, p in l:GetChildren() do
+				if p:IsA("BasePart") and p.Material == M.Neon then
+					tag(p, "NexusGresille", { Frequence = 0.6 })
+				end
+			end
+		end
 	end
 end)
 
--- 2. Avenues, ponts, balcon sud ----------------------------------------------------
-morceau("Avenues", function(f)
-	-- ouest (forge) et est (boutique)
-	avenue(f, Vector2.new(-42, 0), Vector2.new(-77, 0), 16, 12)
-	avenue(f, Vector2.new(42, 0), Vector2.new(77, 0), 16, 12)
-	-- diagonales vers l'entraînement (sud-ouest) et la déchetterie (sud-est)
-	local u = Vector2.new(90, 85).Unit
-	avenue(f, Vector2.new(-u.X, u.Y) * 40, Vector2.new(-u.X, u.Y) * 89, 16, 12)
-	avenue(f, u * 40, u * 89, 16, 12)
-	-- nord : dalle puis grand escalier (30 de large) jusqu'à la terrasse (+6)
-	part(f, Vector3.new(30, 4, 14), P(0, -2, -45), C.pierre, M.Slate)
+-- 2. Rues : sol de la ville, escalier des portes, marquages, flaques, vie de la rue ---------
+-- Rues (2D relatives à C) : de a à b, largeur.
+local RUES = {
+	{ Vector2.new(-44, 0), Vector2.new(-76, 0), 18 }, -- ouest, vers la forge
+	{ Vector2.new(44, 0), Vector2.new(76, 0), 18 }, -- est, vers la boutique
+	{ Vector2.new(-90, 85).Unit * 44, Vector2.new(-90, 85).Unit * 86, 20 }, -- sud-ouest, entraînement
+	{ Vector2.new(90, 85).Unit * 44, Vector2.new(90, 85).Unit * 86, 20 }, -- sud-est, déchetterie
+	{ Vector2.new(0, 44), Vector2.new(0, 150), 20 }, -- sud, rue du marché
+}
+morceau("Rues", function(f)
+	-- sol : asphalte (haut en y = −0,1), percé autour de l'arène d'entraînement (creusée)
+	local E = 280
+	local function dalle(x0, x1, z0, z1)
+		part(f, Vector3.new(x1 - x0, 2, z1 - z0), P((x0 + x1) / 2, -1.1, (z0 + z1) / 2), C.asphalte, M.Asphalt).Name = "Sol"
+	end
+	local hx0, hx1, hz0, hz1 = ENT.X - 44, ENT.X + 44, ENT.Z - 44, ENT.Z + 44
+	dalle(-E, E, -E, hz0)
+	dalle(-E, E, hz1, E)
+	dalle(-E, hx0, hz0, hz1)
+	dalle(hx1, E, hz0, hz1)
+	couronne(f, P(ENT.X, 0, ENT.Z), 37.5, 64, -0.3, 2, 48, C.asphalte, M.Asphalt)
+	-- nord : dalle puis grand escalier de béton (30 de large) jusqu'à la terrasse (+6)
+	part(f, Vector3.new(30, 4, 14), P(0, -2, -45), C.beton, M.Concrete)
 	local marches = 12
 	for i = 1, marches do
 		local z0 = -50 - (i - 1) * 45 / marches
 		local l = -95 - z0 + 1
 		local h = 4 + i * 0.5
-		part(f, Vector3.new(30, h, l), P(0, i * 0.5 - h / 2, z0 - l / 2), C.pierreClaire, M.Slate)
-		-- nez de marche lumineux, une marche sur trois
+		part(f, Vector3.new(30, h, l), P(0, i * 0.5 - h / 2, z0 - l / 2), C.pierreClaire, M.Concrete)
 		if i % 3 == 0 then
-			neon(f, Vector3.new(28, 0.1, 0.2), P(0, i * 0.5 + 0.02, z0 + 0.1), C.neon)
+			neon(f, Vector3.new(28, 0.1, 0.2), P(0, i * 0.5 + 0.02, z0 + 0.1), C.neon).Transparency = 0.3
 		end
 	end
-	dessous(f, P(0, 0, -72), 30, 50, 22)
 	for s = -1, 1, 2 do
-		neon(f, Vector3.new(0.4, 0.3, 46), P(s * 14.6, 3.2, -72.5) * CFrame.Angles(math.atan(6 / 45), 0, 0), C.neon)
-		-- murets de l'escalier
-		part(f, Vector3.new(1.2, 2, 46), P(s * 15.4, 3.8, -72.5) * CFrame.Angles(math.atan(6 / 45), 0, 0), C.metal, M.Metal)
+		part(f, Vector3.new(1.2, 2, 46), P(s * 15.4, 3.8, -72.5) * CFrame.Angles(math.atan(6 / 45), 0, 0), C.beton, M.Concrete)
 	end
-	-- balcon sud : avancée en demi-lune sur le vide
-	local balcon = cylindre(f, 4, 52, P(0, -2, 48), C.pierre, M.Slate)
-	balcon.Name = "Balcon"
-	dessous(f, P(0, 0, 52), 46, 46, 26, true)
-	local n = 14
-	for i = 0, n - 1 do
-		local a0 = math.rad(-75 + i * 150 / n)
-		local a1 = math.rad(-75 + (i + 1) * 150 / n)
-		local p0 = Vector3.new(26 * math.sin(a0), 0, 48 + 26 * math.cos(a0))
-		local p1 = Vector3.new(26 * math.sin(a1), 0, 48 + 26 * math.cos(a1))
-		gardeCorps(f, p0, p1, C.cyan)
+	-- marquages effacés au milieu des rues
+	for _, rue in RUES do
+		local a, b = rue[1], rue[2]
+		local d = b - a
+		local L = d.Magnitude
+		local base = CFrame.lookAt(V(a.X, 0, a.Y), V(b.X, 0, b.Y))
+		for t = 2, L - 4, 9 do
+			if dchance(0.7) then
+				deco(part(f, Vector3.new(0.5, 0.05, 4), base * CFrame.new(0, -0.08, -t - 2), hex("8C7C52"), M.SmoothPlastic)).Transparency = 0.55
+			end
+		end
+		-- flaques qui reflètent les néons
+		for _ = 1, math.floor(L / 12) do
+			local pf = base * CFrame.new(dr(-rue[3] / 2 + 2, rue[3] / 2 - 2), -0.07, -dr(2, L - 2)) * CFrame.Angles(0, dr(0, 3), 0)
+			local fl = part(f, Vector3.new(dr(3, 7), 0.05, dr(2, 5)), pf, hex("141826"), M.Glass)
+			fl.Reflectance = 0.35
+			fl.Transparency = 0.1
+			deco(fl)
+		end
+		-- plaques d'égout qui fument
+		local pe = base * CFrame.new(dr(-3, 3), -0.06, -L * dr(0.3, 0.7))
+		local plaque = cylindre(f, 0.1, 3, pe, hex("2A2A30"), M.DiamondPlate)
+		deco(plaque)
+		particules(plaque, {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			LightEmission = 0.1,
+			LightInfluence = 1,
+			Color = ColorSequence.new(hex("8A8AA0")),
+			Size = NumberSequence.new(2, 7),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.75), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(4, 6),
+			Rate = 4,
+			Speed = NumberRange.new(2, 4),
+			SpreadAngle = Vector2.new(10, 10),
+			EmissionDirection = Enum.NormalId.Right, -- axe du cylindre = vers le haut
+		})
 	end
-	cercleNeon(f, P(0, 0.04, 48), 24.5, 0.2, 20, C.neon, math.rad(105), math.rad(255))
-	-- longue-vue face au vide
-	local lv = modele(f, "LongueVue")
-	part(lv, Vector3.new(0.8, 3.4, 0.8), P(0, 1.7, 70), C.metal, M.Metal)
-	part(lv, Vector3.new(1, 1, 2.6), P(0, 3.8, 70.3) * CFrame.Angles(math.rad(8), 0, 0), C.metalUse, M.Metal)
-	neon(lv, Vector3.new(0.7, 0.7, 0.1), P(0, 3.95, 71.65) * CFrame.Angles(math.rad(8), 0, 0), C.cyan)
+	-- rue sud (le marché continue) : lampadaires, abris, épaves, poubelles, braseros
+	for z = 56, 140, 24 do
+		lampadaire(f, Vector3.new(-9, 0, z))
+		lampadaire(f, Vector3.new(9, 0, z + 12))
+	end
+	abri(f, CFrame.lookAt(V(-7.5, 0, 72), V(0, 0, 72)))
+	abri(f, CFrame.lookAt(V(7.5, 0, 98), V(0, 0, 98)))
+	abri(f, CFrame.lookAt(V(-7.5, 0, 122), V(0, 0, 122)))
+	epave(f, P(6, 0, 128) * CFrame.Angles(0, 0.25, 0.05))
+	epave(f, P(-70, 0, -6) * CFrame.Angles(0, 1.4, 0))
+	brasero(f, -5, 108)
+	brasero(f, 60, 50)
+	brasero(f, -58, 52)
+	for _ = 1, 40 do
+		local rue = au(RUES)
+		local a, b = rue[1], rue[2]
+		local t = dr(0.1, 0.95)
+		local p = a:Lerp(b, t)
+		local n = Vector2.new(-(b - a).Unit.Y, (b - a).Unit.X) * (rue[3] / 2 - 1.2) * (dchance(0.5) and 1 or -1)
+		local q = p + n
+		if dchance(0.65) then
+			sac(f, q.X + dr(-0.8, 0.8), q.Y + dr(-0.8, 0.8))
+		else
+			caisseBois(f, P(q.X, 0.8, q.Y) * CFrame.Angles(0, dr(0, 3), 0), dr(1.5, 2.2))
+		end
+	end
+	-- pluie fine au-dessus de la place et des rues
+	local nuage = part(f, Vector3.new(220, 1, 220), P(0, 70, 10), C.holo, M.SmoothPlastic)
+	nuage.Name = "Pluie"
+	nuage.Transparency = 1
+	deco(nuage)
+	particules(nuage, {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Color = ColorSequence.new(hex("9FB4E8")),
+		LightEmission = 0.2,
+		LightInfluence = 0.6,
+		Size = NumberSequence.new(0.3),
+		Squash = NumberSequence.new(2.5), -- > 0 : gouttes étirées en hauteur
+		Transparency = NumberSequence.new(0.35),
+		Lifetime = NumberRange.new(1.1, 1.3),
+		Rate = 2500,
+		Speed = NumberRange.new(60, 70),
+		EmissionDirection = Enum.NormalId.Bottom,
+	})
 end)
 
 -- 3. Portes des Failles (terrasse nord) --------------------------------------------
@@ -545,7 +742,6 @@ local Y_ANNEAU = Y_ESTRADE + 10.5 -- centre de l'anneau (diamètre 20)
 morceau("Portes", function(f)
 	-- terrasse (+6) en dalles de métal
 	part(f, Vector3.new(184, 10, 46), P(0, Y_TERRASSE - 5, -117), C.metal, M.DiamondPlate).Name = "Terrasse"
-	dessous(f, P(0, -4, -117), 180, 44, 30)
 	for i = -4, 4 do
 		neon(f, Vector3.new(0.12, 0.1, 44), P(i * 20, Y_TERRASSE + 0.03, -117), C.neon).Transparency = 0.4
 	end
@@ -696,7 +892,6 @@ end)
 -- 4. Forge (ouest) ------------------------------------------------------------------
 morceau("Forge", function(f)
 	part(f, Vector3.new(60, 4, 60), P(-104, -2, 0), C.pierre, M.Slate).Name = "Sol"
-	dessous(f, P(-104, 0, 0), 58, 58, 34)
 	-- halle 44 × 36, ouverte à l'est : piliers, poutres, toit à moitié effondré
 	local hx, hz = -108, 0
 	part(f, Vector3.new(2, 18, 36), P(hx - 22, 9, hz), C.metal, M.Metal)
@@ -807,7 +1002,6 @@ end)
 -- 5. Boutique (est) ------------------------------------------------------------------
 morceau("Boutique", function(f)
 	part(f, Vector3.new(60, 4, 60), P(104, -2, 0), C.pierre, M.Slate).Name = "Sol"
-	dessous(f, P(104, 0, 0), 58, 58, 34)
 	-- 3 conteneurs (2 étages), découpés côté place
 	for _, info in { { 112, 5, -8, 26, C.metal }, { 112, 5, 16, 26, C.metalUse }, { 112, 15, 2, 30, C.metal } } do
 		local cf = P(info[1], info[2], info[3])
@@ -872,7 +1066,6 @@ end)
 -- 6. Déchetterie (sud-est) ------------------------------------------------------------
 morceau("Dechetterie", function(f)
 	part(f, Vector3.new(64, 4, 54), P(90, -2, 85), C.pierre, M.Slate).Name = "Sol"
-	dessous(f, P(90, 0, 85), 62, 52, 32)
 	-- tôles au sud et à l'est, grillage au nord et à l'ouest (entrée au coin nord-ouest)
 	for k = 0, 9 do
 		local x = 60 + k * 6.2
@@ -976,11 +1169,9 @@ morceau("Dechetterie", function(f)
 end)
 
 -- 7. Zone d'entraînement (sud-ouest) ---------------------------------------------------
-local ENT = Vector3.new(-90, 0, 85)
 morceau("Entrainement", function(f)
 	local cf = P(ENT.X, 0, ENT.Z)
 	cylindre(f, 2, 56, cf * CFrame.new(0, -3, 0), C.vide, M.Slate).Name = "Arene"
-	dessous(f, cf, 74, 74, 32, true)
 	-- 3 marches tout autour (de −2 à 0), puis le bord jusqu'au rayon 38
 	couronne(f, cf, 28, 29.5, -1.33, 2, 40, C.pierreClaire, M.Slate)
 	couronne(f, cf, 29.5, 31, -0.67, 3, 40, C.pierreClaire, M.Slate)
@@ -1025,77 +1216,249 @@ morceau("Entrainement", function(f)
 	enseigne(f, "ENTRAÎNEMENT", Vector3.new(ENT.X + 24, 12, ENT.Z - 30), Vector3.new(0, 12, 0), 24, 4)
 end)
 
--- 8. Ruines et vide (pourtour) ---------------------------------------------------------
-morceau("Ruines", function(f)
-	local nTours = 11
-	for i = 1, nTours do
-		local a = (i / nTours) * 2 * math.pi + r(-0.15, 0.15)
-		local d = r(165, 215)
-		local x, z = math.sin(a) * d, -math.cos(a) * d
-		local w, h = r(14, 22), r(40, 90)
-		local tour = modele(f, "Tour" .. i)
-		local prof = w * r(0.8, 1.2)
-		local cfT = P(x, (h - 60) / 2, z) * CFrame.Angles(0, r(0, 3), 0)
-		part(tour, Vector3.new(w, h + 60, prof), cfT, C.pierre, M.Concrete)
-		-- bandes de fenêtres, quelques-unes éclairées en bleu
-		-- (le bas de la tour est en y = −60, le sol des zones en y = 0 : une bande tous les 6 studs au-dessus)
-		for e = 0, math.floor((h - 4) / 6) do
-			local y = -(h + 60) / 2 + 60 + e * 6 + 2 -- dans le repère de la tour
-			for s = -1, 1, 2 do
-				deco(part(tour, Vector3.new(w - 2, 1.6, 0.3), cfT * CFrame.new(0, y, s * (prof / 2 + 0.1)), C.vide, M.SmoothPlastic))
-				if dchance(0.18) then
-					neon(tour, Vector3.new(dr(2, 5), 1.4, 0.35), cfT * CFrame.new(dr(-w / 3, w / 3), y, s * (prof / 2 + 0.12)), C.neon)
+-- 8. La ville basse : immeubles de bidonville tout autour, câbles, ville haute au loin -------
+-- Places réservées (rues, place, stands, portes) : aucun immeuble dessus. Repère relatif à C.
+local RESERVE_RECTS = {
+	{ -24, 24, -98, -30 }, -- escalier des portes
+	{ -102, 102, -150, -88 }, -- terrasse des portes
+	{ -80, -40, -11, 11 }, -- rue ouest
+	{ 40, 80, -11, 11 }, -- rue est
+	{ -140, -68, -36, 36 }, -- forge
+	{ 68, 140, -36, 36 }, -- boutique
+	{ 52, 128, 50, 120 }, -- déchetterie
+}
+local RESERVE_CERCLES = {
+	{ 0, 0, 52 }, -- place
+	{ ENT.X, ENT.Z, 46 }, -- entraînement
+}
+local function reserve(x: number, z: number, m: number): boolean
+	for _, q in RESERVE_RECTS do
+		if x > q[1] - m and x < q[2] + m and z > q[3] - m and z < q[4] + m then
+			return true
+		end
+	end
+	for _, c in RESERVE_CERCLES do
+		if Vector2.new(x - c[1], z - c[2]).Magnitude < c[3] + m then
+			return true
+		end
+	end
+	local p = Vector2.new(x, z)
+	for _, rue in RUES do
+		local a, b = rue[1], rue[2]
+		local ab = b - a
+		local t = math.clamp((p - a):Dot(ab) / ab:Dot(ab), 0, 1)
+		if (p - (a + ab * t)).Magnitude < rue[3] / 2 + 1 + m then
+			return true
+		end
+	end
+	return false
+end
+local function empriseLibre(x: number, z: number, w: number, d: number): boolean
+	for i = -1, 1 do
+		for j = -1, 1 do
+			if reserve(x + i * w / 2, z + j * d / 2, 2) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Un immeuble. `detail` : au bord d'une rue (façades travaillées côté rue), sinon silhouette.
+local function immeuble(f: Instance, x: number, z: number, w: number, d: number, h: number, detail: boolean, ancres: { Vector3 })
+	local m = modele(f, "Immeuble")
+	local base = -0.1
+	if detail then
+		part(m, Vector3.new(w + 3, 0.7, d + 3), P(x, 0.15, z), C.trottoir, M.Concrete) -- trottoir (haut en 0,5)
+		base = 0.5
+	end
+	local couleur = au(BETONS)
+	part(m, Vector3.new(w, h, d), P(x, base + h / 2, z), couleur, dchance(0.3) and M.Brick or M.Concrete)
+	local faces = { { Vector3.new(0, 0, -1), w }, { Vector3.new(0, 0, 1), w }, { Vector3.new(-1, 0, 0), d }, { Vector3.new(1, 0, 0), d } }
+	for _, fc in faces do
+		local n, largeur = fc[1], fc[2]
+		local cx, cz = x + n.X * w / 2, z + n.Z * d / 2
+		-- repère de façade : X le long du mur, Y vers le haut, −Z vers la rue
+		local fcf = CFrame.lookAt(V(cx, base, cz), V(cx + n.X, base, cz + n.Z))
+		local versRue = detail and reserve(cx + n.X * 9, cz + n.Z * 9, 0)
+		local etages = math.floor((h - 5) / 6)
+		if versRue then
+			-- fenêtres : bande sombre par étage, quelques-unes allumées
+			for e = 1, etages do
+				local y = e * 6 + 2.5
+				deco(part(m, Vector3.new(largeur - 1.6, 2.4, 0.2), fcf * CFrame.new(0, y, -0.05), C.vitre, M.SmoothPlastic))
+				local nf = math.max(1, math.floor((largeur - 2) / 3.2))
+				for k = 1, nf do
+					if dchance(0.3) then
+						local u = -(largeur - 2) / 2 + (k - 0.5) * (largeur - 2) / nf
+						neon(m, Vector3.new(1.8, 1.9, 0.12), fcf * CFrame.new(u, y, -0.12), au(FENETRES)).Transparency = dr(0.15, 0.5)
+					end
 				end
 			end
-		end
-		-- armatures qui dépassent de la cassure
-		for _ = 1, 4 do
-			deco(part(tour, Vector3.new(0.3, dr(3, 7), 0.3), cfT * CFrame.new(dr(-w / 2, w / 2), (h + 60) / 2 + 1.5, dr(-prof / 2, prof / 2)) * CFrame.Angles(dr(-0.4, 0.4), 0, dr(-0.4, 0.4)), C.rouille, M.CorrodedMetal))
-		end
-		-- sommet coupé qui flotte et tourne lentement
-		local sommet = modele(f, "Sommet" .. i)
-		local hs = r(10, 18)
-		local cfS = P(x, h + r(10, 20), z) * CFrame.Angles(r(-0.2, 0.2), r(0, 3), r(-0.2, 0.2))
-		part(sommet, Vector3.new(w * 0.9, hs, prof * 0.9), cfS, C.pierre, M.Concrete)
-		deco(part(sommet, Vector3.new(w * 0.92, 1.2, prof * 0.92), cfS * CFrame.new(0, hs / 2 - 0.6, 0), C.metal, M.Metal))
-		if dchance(0.5) then
-			neon(sommet, Vector3.new(w * 0.6, 1.2, 0.3), cfS * CFrame.new(0, 0, prof * 0.45 + 0.1), C.neon)
-		end
-		sommet.WorldPivot = cfS
-		tag(sommet, "NexusFlotte", { Amplitude = 1.5, Periode = r(6, 9) })
-		tag(sommet, "NexusTourne", { Vitesse = dr(-3, 3), Axe = "Y" })
-	end
-	for i = 1, 14 do
-		local a = r(0, 2 * math.pi)
-		local d = r(140, 300)
-		local ilot = modele(f, "Ilot" .. i)
-		local sx, sy, sz = r(8, 24), r(4, 10), r(8, 24)
-		local cfI = P(math.sin(a) * d, r(-50, 40), -math.cos(a) * d) * CFrame.Angles(r(-0.3, 0.3), r(0, 3), r(-0.3, 0.3))
-		part(ilot, Vector3.new(sx, sy, sz), cfI, C.pierre, M.Slate)
-		deco(part(ilot, Vector3.new(sx * 0.6, sy, sz * 0.6), cfI * CFrame.new(dr(-1, 1), -sy * 0.8, dr(-1, 1)) * CFrame.Angles(0, 0.4, 0), C.roche, M.Slate))
-		-- morceau de rue : bordure et lampadaire encore allumé
-		if dchance(0.45) then
-			deco(part(ilot, Vector3.new(sx * 0.9, 0.4, 1), cfI * CFrame.new(0, sy / 2 + 0.2, sz * 0.3), C.pierreClaire, M.Concrete))
-			local mat = cfI * CFrame.new(sx * 0.3, sy / 2, 0)
-			deco(part(ilot, Vector3.new(0.5, 7, 0.5), mat * CFrame.new(0, 3.5, 0), C.metal, M.Metal))
-			local tete = neon(ilot, Vector3.new(0.9, 1.2, 0.9), mat * CFrame.new(0, 7.4, 0), C.cyan)
+			-- rez-de-chaussée : rideau de fer, ou échoppe avec auvent et enseigne
+			local lv = math.min(largeur - 2, 8)
+			if dchance(0.45) then
+				deco(part(m, Vector3.new(lv, 4.4, 0.3), fcf * CFrame.new(dr(-1, 1), 2.2, -0.15), au(TOLES), M.DiamondPlate))
+			else
+				neon(m, Vector3.new(lv, 3.2, 0.1), fcf * CFrame.new(0, 1.9, -0.08), dchance(0.6) and C.chaud or C.cyan).Transparency = 0.6
+				deco(part(m, Vector3.new(lv + 1, 0.25, 3), fcf * CFrame.new(0, 4.4, -1.5) * CFrame.Angles(math.rad(-12), 0, 0), au(BACHES), M.Fabric), true)
+				panneau(m, au(MOTS), fcf * CFrame.new(0, 5.6, -0.3), lv, 1.3, au(NEONS), dchance(0.3))
+			end
+			if dchance(0.35) then
+				graffiti(m, fcf * CFrame.new(dchance(0.5) and largeur / 2 - 3.6 or -largeur / 2 + 3.6, 2.4, -0.06), au(TAGS))
+			end
+			-- climatiseurs
+			for _ = 1, math.min(etages, 3) do
+				local e = rngD:NextInteger(1, math.max(1, etages))
+				deco(part(m, Vector3.new(1.6, 1.2, 1.1), fcf * CFrame.new(dr(-largeur / 2 + 1, largeur / 2 - 1), e * 6, -0.55), C.metalUse, M.Metal), true)
+			end
+			-- cabane de tôle accrochée à la façade (une pièce ajoutée), sur des étais
+			if etages >= 2 and dchance(0.55) then
+				local e = rngD:NextInteger(1, etages - 1)
+				local lc = math.min(largeur - 2, dr(4, 6.5))
+				local u = dr(-largeur / 2 + lc / 2 + 0.5, largeur / 2 - lc / 2 - 0.5)
+				local ccf = fcf * CFrame.new(u, e * 6 + 2, -1.6)
+				part(m, Vector3.new(lc, 4.4, 3.2), ccf, au(TOLES), M.Metal)
+				deco(part(m, Vector3.new(lc + 0.8, 0.25, 3.8), ccf * CFrame.new(0, 2.35, -0.2) * CFrame.Angles(math.rad(-8), 0, 0), C.metal, M.Metal))
+				if dchance(0.7) then
+					neon(m, Vector3.new(1.4, 1.2, 0.1), ccf * CFrame.new(dr(-lc / 4, lc / 4), 0.3, -1.62), au(FENETRES)).Transparency = 0.3
+				end
+				for s = -1, 1, 2 do
+					deco(part(m, Vector3.new(0.25, 3, 0.25), fcf * CFrame.new(u + s * (lc / 2 - 0.4), e * 6 - 1, -0.8) * CFrame.Angles(math.rad(-30), 0, 0), C.metal, M.Metal))
+				end
+			end
+			-- balcon avec du linge qui sèche
+			if etages >= 1 and dchance(0.4) then
+				local e = rngD:NextInteger(1, etages)
+				local lb = math.min(largeur - 2, 6)
+				local bcf = fcf * CFrame.new(dr(-largeur / 2 + lb / 2 + 0.5, largeur / 2 - lb / 2 - 0.5), e * 6, -1)
+				part(m, Vector3.new(lb, 0.3, 2), bcf, C.betonSombre, M.Concrete)
+				deco(part(m, Vector3.new(lb, 1.2, 0.15), bcf * CFrame.new(0, 0.75, -0.95), C.metal, M.DiamondPlate))
+				deco(part(m, Vector3.new(lb, 0.05, 0.05), bcf * CFrame.new(0, 2.6, -0.6), C.vide, M.SmoothPlastic))
+				for k = 1, 3 do
+					deco(part(m, Vector3.new(dr(0.8, 1.4), dr(1, 1.6), 0.08), bcf * CFrame.new(-lb / 2 + k * lb / 4, 2, -0.6), au(BACHES), M.Fabric))
+				end
+			end
+			-- tuyau qui descend le long du mur
 			if dchance(0.5) then
-				tag(tete, "NexusGresille", { Frequence = 0.8 })
+				local u = (dchance(0.5) and 1 or -1) * (largeur / 2 - 0.5)
+				deco(cylindre(m, h, 0.5, fcf * CFrame.new(u, h / 2, -0.35), C.metalUse, M.Metal), true)
+			end
+			-- enseigne verticale perpendiculaire à la façade
+			if h > 16 and dchance(0.35) then
+				local hv = dr(7, 11)
+				local u = (dchance(0.5) and 1 or -1) * (largeur / 2 - 0.6)
+				enseigneVerticale(m, au(MOTS), fcf * CFrame.new(u, dr(8, math.min(h - hv / 2 - 1, 18)) + hv / 2, -1.6), hv, au(NEONS))
+			end
+			-- points d'accroche des câbles qui traversent la rue
+			table.insert(ancres, (fcf * CFrame.new(dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24)), -0.3)).Position)
+		elseif etages > 0 and dchance(0.6) then
+			-- façade de fond : quelques fenêtres allumées, vues de loin
+			for _ = 1, rngD:NextInteger(1, math.max(1, math.floor(etages / 2))) do
+				local e = rngD:NextInteger(1, etages)
+				neon(m, Vector3.new(1.8, 1.9, 0.12), fcf * CFrame.new(dr(-largeur / 2 + 1.5, largeur / 2 - 1.5), e * 6 + 2.5, -0.06), au(FENETRES)).Transparency = dr(0.2, 0.5)
 			end
 		end
-		for _, p in ilot:GetChildren() do
-			deco(p :: BasePart)
-		end
-		ilot.WorldPivot = cfI
-		tag(ilot, "NexusFlotte", { Amplitude = r(1, 3), Periode = r(5, 10) })
 	end
-	-- faille dans le ciel (nord) : déchirure violette qui pulse
+	-- toit : citerne, cabane, antenne ; feu rouge en haut des plus hautes
+	local toit = base + h
+	if detail or dchance(0.4) then
+		if dchance(0.45) then
+			local cx, cz = x + dr(-w / 4, w / 4), z + dr(-d / 4, d / 4)
+			cylindre(m, 3.5, 3.5, P(cx, toit + 2.25, cz), au(TOLES), M.Metal)
+			for s = -1, 1, 2 do
+				deco(part(m, Vector3.new(0.3, 0.6, 3), P(cx + s, toit + 0.3, cz), C.metal, M.Metal))
+			end
+		end
+		if dchance(0.4) then
+			local lc, pc = math.min(w - 2, dr(4, 7)), math.min(d - 2, dr(4, 6))
+			local cf = P(x + dr(-1, 1), toit + 2, z + dr(-1, 1)) * CFrame.Angles(0, dr(-0.2, 0.2), 0)
+			part(m, Vector3.new(lc, 4, pc), cf, au(TOLES), M.Metal)
+			deco(part(m, Vector3.new(lc + 1, 0.25, pc + 1), cf * CFrame.new(0, 2.1, 0) * CFrame.Angles(0, 0, math.rad(6)), C.metal, M.Metal))
+		end
+		if dchance(0.35) then
+			deco(part(m, Vector3.new(0.3, dr(5, 10), 0.3), P(x + dr(-w / 3, w / 3), toit + 3.5, z + dr(-d / 3, d / 3)), C.metal, M.Metal))
+		end
+	end
+	if h > 60 then
+		local feu = neon(m, Vector3.new(0.8, 0.8, 0.8), P(x, toit + 0.6, z), C.alerte)
+		tag(feu, "NexusPulse", { Periode = 2, Min = 0.1, Phase = dr(0, 1) })
+	end
+end
+
+morceau("Ville", function(f)
+	local PAS = 17
+	local ancres: { Vector3 } = {}
+	local nb = 0
+	for gx = -14, 14 do
+		for gz = -14, 14 do
+			local x, z = gx * PAS + dr(-1.5, 1.5), gz * PAS + dr(-1.5, 1.5)
+			local w, d = dr(10.5, 14.5), dr(10.5, 14.5)
+			if not empriseLibre(x, z, w, d) then
+				w, d = w * 0.6, d * 0.6
+				if not empriseLibre(x, z, w, d) then
+					continue
+				end
+			end
+			local proche = reserve(x, z, 14)
+			local dc = math.sqrt(x * x + z * z)
+			local h
+			if proche then
+				h = dc < 110 and dr(16, 38) or dr(22, 56)
+			else
+				h = dc < 130 and dr(20, 46) or dr(34, 110)
+			end
+			if z < -150 then
+				h = math.min(h, dr(28, 50)) -- au nord, on laisse voir la faille au-dessus des toits
+			end
+			immeuble(f, x, z, w, d, h, proche, ancres)
+			nb += 1
+			if nb % 40 == 0 then
+				task.wait()
+			end
+		end
+	end
+	f:SetAttribute("Immeubles", nb)
+	-- câbles électriques au-dessus des rues
+	local fils = dossier("Fils", f)
+	local poses = 0
+	for _ = 1, 3000 do
+		if poses >= 80 or #ancres < 2 then
+			break
+		end
+		local a, b = au(ancres), au(ancres)
+		local dist = Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
+		local milieu = (a + b) / 2 - CENTRE_POS
+		if dist > 16 and dist < 55 and reserve(milieu.X, milieu.Z, 0) then
+			cable(fils, a, b, dr(1.5, 5))
+			poses += 1
+		end
+	end
+	-- la ville haute, au loin : tours propres et éclairées (ceux d'en haut), derrière la brume
+	for i = 1, 18 do
+		local a = i / 18 * 2 * math.pi + r(-0.08, 0.08)
+		local dd = r(400, 560)
+		local x, z = math.sin(a) * dd, -math.cos(a) * dd
+		local w, h = r(30, 60), r(180, 380)
+		local tour = modele(f, "TourHaute" .. i)
+		local cfT = CFrame.lookAt(V(x, h / 2 - 0.1, z), V(0, h / 2, 0))
+		deco(part(tour, Vector3.new(w, h, w), cfT, hex("181A24"), M.SmoothPlastic))
+		for s = -1, 1, 2 do
+			neon(tour, Vector3.new(0.6, h * 0.95, 0.4), cfT * CFrame.new(s * w * 0.3, 0, -w / 2 - 0.2), dchance(0.5) and C.cyan or C.neon)
+		end
+		for k = 1, 3 do
+			neon(tour, Vector3.new(w + 0.4, 0.8, w + 0.4), cfT * CFrame.new(0, h / 2 - k * 7, 0), k == 1 and C.holo or C.neon).Transparency = 0.2
+		end
+		local feu = neon(tour, Vector3.new(2, 2, 2), cfT * CFrame.new(0, h / 2 + 1, 0), C.alerte)
+		tag(feu, "NexusPulse", { Periode = 2.5, Min = 0.1, Phase = r(0, 1) })
+	end
+	-- faille dans le ciel (nord) : déchirure violette qui pulse au-dessus des toits
 	local failleCiel = modele(f, "FailleCiel")
 	local x, y = -40, 0
 	for k = 1, 9 do
 		local nx, ny = x + r(15, 25), y + r(-14, 14)
-		local a = Vector3.new(x, 180 + y, -520)
-		local b = Vector3.new(nx, 180 + ny, -520)
+		local a = Vector3.new(x, 200 + y, -520)
+		local b = Vector3.new(nx, 200 + ny, -520)
 		local l = (b - a).Magnitude
 		local epaisseur = 6 - math.abs(k - 5) * 0.9
 		neon(failleCiel, Vector3.new(l, epaisseur, 2), CFrame.lookAt(CENTRE_POS + (a + b) / 2, CENTRE_POS + b) * CFrame.Angles(0, math.rad(90), 0), C.failleIntense)
@@ -1104,23 +1467,6 @@ morceau("Ruines", function(f)
 		x, y = nx, ny
 	end
 	tag(failleCiel, "NexusPulse", { Periode = 6, Min = 0.6 })
-	-- cendres et poussière d'énergie qui montent du vide
-	local source = part(f, Vector3.new(360, 1, 360), P(0, -45, 0), C.faille, M.SmoothPlastic)
-	source.Transparency = 1
-	deco(source)
-	source.Name = "CendresDuVide"
-	particules(source, {
-		Color = ColorSequence.new(C.failleIntense, C.cyan),
-		LightEmission = 0.7,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 0.5), NumberSequenceKeypoint.new(1, 0) }),
-		Transparency = NumberSequence.new(0.3, 1),
-		Lifetime = NumberRange.new(12, 18),
-		Rate = 60,
-		Speed = NumberRange.new(4, 8),
-		SpreadAngle = Vector2.new(10, 10),
-		Acceleration = Vector3.new(0.4, 0, 0.2),
-		EmissionDirection = Enum.NormalId.Top,
-	})
 end)
 
 -- 9. Repères de jeu (contrat) ------------------------------------------------------------
@@ -1203,18 +1549,18 @@ do
 	ambiance.Name = "Ambiance"
 	ambiance:SetAttribute("ClockTime", 0)
 	ambiance:SetAttribute("Brightness", 1.5)
-	ambiance:SetAttribute("ExposureCompensation", 0.4)
-	ambiance:SetAttribute("Ambient", hex("5A4C8A"))
-	ambiance:SetAttribute("OutdoorAmbient", hex("7060A8"))
+	ambiance:SetAttribute("ExposureCompensation", 0.9)
+	ambiance:SetAttribute("Ambient", hex("6A5C9A"))
+	ambiance:SetAttribute("OutdoorAmbient", hex("7A6CB0"))
 	ambiance:SetAttribute("EnvironmentDiffuseScale", 0.6)
 	ambiance:SetAttribute("EnvironmentSpecularScale", 0.6)
 	local atmo = Instance.new("Atmosphere")
-	atmo.Density = 0.32
+	atmo.Density = 0.4
 	atmo.Offset = 0
-	atmo.Color = hex("3B2470")
+	atmo.Color = hex("2C2650")
 	atmo.Decay = hex("1A0F3A")
 	atmo.Glare = 0.2
-	atmo.Haze = 1.2
+	atmo.Haze = 1.8
 	atmo.Parent = ambiance
 	local bloom = Instance.new("BloomEffect")
 	bloom.Intensity = 1
@@ -1228,7 +1574,7 @@ do
 	cc.Parent = ambiance
 	local ciel = Instance.new("Sky")
 	ciel.CelestialBodiesShown = false
-	ciel.StarCount = 5000
+	ciel.StarCount = 800
 	ciel.Parent = ambiance
 	ambiance.Parent = nexus
 end

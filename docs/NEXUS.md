@@ -5,9 +5,13 @@
 
 ## 1. L'idée
 
-**Le Nexus est le dernier refuge.** Une ancienne cité high-tech, arrachée au sol par les failles, qui flotte dans un vide violet. Des tours brisées se dressent autour de la place ; leurs sommets coupés flottent au-dessus d'elles. Des fissures lumineuses violettes courent dans le sol. Partout, la technologie tient encore : néons bleus, hologrammes qui grésillent, machines qui tournent. C'est un lieu **beau, sombre et vivant** : rien n'est immobile.
+> **Changement du 2026-12-09 : le Nexus est une ville, plus une plateforme dans le vide.** La version « plateforme qui flotte » faisait trop futuriste générique. Le texte ci-dessous remplace l'ancienne idée ; le plan (§ 4), les zones (§ 5) et les repères (§ 9) ne changent pas.
 
-Trois mots pour chaque choix : **futuriste** (lignes nettes, néons, hologrammes), **apocalyptique** (ruines, fissures, débris, usure), **animé** (tout tourne, flotte, pulse ou grésille).
+**Le Nexus est la ville basse, le dernier refuge des gens d'en bas.** Une ville cyberpunk pauvre : des immeubles de béton sale serrés les uns contre les autres, des pièces en tôle ajoutées sur les façades, du linge aux balcons, des câbles qui pendent au-dessus des rues, des enseignes néon qui grésillent, des étals de marché, des abris de fortune, des braseros, des flaques et une pluie fine. Au loin, derrière la brume, **la ville haute** : des tours propres et éclairées, inaccessibles (ceux d'en haut). Au centre, la place du marché s'est construite autour du **cristal de faille** planté dans une vieille fontaine à sec ; les fissures violettes de la faille courent dans le sol.
+
+Trois mots pour chaque choix : **ville** (rues, trottoirs, façades, enseignes : on doit croire qu'on y vit), **pauvre** (béton taché, tôle, bâches, carton, objets rafistolés, rien de neuf), **cyberpunk** (néons roses et cyan dans la nuit, hologrammes abîmés, la faille violette).
+
+Maquette en blocs : `tools/map/nexus.luau` (sections 1 « Place », 2 « Rues » et 8 « Ville »). Les détails seront repris dans Blender (§ 8).
 
 ## 2. Palette (tout en bleu-violet)
 
@@ -24,6 +28,10 @@ Trois mots pour chaque choix : **futuriste** (lignes nettes, néons, hologrammes
 | Faille intense | magenta | `#C04BFF` | Neon |
 | Hologramme | blanc bleuté | `#DCEBFF` | ForceField ou Glass, très transparent |
 | Alerte, dégâts (rare) | rouge rose | `#FF3B5C` | Neon |
+| Ville : enseignes | rose néon | `#FF4FD8` | Neon |
+| Ville : fenêtres, lampes, feu | ambre | `#E8A05A` | Neon (peu) |
+| Ville : béton sale | gris bleu, brun, vert de gris | `#3A3F4A` `#4A4038` `#35413F` | Concrete, Brick |
+| Ville : sol | asphalte | `#1C1D23` | Asphalt |
 
 Règles :
 - **80 % sombre, 20 % lumière.** Les néons dessinent les formes : bords des chemins, arêtes des bâtiments, contours des portails. Pas de grands aplats néon.
