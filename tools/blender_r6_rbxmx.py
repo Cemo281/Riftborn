@@ -3,8 +3,9 @@
 Entrée : un JSON exporté de Blender (une matrice monde par pièce R6 et par image, plus la pose de repos) :
   {"fps": 60, "rest": {pièce: 4x4}, "frames": {"0": {pièce: 4x4}, ...}}
   pièces : HumanoidRootPart, Torso, Head, Left Arm, Right Arm, Left Leg, Right Leg
-  (sur le rig « Blender R6 » : les os de InternalArmature, matrice = armature.matrix_world @ pose_bone.matrix).
-Le rig Blender doit être à l'échelle R6 (1 unité = 1 stud, torse centré à 3 au repos), personnage tourné vers +Y.
+  (les os de InternalArmature du rig du projet, blender/rig_r6.blend, matrice = armature.matrix_world @ pose_bone.matrix).
+Ce JSON s'écrit dans Blender avec exporter_poses() de tools/blender_r6.py. Toute animation part d'une copie
+de ce rig (tools/nouveau_blend.ps1) : échelle R6 (1 unité = 1 stud), personnage tourné vers +Y.
 
 Pour chaque image : mouvement de chaque pièce depuis le repos (Blender), converti en axes Roblox
 (Blender X, Y, Z -> Roblox X, -Z, Y), appliqué à la pièce R6 standard, puis Transform du Motor6D :
