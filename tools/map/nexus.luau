@@ -1530,40 +1530,48 @@ do
 end
 
 -- 10. Ambiance (appliquée côté client par Controllers/NexusDecor) ---------------------------
--- Attributs = propriétés de Lighting ; enfants = effets copiés dans Lighting.
--- Réglée à l'image (2026-12-08) : avec les valeurs de départ de docs/NEXUS.md, le sol était noir
--- et le brouillard bleu électrique ; ambiance plus claire, brouillard violet sombre.
+-- Attributs = propriétés de Lighting ; enfants = effets copiés dans Lighting (Clouds : Terrain).
+-- 2026-12-09 : plus de nuit. Plein jour sous un plafond de nuages noirs qui voile le soleil :
+-- lumière grise et un peu froide, soleil pâle derrière les nuages, néons encore visibles.
 do
 	local ambiance = Instance.new("Configuration")
 	ambiance.Name = "Ambiance"
-	ambiance:SetAttribute("ClockTime", 0)
-	ambiance:SetAttribute("Brightness", 1.5)
-	ambiance:SetAttribute("ExposureCompensation", 0.9)
-	ambiance:SetAttribute("Ambient", hex("6A5C9A"))
-	ambiance:SetAttribute("OutdoorAmbient", hex("7A6CB0"))
-	ambiance:SetAttribute("EnvironmentDiffuseScale", 0.6)
-	ambiance:SetAttribute("EnvironmentSpecularScale", 0.6)
+	ambiance:SetAttribute("ClockTime", 14.5)
+	ambiance:SetAttribute("GeographicLatitude", 35)
+	ambiance:SetAttribute("Brightness", 1.6)
+	ambiance:SetAttribute("ExposureCompensation", 0.35)
+	ambiance:SetAttribute("Ambient", hex("5C5A64"))
+	ambiance:SetAttribute("OutdoorAmbient", hex("8C8A92"))
+	ambiance:SetAttribute("ColorShift_Top", hex("FFE6C8"))
+	ambiance:SetAttribute("EnvironmentDiffuseScale", 0.5)
+	ambiance:SetAttribute("EnvironmentSpecularScale", 0.4)
 	local atmo = Instance.new("Atmosphere")
-	atmo.Density = 0.4
-	atmo.Offset = 0
-	atmo.Color = hex("2C2650")
-	atmo.Decay = hex("1A0F3A")
-	atmo.Glare = 0.2
-	atmo.Haze = 1.8
+	atmo.Density = 0.38
+	atmo.Offset = 0.1
+	atmo.Color = hex("8E8C98")
+	atmo.Decay = hex("4A4656")
+	atmo.Glare = 0.25
+	atmo.Haze = 1.6
 	atmo.Parent = ambiance
+	local nuages = Instance.new("Clouds")
+	nuages.Cover = 0.82
+	nuages.Density = 0.75
+	nuages.Color = hex("2E2E36")
+	nuages.Parent = ambiance
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 1
-	bloom.Size = 30
-	bloom.Threshold = 0.9
+	bloom.Intensity = 0.6
+	bloom.Size = 24
+	bloom.Threshold = 1.2
 	bloom.Parent = ambiance
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Contrast = 0.1
-	cc.Saturation = -0.05
-	cc.TintColor = hex("DCD6FF")
+	cc.Contrast = 0.12
+	cc.Saturation = -0.15
+	cc.TintColor = hex("ECEAF4")
 	cc.Parent = ambiance
 	local ciel = Instance.new("Sky")
-	ciel.CelestialBodiesShown = false
-	ciel.StarCount = 800
+	ciel.CelestialBodiesShown = true
+	ciel.SunAngularSize = 14
+	ciel.StarCount = 0
 	ciel.Parent = ambiance
 	ambiance.Parent = nexus
 end
