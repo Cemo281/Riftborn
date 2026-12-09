@@ -344,5 +344,23 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
   - Test : le `Comptoir` n'a pas bougé ; les bras se balancent ; le développeur valide.
 - [ ] **T2c.13 : Tours brisées et débris (kit de morceaux réutilisables)**
   - Test : les sommets flottent ; pas de baisse de FPS ; le développeur valide.
-- [ ] **T2c.14 : Boutique et déchetterie (conteneurs, vitrines, broyeur, tapis, grue, ferraille)**
-  - Test : les comptoirs n'ont pas bougé ; tout ce qui doit bouger bouge ; le développeur valide.
+- [ ] **T2c.14 : Déchetterie (broyeur, tapis, grue, ferraille)** (la boutique est passée dans T2c.15 à T2c.17)
+  - Test : le comptoir n'a pas bougé ; tout ce qui doit bouger bouge ; le développeur valide.
+
+### Boutique : le konbini 24/7 RIFT-MART (tour 5, design : `docs/NEXUS.md` § 5.4)
+
+- [ ] **T2c.15 : Police NÉON et enseignes en tubes**
+  - Scripts : `tools/police_neon.py` (nouveau), `tools/blender_enseignes.py` (nouveau), place : `ServerStorage.DecorModels.Nexus.Boutique` (`Enseigne_Nom`, `Enseigne_Kana`, `Picto_Ramen`)
+  - Dépend de : –
+  - Contenu : glyphes en double trait sur grille (A à Z, 0 à 9, `-`, `/`, `+`, `·`, et les katakana リフトマー), rendu Pillow pour validation ; puis tubes 3D dans Blender (tube à 6 faces, une MeshPart par lettre `Lettre_<n>`, électrodes et retours sombres, cadre, équerres et câbles en métal) ; pictogramme ramen ; import par Open Cloud.
+  - Test : planche de la police validée par le développeur avant Blender ; rendus Blender validés ; triangles comptés ; modèles rangés avec le bon pivot.
+- [ ] **T2c.16 : Bâtiment du konbini et intégration**
+  - Scripts : `tools/blender_konbini.py` (nouveau), `tools/map/nexus.luau` (section 5 seulement), place : `Workspace.Nexus`, `ServerStorage.DecorModels.Nexus.Boutique.Konbini`
+  - Dépend de : – (pose les modèles de T2c.15 et T2c.17 quand ils sont livrés)
+  - Contenu : rez-de-chaussée vitré du kit élargi, intérieur éclairé (étagères, frigos, caisse), guichet de nuit, rideau, grille, auvent ; remplace les conteneurs ; pose les enseignes, le pictogramme et les abords à leurs ancres ; tags d'animation.
+  - Test : `Nexus.Jeu.Stations.Boutique.Comptoir` n'a pas bougé et l'invite F marche ; captures en Play (de la place, de près, de nuit) ; FPS stable ; le développeur valide.
+- [ ] **T2c.17 : Abords du konbini**
+  - Scripts : `tools/blender_konbini_abords.py` (nouveau), place : `ServerStorage.DecorModels.Nexus.Boutique.Abords`
+  - Dépend de : –
+  - Contenu : distributeur de boissons (écran `Neon` à part), lanternes en papier ambre, caisses de livraison, poubelles et sacs, chevalet « OUVERT 24H » (SurfaceGui), affichettes ; pivot en bas, −Z vers la rue (convention du kit).
+  - Test : rendus validés par le développeur ; triangles comptés ; modèles rangés.

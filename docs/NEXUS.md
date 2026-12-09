@@ -122,12 +122,20 @@ Repère : **centre C = (−2000, 100, 0)**. Nord = −Z. Coordonnées ci-dessous
 - `Comptoir` : établi de métal devant la halle, face à la place, avec un écran holographique.
 - Enseigne : **FORGE**.
 
-### 5.4 Boutique (est)
-- **Échoppe** faite de conteneurs empilés et découpés (3 conteneurs, 2 étages), auvent en tôle avec une bande néon, câbles qui pendent.
-- Vitrines holographiques : 4 à 6 **objets qui tournent** sur des socles lumineux (formes simples : fiole, cristal, caisse).
-- Écrans publicitaires holographiques **qui grésillent** sur la façade, avec des glyphes qui défilent.
-- `Comptoir` : comptoir avec une caisse holographique, sous l'auvent, face à la place.
-- Enseigne : **BOUTIQUE**.
+### 5.4 Boutique (est) : le konbini **24/7 RIFT-MART** (revu le 2026-12-09)
+> Remplace l'échoppe en conteneurs (ancienne idée « plateforme »). Référence du développeur : une rue de karaokés la nuit, avec une enseigne en double trait de tube rose suspendue au-dessus du passage, des katakana verticaux en cyan, un pictogramme en néon et des lanternes. **On en reprend l'ambiance et le principe, pas le lettrage ni les noms.**
+
+- **Le lieu** : une supérette de nuit (konbini) au rez-de-chaussée d'un immeuble du kit, plus large que les autres commerces (environ 3 modules). La façade est en verre, éclairée de l'intérieur d'un **blanc bleuté froid** qui tranche avec le rose et le cyan de la rue. Derrière le verre : des étagères pleines et en désordre, des frigos lumineux, la caisse. Façon ville basse pauvre : verre rayé, affichettes scotchées, grille de sécurité à moitié tirée, rideau de fer relevé, auvent en tôle, câbles, bâche.
+- **`Comptoir`** : le **guichet de nuit** (petite fenêtre à barreaux avec une tablette, côté place), à la place exacte du repère actuel `Nexus.Jeu.Stations.Boutique.Comptoir`, qui ne bouge pas.
+- **Enseigne principale** : **24/7 RIFT-MART** en police NÉON (ci-dessous), rose `#FF4FD8`, suspendue au-dessus de l'entrée par des câbles et des équerres, comme une arche. Une lettre grésille (`NexusGresille`).
+- **Enseigne verticale** : **リフトマート** en tubes cyan `#5CE1FF`, dans un caisson étroit accroché à l'angle de l'immeuble sur 2 ou 3 étages.
+- **Pictogramme néon** : un bol de ramen fumant (tubes rose et ambre), à côté de l'entrée.
+- **Abords** : distributeur de boissons à l'écran allumé, lanternes en papier ambre sous l'auvent, caisses de livraison, poubelles et sacs, chevalet « OUVERT 24H », flaques qui reflètent le rose.
+- Lumière : la vitrine et les enseignes éclairent la rue (DA § 2.2) ; pas d'autre trait de néon. Le sol devant reste bien lisible.
+
+**Police NÉON** (police d'enseigne, à côté de FAILLE qui reste la police de l'interface) : capitales géométriques un peu étroites, tracées **en double trait** (le tube suit le contour de la lettre), épaisseur égale partout, coins arrondis, légère inclinaison, petites coupures aux électrodes. Glyphes dessinés sur grille dans `tools/police_neon.py` (comme `tools/police_faille.py`), rendus en image pour validation, puis changés en tubes 3D dans Blender (une MeshPart `Neon` par lettre). Elle servira aux autres enseignes du Nexus.
+
+Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `docs/PARALLELE.md`, tour 5).
 
 ### 5.5 Déchetterie (sud-est)
 - Cour de 50 × 40 entourée de grilles et de tôles.

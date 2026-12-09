@@ -1,5 +1,29 @@
 # RIFTBORN : Travail en parallèle
 
+## Tour 5 : la boutique, konbini 24/7 RIFT-MART
+
+Design : `docs/NEXUS.md` § 5.4. DA : skill `da-riftborn`. Image de référence du développeur : `C:\Users\alice\Documents\Roblox\Riftborn-references\visuels\boutique\ref-rue-karaoke.jpg`. On en reprend l'ambiance et le principe (double trait de tube, enseigne suspendue, katakana verticaux, pictogramme), **jamais le lettrage ni les noms** (c'est un jeu existant).
+
+| Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
+|---|---|---|---|---|
+| **N : Police NÉON et enseignes** | `map/police-neon` | T2c.15 | `tools/police_neon.py`, `tools/blender_enseignes.py` (nouveaux), place : `DecorModels.Nexus.Boutique.Enseigne_Nom`, `Enseigne_Kana`, `Picto_Ramen` | Court (import) |
+| **O : Bâtiment du konbini** | `map/konbini` | T2c.16 | `tools/blender_konbini.py` (nouveau), `tools/map/nexus.luau` (**section 5 seulement**), `Controllers/NexusDecor` (si besoin), place : `Workspace.Nexus`, `DecorModels.Nexus.Boutique.Konbini` | Beaucoup (pose, captures) |
+| **P : Abords** | `map/konbini-abords` | T2c.17 | `tools/blender_konbini_abords.py` (nouveau), place : `DecorModels.Nexus.Boutique.Abords` | Court (import) |
+
+**Contrats :**
+- **Rangement** : tout va dans `ServerStorage.DecorModels.Nexus.Boutique` (Folder, créé par le premier qui en a besoin). Chaque lot ne touche qu'à ses propres modèles dedans.
+- **Pivots** (convention du kit) : pivot en bas, au milieu, devant ; −Z vers la rue ; 1 unité Blender = 1 stud.
+- **Ancres (O → N, P)** : le modèle `Konbini` contient des Attachments nommés `Ancre_EnseigneNom` (au-dessus de l'entrée), `Ancre_EnseigneKana` (angle de l'immeuble), `Ancre_Picto` (à côté de l'entrée). O pose `Enseigne_Nom`, `Enseigne_Kana` et `Picto_Ramen` en faisant coïncider leur pivot avec ces ancres, et les abords de P à la main dans la section 5 de `nexus.luau`. Tant qu'un modèle n'est pas livré, `nexus.luau` le saute sans erreur.
+- **Tailles (N)** : `Enseigne_Nom` environ 26 × 4,5 studs, `Enseigne_Kana` environ 2,5 × 12 studs (6 caractères empilés), `Picto_Ramen` environ 4 × 4 studs. O laisse cette place libre.
+- **Néons** : chaque tube lumineux est une MeshPart à part en `Neon` (pour le Bloom), nommée `Lettre_<n>` (enseignes) ou `Neon_<n>`. Les supports, électrodes, cadres et câbles sont des MeshParts en métal sombre. Rose `#FF4FD8`, cyan `#5CE1FF`, ambre `#E8A05A`. O met le tag `NexusGresille` sur une ou deux lettres.
+- **Repère** : `Workspace.Nexus.Jeu.Stations.Boutique.Comptoir` ne bouge pas (O construit le guichet de nuit autour).
+- **Légèreté** : compter les triangles avant l'export ; viser moins de 3 000 par enseigne, moins de 6 000 pour le bâtiment, moins de 800 par objet des abords.
+- **Validation** : chaque élément est montré en rendu (plusieurs angles) au développeur et validé avant l'import. Pour N, la **planche de la police** est validée avant de passer à Blender.
+
+**Ordre** : les 3 tout de suite. N et P livrent leurs modèles dans la place, puis préviennent O par SendMessage (`Lot N : modèles livrés`) ; O les pose à la fin. O fait la passe finale (captures en Play).
+
+---
+
 ## Tour 4 : le Nexus (hub)
 
 Prérequis déjà fait sur `main` : le module `Controllers/NexusDecor` (vide) existe et `Main` client le lance déjà. Le lot K n'a donc pas à toucher `Main`.
