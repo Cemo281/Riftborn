@@ -445,9 +445,55 @@ local function brancherEclairage()
 	maj(true)
 end
 
+-- Filtre des quartiers ---------------------------------------------------------------------
+-- Au Nexus, plus le joueur s'éloigne de la place, plus l'image est terne et un peu sombre ;
+-- près de la place, un peu plus lumineuse. Mêmes distances que l'usure du sol (tools/map/nexus.luau).
+-- Effet à part, posé sur la caméra : l'éclairage de zone ci-dessus ne le touche pas.
+
+local FILTRE_DEBUT, FILTRE_FIN = 55, 165
+local FILTRE_CENTRE = { Brightness = 0.03, Contrast = 0, Saturation = 0.04, Teinte = Color3.new(1, 1, 1) }
+local FILTRE_BORD = { Brightness = -0.06, Contrast = 0.05, Saturation = -0.2, Teinte = Color3.fromRGB(238, 232, 224) }
+
+local function brancherFiltre()
+	local filtre = Instance.new("ColorCorrectionEffect")
+	filtre.Name = "FiltreQuartier"
+	local actuel = 0 -- 0 = centre, 1 = bord
+	local poids = 0 -- part du filtre appliquée (0 hors du Nexus)
+	RunService.Heartbeat:Connect(function(dt)
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		if filtre.Parent ~= camera then
+			filtre.Parent = camera
+		end
+		local nexus = workspace:FindFirstChild("Nexus")
+		local centre = nexus and nexus:GetAttribute("Centre")
+		local voulu = 0
+		local actif = typeof(centre) == "Vector3" and zoneDuJoueur() == "Nexus"
+		if actif then
+			local perso = Players.LocalPlayer.Character
+			local racine = perso and perso:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local pos = if racine then racine.Position else camera.Focus.Position
+			local d = Vector2.new(pos.X - centre.X, pos.Z - centre.Z).Magnitude
+			local t = math.clamp((d - FILTRE_DEBUT) / (FILTRE_FIN - FILTRE_DEBUT), 0, 1)
+			voulu = t * t * (3 - 2 * t)
+		end
+		local a = 1 - math.exp(-dt * 2) -- glisse en ~1 s
+		actuel += (voulu - actuel) * a
+		poids += ((if actif then 1 else 0) - poids) * a
+		local c, b = FILTRE_CENTRE, FILTRE_BORD
+		filtre.Brightness = poids * (c.Brightness + (b.Brightness - c.Brightness) * actuel)
+		filtre.Contrast = poids * (c.Contrast + (b.Contrast - c.Contrast) * actuel)
+		filtre.Saturation = poids * (c.Saturation + (b.Saturation - c.Saturation) * actuel)
+		filtre.TintColor = Color3.new(1, 1, 1):Lerp(c.Teinte:Lerp(b.Teinte, actuel), poids)
+	end)
+end
+
 function NexusDecor.init()
 	brancherTags()
 	brancherEclairage()
+	brancherFiltre()
 end
 
 return NexusDecor
