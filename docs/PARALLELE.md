@@ -1,5 +1,28 @@
 # RIFTBORN : Travail en parallèle
 
+## Tour 7 : intégration du Nexus Bas-Fonds (maquette validée, 2026-12-17)
+
+Source : `maquette/` (README, `docs/HANDOFF.md`, captures `*Soir.jpg`, `tools/map/bas_fonds.luau`, `nexus_blockout.luau`). Pour lire la maquette : extraire `maquette/NexusBasFonds.zip` dans un dossier vide **hors du dépôt** (ex. `C:\Users\alice\Documents\Roblox\Riftborn-maquette\<lot>\`) et l'ouvrir dans un second Studio ; ne jamais la publier ni lancer ses scripts dans la place du jeu. DA : skill `da-riftborn`.
+
+| Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
+|---|---|---|---|---|
+| **T : Plan Bas-Fonds** | `map/nexus-basfonds` | T2c.21 | `tools/map/nexus.luau` (**toutes les sections sauf la 10**), place : `Workspace.Nexus` | Beaucoup (génération, Play) |
+| **U : Contrat de jeu** | `feat/nexus-contrat` | T2c.22 | `Controllers/TitleController`, `StationController`, `PortalController`, `Services/HubService`, `TrainingService` | Moyen (Play) |
+| **V : Crépuscule** | `map/nexus-crepuscule` | T2c.23 | `tools/map/nexus.luau` (**section 10 seulement**), `Controllers/NexusDecor`, `tools/map/ambiance.luau` | Moyen (Play, captures) |
+
+**Contrats :**
+- Noms inchangés : `Workspace.Nexus.Jeu.PlayerSpawn`, `Jeu.Portails.<id>.Zone` et `.Panneau` (Persistent), `Jeu.Stations.<id>.Comptoir` (Persistent), `Jeu.Entrainement.Zone`, `.Mannequins.Mannequin1..4` et `.Sparring`, `Nexus.Ambiance`, tags `NexusDecor`.
+- **Nouveau repère (T → U)** : `Workspace.Nexus.Jeu.CibleCamera`, Part invisible, ancrée, sans collision ni requête, posée sur le point que l'écran titre regarde (la fontaine de la faille), attributs `OrbitRayon` et `OrbitHauteur` (nombres, en studs) choisis par T pour que l'orbite reste au-dessus des toits. U lit ce repère ; s'il manque, U garde l'ancien calcul (32 studs devant le spawn, rayon 90, hauteur 50).
+- **Spawn (T → U)** : `PlayerSpawn` posé dans une rue dégagée d'au moins 12 × 12 studs, tourné vers la place ; T envoie sa position finale à U par SendMessage.
+- **Section 10 (V seul)** : T ne touche pas à la section 10 et V ne touche à rien d'autre dans `nexus.luau`. Le premier qui ramène sa branche dans `main` passe ; l'autre fait `git rebase origin/main` (les sections ne se recouvrent pas).
+- Pas de publication de la place : la validation visuelle ne vaut pas accord de publication. Le cerveau demande l'accord au développeur à la fin.
+
+**Ordre** : les 3 tout de suite. U et V testent d'abord sur le Nexus actuel, puis refont leur test final sur le nouveau Nexus quand T est dans `main` (T prévient U et V par SendMessage : « Lot T dans main »). Verrou Studio : chacun le prend pour ses tests et le rend aussitôt.
+
+**Messages** : le développeur est absent : ne t'arrête pas pour l'attendre, décide seul selon la DA et la maquette ; pour un vrai blocage, écris au cerveau (`Maquette nexus-layout-v2`). Quand ton lot est fini (testé, commité, ramené dans `main`), envoie « Lot X fini » au cerveau par SendMessage, avec le chemin de tes captures.
+
+---
+
 ## Tour 6 : la forge, fonderie TETSU FORGE (lancé lot par lot, quand chaque agent du tour 5 a fini)
 
 Design : `docs/NEXUS.md` § 5.3. DA : skill `da-riftborn`. Même mode autonome, mêmes règles de validation que le tour 5 (rendus dans `Riftborn-references/visuels/forge/rendus/<lot>/`, chemin envoyé au cerveau, on continue sans attendre).

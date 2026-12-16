@@ -381,3 +381,23 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
   - Dépend de : T2c.18, T2c.19 (pose ce qui est livré)
   - Contenu : remplace la halle actuelle, pose l'usine, les machines et les enseignes aux ancres ; animations côté client (pont roulant qui va et vient, marteau-pilon qui frappe avec étincelles, bras qui bougent, fumée et braises des cheminées, balise qui clignote, métal qui coule), rien au-delà de 250 studs.
   - Test : `Nexus.Jeu.Stations.Forge.Comptoir` n'a pas bougé et l'invite F marche ; captures en Play ; FPS stable.
+
+### Intégration du Nexus Bas-Fonds (tour 7, maquette validée : `maquette/README.md`, `maquette/docs/HANDOFF.md`)
+
+La maquette (étude 04, échelle 1,28, crépuscule à 17 h 43) devient le vrai Nexus. Références visuelles : `maquette/docs/RueSoir.jpg`, `ForgeSoir.jpg`, `MarcheSoir.jpg`, `HautSoir.jpg`. À garder : rues étroites, façades décalées, ajouts en tôle, immeubles denses en profondeur, crépuscule.
+
+- [ ] **T2c.21 : Le Nexus prend le plan Bas-Fonds**
+  - Scripts : `tools/map/nexus.luau` (**toutes les sections sauf la 10**), place : `Workspace.Nexus`
+  - Dépend de : –
+  - Contenu : porter `maquette/tools/map/bas_fonds.luau` (et les données du plan de `maquette/tools/map/nexus_blockout.luau`) dans le générateur du jeu : un seul script, sans `NexusBlockout` dans la place, origine du jeu `(-2000, 100, 0)`, échelle 1,28 appliquée aux positions finales. Les lieux (portes, forge, boutique, déchetterie, entraînement, fontaine) gardent leurs modèles `DecorModels.Nexus` et leurs tags `NexusDecor`. Immeubles : remplacer la grille au pas de 17 et la direction `versCentre` par les normales de rue pour `posePub` et `fouillisFacade` ; garder `habillerMur`, SurfaceAppearance, graine 11, plafond des lumières publicitaires, silhouettes simplifiées. Section 9 (contrat) refaite aux nouvelles positions, avec le nouveau repère `Jeu.CibleCamera` (voir PARALLELE, tour 7).
+  - Test : génération dans la place (verrou Studio), comparaison aux 4 captures *Soir.jpg (mêmes cadrages) ; en Play R6 : spawn, trajets vers les 5 lieux, collisions (pas de mur invisible ni de trou), invites F des 3 comptoirs, portail VilleEnvahie et retour, mannequins ; triangles, nombre d'instances et FPS relevés avant/après.
+- [ ] **T2c.22 : Contrat de jeu du nouveau Nexus (code)**
+  - Scripts : `Controllers/TitleController`, `Controllers/StationController`, `Controllers/PortalController` (si besoin), `Services/HubService`, `Services/TrainingService` (si besoin)
+  - Dépend de : – (contrat fixé dans PARALLELE, tour 7)
+  - Contenu : l'écran titre vise `Jeu.CibleCamera` (rayon et hauteur d'orbite lus dans ses attributs, ancien calcul gardé en secours) et évite que la caméra passe dans les immeubles ; les invites des comptoirs ne se déclenchent plus à travers un mur ; le retour de mission au `PlayerSpawn` garde un dégagement sûr dans des rues étroites (pas d'apparition dans un mur ou sur un toit).
+  - Test : en Play, sur le Nexus actuel avec un `CibleCamera` posé pour le test (non sauvegardé), puis sur le nouveau quand T2c.21 est dans `main` : orbite dégagée, invite F absente derrière un mur et présente devant, retour de mission au bon endroit ; aucune erreur.
+- [ ] **T2c.23 : Crépuscule en jeu**
+  - Scripts : `tools/map/nexus.luau` (**section 10 seulement**), `Controllers/NexusDecor`, `tools/map/ambiance.luau` (si besoin)
+  - Dépend de : –
+  - Contenu : traduire les réglages validés de la maquette (`ClockTime` 17,72, Brightness 2,3, Ambient, OutdoorAmbient, ExposureCompensation −0,32, brume rose-orangée, ColorShift_Top orange, Bloom 0,33 / 26 / 1) dans `Nexus.Ambiance`, que `NexusDecor` applique côté client. Attention : avec une `Atmosphere`, `FogStart`/`FogEnd` ne comptent plus : rendre la brume de la maquette par l'Atmosphere. Vérifier le passage Nexus → mission → Nexus (la lumière de VilleEnvahie revient bien, puis le crépuscule). Les néons, vitrines et pubs restent lisibles au crépuscule.
+  - Test : en Play, captures aux 4 cadrages des *Soir.jpg comparées à la maquette ; aller-retour en mission ; qualité graphique basse et haute ; FPS stable.
