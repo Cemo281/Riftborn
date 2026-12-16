@@ -1266,8 +1266,10 @@ morceau("Forge", function(f)
 	end
 	local feu = hex("FF7A2F")
 	-- le four éclaire la niche et déborde sur la cour par la porte de quai (source principale du lieu)
-	tag(lampe("LueurFour", L(15.5, 3.5, 3.2), "PointLight", feu, 20, 3), "NexusFeu", { Min = 0.55, Vitesse = 5 })
-	tag(lampe("LueurPorte", L(14.5, 6.5, 1.0) * CFrame.Angles(math.rad(-40), 0, 0), "SurfaceLight", feu, 22, 1.6, 75), "NexusFeu", { Min = 0.6, Vitesse = 4 })
+	-- (portées courtes : les lumières traversent les murs, la cour ne doit pas virer toute entière à l'orange)
+	tag(lampe("LueurFour", L(15.5, 3.5, 3.6), "PointLight", feu, 11, 6), "NexusFeu", { Min = 0.55, Vitesse = 5 })
+	tag(lampe("LueurFond", L(11, 6, 4.5), "PointLight", hex("E8A05A"), 8, 3), "NexusFeu", { Min = 0.5, Vitesse = 3 })
+	tag(lampe("LueurPorte", L(14.5, 6.5, 1.0) * CFrame.Angles(math.rad(-50), 0, 0), "SurfaceLight", feu, 14, 1, 55), "NexusFeu", { Min = 0.6, Vitesse = 4 })
 	-- guichet : lampe froide sous l'auvent
 	lampe("LumiereGuichet", L(0, 4.2, -4), "PointLight", hex("DCEBFF"), 10, 0.9)
 	-- fenêtres de l'annexe et lueur des sheds (faibles)
