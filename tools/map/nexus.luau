@@ -1330,6 +1330,26 @@ morceau("Forge", function(f)
 	enseigne(f, "FORGE", Vector3.new(-85, 24, 0), Vector3.new(0, 24, 0), 22, 5)
 end)
 
+-- Murs du kit : 3 versions de la texture par module (taches, fissures et affiches à d'autres endroits, 2026-12-16,
+-- tools/blender_murs.py), rangées dans DecorModels.Nexus.Kit.Variantes.<Module>.Variante_<n>. La version de chaque mur
+-- posé est tirée de sa position (même façade à chaque reconstruction) ; la teinte de l'immeuble est gardée.
+local VARIANTES_MURS = game:GetService("ServerStorage").DecorModels.Nexus.Kit:FindFirstChild("Variantes")
+local function habillerMur(p: MeshPart)
+	local dossier = VARIANTES_MURS and VARIANTES_MURS:FindFirstChild(p.Name)
+	local actuelle = p:FindFirstChildOfClass("SurfaceAppearance")
+	if not (dossier and actuelle) then
+		return
+	end
+	local pos = p:GetPivot().Position
+	local n = #dossier:GetChildren()
+	local k = (math.floor(pos.X / 2) * 7 + math.floor(pos.Y / 2) * 3 + math.floor(pos.Z / 2) * 13) % n + 1
+	local sa = (dossier:FindFirstChild("Variante_" .. k) or dossier:GetChildren()[1]):Clone()
+	sa.Name = "SurfaceAppearance"
+	sa.Color = actuelle.Color
+	actuelle:Destroy()
+	sa.Parent = p
+end
+
 -- 5. Boutique (est) : le konbini 24/7 RIFT-MART (docs/NEXUS.md § 5.4, tour 5) ----------------------------
 -- Bâtiment modélisé dans Blender (tools/blender_konbini.py, ServerStorage.DecorModels.Nexus.Boutique.Konbini) :
 -- rez-de-chaussée vitré éclairé de l'intérieur (décor plaqué à 4 studs derrière le verre : le bâtiment ne se visite
@@ -1364,6 +1384,7 @@ morceau("Boutique", function(f)
 			local mur = KIT_B.Mur_Etage:Clone()
 			mur:PivotTo(oe)
 			mur.SurfaceAppearance.Color = teinte
+			habillerMur(mur)
 			mur.Parent = konbini
 			local det = KIT_B[variantes[k]]:Clone()
 			det:PivotTo(oe)
@@ -1380,6 +1401,7 @@ morceau("Boutique", function(f)
 		local cor = KIT_B.Mur_Corniche:Clone()
 		cor:PivotTo(L(x, 21, 0))
 		cor.SurfaceAppearance.Color = teinte
+		habillerMur(cor)
 		cor.Parent = konbini
 	end
 	for _, p in konbini:GetDescendants() do
@@ -1741,6 +1763,7 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 				if teinte then
 					p.SurfaceAppearance.Color = teinte
 				end
+				habillerMur(p)
 				p.Parent = m
 				return p
 			end
