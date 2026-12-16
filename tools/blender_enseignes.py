@@ -20,6 +20,10 @@
 #   Enseigne_Nom   TETSU FORGE, orange, trait ambre souligné ; 26 × 3,4 au plus, fixée à plat sur la façade
 #                  (équerres jusqu'au mur en y = 1,2)
 #   Enseigne_Kana  フォージ empilé, cyan, caisson étroit de 2,4 × 11,4 au plus, équerres jusqu'au mur en y = 1
+#
+# Déchetterie KUZU YARD (T2c.14) : enseignes_casse(), appelée par tools/blender_dechetterie.py :
+#   Enseigne_Nom   KUZU YARD, vert acide, sur un portique autoporté (poteaux au sol), tubes complets
+#   Enseigne_Kana  ジャンク empilé, rose, caisson étroit en haut d'un mât planté au sol
 import bpy, bmesh, math, json, os
 from mathutils import Vector
 
@@ -571,3 +575,109 @@ def enseignes_forge(coll, ox_nom, ox_kana):
         for o in objs:
             o.location.z -= zmin
     return res
+
+
+# --- déchetterie KUZU YARD (T2c.14) ----------------------------------------------------------------------
+VERT = "9BFF3A"
+
+
+def casse_nom(coll, M, ox):
+    """KUZU YARD en tubes vert acide sur un portique autoporté (2 poteaux jusqu'au sol, poutres), vu des deux
+    côtés : tubes complets. Pivot au pied, au milieu, devant (y = 0) ; lettres à mi-profondeur du portique."""
+    modele = "Enseigne_Nom"
+    s, r = 0.24, 0.065
+    groupes, larg = tubes_ligne("KUZU YARD", s, F["SHEAR"])
+    oz = 11.6  # bas des lettres
+    yl = 0.45  # plan des tubes
+    objs = []
+    elec = []
+    for k, (c, polys) in enumerate(groupes, 1):
+        bm = bmesh.new()
+        for p in polys:
+            pts = [(x + ox, z + oz + r) for x, z in p]
+            tube_plan(bm, pts, yl, r)
+            elec.append((pts[0], pts[-1]))
+        o = objet(f"{modele}__Lettre_{k}", bm, M["vert"], coll)
+        _props(o, modele, f"Lettre_{k}", VERT, "Neon")
+        objs.append(o)
+    cap = oz + 10 * s + 2 * r
+    bm = bmesh.new()
+    for p, q in elec:
+        electrode(bm, p, q, yl, r, 0.3)
+    xp = larg / 2 + 1.3  # poteaux
+    for x in (ox - xp, ox + xp):
+        boite(bm, (x, 0.6, 8.4), (0.7, 0.7, 16.8))  # poteau (H en tube carré)
+        boite(bm, (x, 0.6, 0.25), (1.4, 1.4, 0.5))  # platine au sol
+        barre(bm, (x, 0.6, 2.0), (x + (0.9 if x < ox else -0.9), 0.6, 0.5), 0.14)  # jambe de force
+    for z in (oz - 0.45, cap + 0.45):  # poutres haut et bas
+        boite(bm, (ox, 0.75, z), (2 * xp + 0.7, 0.5, 0.5))
+    for x in (ox - larg / 4, ox, ox + larg / 4):  # montants derrière les lettres
+        boite(bm, (x, 0.8, (oz + cap) / 2), (0.14, 0.14, cap - oz + 0.9))
+    # boîtier du transformateur sur le poteau droit, câble qui descend
+    boite(bm, (ox + xp, 1.25, 9.0), (0.8, 0.6, 1.1))
+    barre(bm, (ox + xp + 0.2, 1.3, 8.4), (ox + xp + 0.25, 1.3, 0.6), 0.07)
+    sup = objet(modele + "__Support", bm, M["metal"], coll)
+    _props(sup, modele, "Support", METAL_USE, "Metal")
+    # rayures jaunes et noires au pied des poteaux, rouille qui coule de la poutre basse
+    bm = bmesh.new()
+    for x in (ox - xp, ox + xp):
+        for z in (0.9, 1.9):
+            boite(bm, (x, 0.6, z), (0.74, 0.74, 0.45))
+    ra = objet(modele + "__Rayures", bm, M["rayures"], coll)
+    _props(ra, modele, "Rayures", "E0B020", "SmoothPlastic")
+    bm = bmesh.new()
+    for x, l in ((ox - 4.2, 0.9), (ox + 2.6, 1.3), (ox + 6.1, 0.7)):
+        boite(bm, (x, 0.49, oz - 0.7 - l / 2), (0.5, 0.04, l))
+    ro = objet(modele + "__Rouille", bm, M["rouille"], coll)
+    _props(ro, modele, "Rouille", "6E4A36", "CorrodedMetal")
+    return objs + [sup, ra, ro]
+
+
+def casse_kana(coll, M, ox):
+    """ジャンク empilé en tubes rose dans un caisson étroit, en haut d'un mât planté au sol.
+    Pivot au pied du mât, au milieu, devant."""
+    modele = "Enseigne_Kana"
+    s, r = 0.25, 0.058
+    groupes, haut = tubes_colonne("ジャンク", s)
+    z0 = 7.0  # bas du caisson
+    marge = 0.35
+    objs, elec = lettres(modele + "_", groupes, r, M["rose"], coll, ox, oz=z0 + marge)
+    for o in objs:
+        _props(o, modele, o.name.split("__")[1], ROSE, "Neon")
+    bm = bmesh.new()
+    for p, q in elec:
+        electrode(bm, p, q, r, r, 0.14)
+    larg, h, prof = 3.0, haut + 2 * marge + 2 * r, 0.55
+    y0 = 2 * r + 0.02
+    boite(bm, (ox, y0 + prof / 2, z0 + h / 2), (larg, prof, h))
+    e = 0.12
+    for z in (z0 + e / 2, z0 + h - e / 2):
+        boite(bm, (ox, y0 - e / 2, z), (larg, e, e))
+    for x in (ox - larg / 2 + e / 2, ox + larg / 2 - e / 2):
+        boite(bm, (x, y0 - e / 2, z0 + h / 2), (e, e, h - 2 * e))
+    boite(bm, (ox, y0 + prof / 2, z0 + h + 0.08), (larg + 0.3, prof + 0.3, 0.16))  # chapeau
+    # mât derrière le caisson, jusqu'au sol, avec platine et 2 colliers
+    ym = y0 + prof + 0.3
+    boite(bm, (ox, ym, (z0 + h + 0.6) / 2), (0.5, 0.5, z0 + h + 0.6))
+    boite(bm, (ox, ym, 0.2), (1.3, 1.3, 0.4))
+    for z in (z0 + 1, z0 + h - 1):
+        boite(bm, (ox, (y0 + prof + ym) / 2, z), (0.7, ym - y0 - prof + 0.5, 0.3))
+    sup = objet(modele + "__Support", bm, M["metal"], coll)
+    _props(sup, modele, "Support", METAL_USE, "Metal")
+    bm = bmesh.new()
+    for x, z, l in ((ox - 0.9, z0 + 0.1, 1.6), (ox + 0.7, z0 + h * 0.55, 1.1)):
+        boite(bm, (x, y0 + prof * 0.4, z - l / 2), (0.35, prof * 0.85, l))
+    ro = objet(modele + "__Rouille", bm, M["rouille"], coll)
+    _props(ro, modele, "Rouille", "6E4A36", "CorrodedMetal")
+    return objs + [sup, ro]
+
+
+def enseignes_casse(coll, ox_nom, ox_kana):
+    M = {"vert": mat_neon(VERT), "rose": mat_neon(ROSE), "metal": mat_metal()}
+    for nom, h in (("rouille", "6E4A36"), ("rayures", "E0B020")):
+        m = bpy.data.materials.get("Enseigne_" + nom) or bpy.data.materials.new("Enseigne_" + nom)
+        m.use_nodes = True
+        b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Base Color"].default_value = _lin(h)
+        M[nom] = m
+    return {"Enseigne_Nom": casse_nom(coll, M, ox_nom), "Enseigne_Kana": casse_kana(coll, M, ox_kana)}

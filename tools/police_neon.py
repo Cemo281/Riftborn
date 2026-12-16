@@ -99,6 +99,10 @@ G = {
     'ジ': (9, [[(1.2, 8.8), (3.2, 7.6)], [(0.9, 5.2), (2.9, 4.0)], [(1.4, 0.4), (4.8, 2.2), (7.4, 5.8)],
                 [(5.6, T + 0.6), (6.0, 8.4)], [(8.4, T + 0.6), (8.8, 8.4)]], (0, -0.5, 9.9, 10.6)),
     'ー|': (9, [[(4.5, B - 0.2), (4.5, T + 0.2)]]),  # trait d'allongement en texte vertical
+    # ジャンク (casse, déchetterie KUZU YARD) ; ャ = petit ヤ, en haut à droite de sa case (texte vertical)
+    'ャ': (9, [[(2.6, 5.8), (8.4, 6.8), (7.9, 5.0)], [(4.6, 8.2), (5.7, 2.2)]]),
+    'ン': (9, [[(1.0, 8.6), (3.6, 7.0)], [(1.2, 1.0), (4.6, 2.4), (8.0, 7.8)]]),
+    'ク': (9, [[(4.0, T + 0.4), (1.0, 5.4)], [(2.8, 7.8), (8.0, 7.8), (8.0, 6.0), (4.2, B - 0.4)]], (0, -0.2, 9.4, 10.6)),
 }
 
 
@@ -257,6 +261,9 @@ def main():
     # forge : TETSU FORGE (orange) et フォージ empilé (cyan)
     img = allumer(img, poser_ligne('TETSU FORGE', marge, 1000 + 10 * S1, S1 * 0.7, SHEAR), (255, 122, 47), S1 * 0.7)
     img = allumer(img, poser_colonne('フォージ', Wp - 420, 260, S3 * 2), CYAN, S3 * 2)
+    # déchetterie : KUZU YARD (vert acide) et ジャンク empilé (rose)
+    img = allumer(img, poser_ligne('KUZU YARD', marge + 1100, 1000 + 10 * S1, S1 * 0.7, SHEAR), (155, 255, 58), S1 * 0.7)
+    img = allumer(img, poser_colonne('ジャンク', Wp - 670, 260, S3 * 2), ROSE, S3 * 2)
 
     d = ImageDraw.Draw(img)
     try:
