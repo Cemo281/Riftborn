@@ -31,10 +31,11 @@ MATIERES = {
     "Rayures": ("E0B020", "SmoothPlastic"),
     "Fond": ("26242A", "Concrete"),
     "Neon_Balise": ("FF3B5C", "Neon"),
-    "Neon_Fenetres": ("8FA6C8", "Neon"),     # blanc bleuté froid : l'ambre reste au feu de la porte
+    "Neon_Fenetres": ("7E93B4", "Neon"),     # blanc bleuté froid : l'ambre reste au feu de la porte
+    "Neon_Tiede": ("8C6E52", "Neon"),        # 1 ou 2 fenêtres tamisées, plus tièdes
     "Neon_Verriere": ("8A4420", "Neon"),     # lueur du four derrière quelques carreaux des sheds
     "Rapiece": ("3E5A5C", "CorrodedMetal"),  # plaques de tôle rapiécées (sarcelle passée), cabane du toit
-    "Coulures": ("2A1E1A", "Slate"),         # traînées de rouille et de suie
+    "Coulures": ("55301F", "CorrodedMetal"), # traînées de rouille (plus claires que le mur pour se lire la nuit)
 }
 
 ANCRES = {
@@ -266,7 +267,12 @@ def construire(graine=11):
             g.boite("Acier", x0 - 0.15, x1 + 0.15, -0.2, 0.0, z0 + 2.6, z0 + 2.75, sans=("arriere",))
             g.boite("Acier", xc - 0.06, xc + 0.06, -0.12, 0.0, z0, z0 + 2.6, sans=("arriere", "bas", "haut"))
             tirage = rnd.random()
-            g.quad("Neon_Fenetres" if tirage < 0.5 else "Verriere", [(x0, -0.02, z0), (x1, -0.02, z0), (x1, -0.02, z0 + 2.6), (x0, -0.02, z0 + 2.6)])
+            lumiere = "Verriere"
+            if tirage < 0.5:
+                lumiere = "Neon_Tiede" if (niveau, xc) in ((1, 10.5), (2, 14.0)) else "Neon_Fenetres"
+            g.quad(lumiere, [(x0, -0.02, z0), (x1, -0.02, z0), (x1, -0.02, z0 + 2.6), (x0, -0.02, z0 + 2.6)])
+            if tirage < 0.5 and rnd.random() < 0.4:  # store à moitié baissé
+                g.quad("Rapiece", [(x0, -0.05, z0 + 1.3), (x1, -0.05, z0 + 1.3), (x1, -0.05, z0 + 2.6), (x0, -0.05, z0 + 2.6)])
             if tirage > 0.8:  # fenêtre condamnée : deux planches de tôle en croix
                 for za, zb in ((z0 + 0.2, z0 + 2.4), (z0 + 2.4, z0 + 0.2)):
                     g.quad("Rapiece", [(x0, -0.06, za - 0.2), (x1, -0.06, zb - 0.2), (x1, -0.06, zb + 0.2), (x0, -0.06, za + 0.2)])
@@ -325,7 +331,8 @@ def construire(graine=11):
     for y0, y1, z0, z1 in ((4.0, 9.5, 6.0, 9.0), (18.0, 21.5, 3.6, 6.8), (25.0, 31.0, 9.5, 12.5)):
         g.boite("Rapiece", X0 - 0.12, X0 - 0.02, y0, y1, z0, z1, sans=("droite", "bas"))
     # coulures de rouille sous les tuyaux, la corniche et les colliers (triangles qui s'effilent vers le bas)
-    for x, z, l, h in ((-2.0, 9.1, 1.2, 3.2), (3.5, 9.1, 0.8, 4.2), (-6.0, 9.0, 0.5, 3.0), (6.0, 9.0, 0.5, 2.5)):
+    for x, z, l, h in ((-2.0, 9.1, 1.6, 3.6), (3.5, 9.1, 1.2, 4.2), (-6.0, 9.0, 0.8, 3.4), (6.0, 9.0, 0.8, 3.0),
+                       (15.75, 21.0, 0.8, 4.0), (12.25, 21.0, 0.8, 4.5), (12.3, 13.85, 1.0, 2.0)):  # tuyaux, corniches de l'annexe
         g.quad("Coulures", [(x - l / 2, -0.08, z), (x + l / 2, -0.08, z), (x + 0.08, -0.08, z - h), (x - 0.08, -0.08, z - h)])
     for y, l, h in ((6.0, 2.0, 6.0), (14.0, 1.2, 4.5), (22.0, 2.4, 7.0), (29.0, 1.4, 5.0)):
         g.quad("Coulures", [(X0 - 0.03, y + l / 2, H), (X0 - 0.03, y - l / 2, H), (X0 - 0.03, y - 0.08, H - h), (X0 - 0.03, y + 0.08, H - h)])
