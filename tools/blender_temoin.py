@@ -29,7 +29,8 @@ PH = os.path.join(RACINE, "Riftborn-modeles", "textures", "polyhaven")
 DOSSIER = os.path.join(RACINE, "Riftborn-uploads", "nexus", "murs")
 FACADE = os.path.join(RACINE, "Riftborn-uploads", "nexus", "facade")
 RENDUS = os.path.join(RACINE, "Riftborn-references", "visuels", "murs")
-VERSION = "v6"  # v6 : retouche de la v5 (coulures irrégulières, taches sombres à bord adouci)
+VERSION = "v6"  # cartes du béton : v6 = retouche de la v5 (coulures irrégulières, taches sombres à bord adouci)
+RENDU = "v7"  # v7 = béton v6 + plaques de brique redessinées (tools/retouche_briques.py, T_Details_EtageN_v7.png)
 MODULES = {"Mur_Etage": (1024, 3), "Mur_Rdc": (1024, 3), "Mur_Corniche": (512, 3)}  # taille, versions
 TEINTE = (0.11, 0.13, 0.18)  # teinte bleu-gris des immeubles (comme le konbini), en linéaire
 
@@ -527,6 +528,15 @@ def rendre():
                 det = {"Mur_Rdc": "Details_RdcRideau" if i != 1 else "Details_RdcEchoppe", "Mur_Etage": f"Details_Etage{1 + (i + int(z)) % 4}"}.get(nom)
                 if det:
                     d = bpy.data.objects[det].copy()
+                    if version != "v5" and os.path.exists(os.path.join(DOSSIER, f"T_{det}_{RENDU}.png")):  # étages 1 et 3 : sans plaque
+                        d.data = d.data.copy()
+                        img = os.path.join(DOSSIER, f"T_{det}_{RENDU}.png")
+                        for k, mt in enumerate(d.data.materials):
+                            mt = mt.copy()
+                            for nd in mt.node_tree.nodes:
+                                if nd.type == "TEX_IMAGE" and nd.image and "Details_Etage" in nd.image.name:
+                                    nd.image = bpy.data.images.load(img, check_existing=True)
+                            d.data.materials[k] = mt
                     d.location = (x, 0, z)
                     d.rotation_euler = (0, 0, 0)
                     d.hide_render = False
@@ -637,11 +647,14 @@ def rendre():
         "rasant": (((12, -9, 3), (-6, 0, 10)), 24),
         "pres_avant": (((-50, -15, 8), (-50, 0, 9)), 28),
     }
+    choix = [a for a in sys.argv if a in vues]  # « -- rendre pres rasant » : seulement ces vues (toutes par défaut)
     for nom, ((pos, cible), lens) in vues.items():
+        if choix and nom not in choix:
+            continue
         cam_d.lens = lens
         cam.location = pos
         cam.rotation_euler = (mathutils.Vector(cible) - mathutils.Vector(pos)).to_track_quat("-Z", "Y").to_euler()
-        sc.render.filepath = os.path.join(RENDUS, f"murs_{VERSION}_{nom}.png")
+        sc.render.filepath = os.path.join(RENDUS, f"murs_{RENDU}_{nom}.png")
         bpy.ops.render.render(write_still=True)
         print("RENDU", sc.render.filepath)
 
