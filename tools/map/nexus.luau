@@ -1272,6 +1272,16 @@ morceau("Forge", function(f)
 	tag(lampe("LueurPorte", L(14.5, 6.5, 1.0) * CFrame.Angles(math.rad(-50), 0, 0), "SurfaceLight", feu, 14, 1, 55), "NexusFeu", { Min = 0.6, Vitesse = 4 })
 	-- guichet : lampe froide sous l'auvent
 	lampe("LumiereGuichet", L(0, 4.2, -4), "PointLight", hex("DCEBFF"), 10, 0.9)
+	-- points froids vus de la place : lampe de quai cyan au-dessus de la porte, écran cyan à côté du guichet
+	local lampeQuai = neon(f, Vector3.new(3, 0.3, 0.3), L(14.5, 11.35, -0.9), C.cyan)
+	lampeQuai.Name = "LampeQuai"
+	lumiere(lampeQuai, C.cyan, 10, 1.2)
+	for _, x in { 13.2, 15.8 } do
+		deco(part(f, Vector3.new(0.2, 0.2, 0.7), L(x, 11.35, -0.45), C.metal, M.Metal)).Name = "EquerreQuai"
+	end
+	local ecranPos = L(2.2, 6.8, -0.3).Position
+	local ecran = ecranHolo(f, CFrame.lookAt(ecranPos, ecranPos + pivot.LookVector), 2.2, 1.4, "テツ\nFORGE 24H")
+	ecran.Name = "EcranGuichet"
 	-- fenêtres de l'annexe et lueur des sheds (faibles)
 	lampe("LumiereAnnexe", L(-15, 10, -2), "PointLight", hex("8FA6C8"), 14, 0.5)
 	tag(lampe("LueurSheds", L(8, 21, 17), "PointLight", hex("E8A05A"), 18, 0.6), "NexusFeu", { Min = 0.5, Vitesse = 2 })
@@ -1306,10 +1316,15 @@ morceau("Forge", function(f)
 		deco(bouche)
 		local fumee = particules(bouche, {
 			Texture = "rbxasset://textures/particles/smoke_main.dds",
-			LightEmission = 0,
-			LightInfluence = 0.6,
-			Color = ColorSequence.new(hex("4A4058"), hex("2A2436")),
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.6, 0.75), NumberSequenceKeypoint.new(1, 1) }),
+			-- gris chaud qui se lit sur le ciel de nuit, le bas éclairé en orange par le feu de la cheminée
+			LightEmission = 0.15,
+			LightInfluence = 0.3,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, hex("C9784A")),
+				ColorSequenceKeypoint.new(0.18, hex("8C7F78")),
+				ColorSequenceKeypoint.new(1, hex("5E5652")),
+			}),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.6, 0.65), NumberSequenceKeypoint.new(1, 1) }),
 			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(1, 11) }),
 			Lifetime = NumberRange.new(7, 10),
 			Rate = 3,
