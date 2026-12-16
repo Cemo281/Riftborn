@@ -1372,18 +1372,21 @@ morceau("Forge", function(f)
 		end
 	end
 
-	-- machines et enseignes du lot R : sur une ancre du modèle, ou à leur place dans le repère Usine
-	local PLACES = {
-		Four = "Ancre_Four",
-		Enclume = "Ancre_Enclume",
-		PontRoulant = "Ancre_PontRoulant",
-		Reacteur = "Ancre_Reacteur",
-		Enseigne_Nom = "Ancre_EnseigneNom",
-		Enseigne_Kana = "Ancre_EnseigneKana",
-		MarteauPilon = Vector3.new(23, 0, -4.5),
-		BrasRobot = Vector3.new(7.5, 0, -4),
-		Cuve = Vector3.new(-9, 0, -3.5),
-		Ratelier = Vector3.new(-21, 0, -0.7),
+	-- machines et enseignes du lot R (asset 105009392275991), posées sans rotation dans le repère Usine.
+	-- Les pivots du lot R sont au sol, au milieu, devant (−Z) ; les enseignes ont leur pivot en bas.
+	local DEG = math.rad
+	local PLACES: { [string]: CFrame } = {
+		Four = CFrame.new(17.3, 0, 0.8),
+		Enclume = CFrame.new(11.8, 0, 0.8),
+		PontRoulant = CFrame.new(14.5, 6.4, 0.3), -- bas du creuset à 6,4 : il passe sous le volet (7,5)
+		Reacteur = CFrame.new(-15, 0, -7),
+		MarteauPilon = CFrame.new(23, 0, -7),
+		Cuve = CFrame.new(-9, 0, -5.5),
+		Ratelier = CFrame.new(-21, 0, -1.3),
+		-- tourné vers la porte de quai, autour de l'axe vertical du socle (point local (0, 0, 2))
+		BrasRobot = CFrame.new(7.5, 0, -6) * CFrame.new(0, 0, 2) * CFrame.Angles(0, DEG(-90), 0) * CFrame.new(0, 0, -2),
+		Enseigne_Nom = CFrame.new(7, 11.2, -1.2),
+		Enseigne_Kana = CFrame.new(-20.4, 9.0, -1.0),
 	}
 	local poses: { [string]: Model } = {}
 	for nom, ou in PLACES do
@@ -1391,18 +1394,8 @@ morceau("Forge", function(f)
 		if not (src and src:IsA("Model")) then
 			continue
 		end
-		local cf
-		if typeof(ou) == "string" then
-			local a = ancres:FindFirstChild(ou) :: Attachment?
-			if not a then
-				continue
-			end
-			cf = a.WorldCFrame
-		else
-			cf = L(ou.X, ou.Y, ou.Z)
-		end
 		local m = src:Clone()
-		m:PivotTo(cf)
+		m:PivotTo(pivot * ou)
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.Anchored = true
@@ -1411,67 +1404,107 @@ morceau("Forge", function(f)
 		m.Parent = f
 		poses[nom] = m
 	end
-
-	-- parties mobiles (noms du contrat R → S) : un Model tagué par mouvement, réglages par défaut
-	-- tant que le lot R n'a pas donné ses axes et amplitudes
-	local function mobile(m: Model?, noms: { string }, nomMobile: string): Model?
+	local function sous(m: Model?, nom: string): Model?
+		local d = m and m:FindFirstChild(nom, true)
+		return if d and d:IsA("Model") then d else nil
+	end
+	local function neonsFeu(m: Model?, mini: number, vitesse: number)
 		if not m then
-			return nil
+			return
 		end
-		local morceaux = {}
-		for _, n in noms do
-			local d = m:FindFirstChild(n, true)
-			if d then
-				table.insert(morceaux, d)
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p.Name:match("^Neon_Orange") then
+				tag(p, "NexusFeu", { Min = mini, Vitesse = vitesse })
 			end
 		end
-		if #morceaux == 0 then
-			return nil
-		end
-		local g = modele(m, nomMobile)
-		for _, d in morceaux do
-			d.Parent = g
-		end
-		g.WorldPivot = (morceaux[1] :: any):IsA("Model") and (morceaux[1] :: Model):GetPivot() or (morceaux[1] :: BasePart).CFrame
-		return g
 	end
-	local chariot = mobile(poses.PontRoulant, { "Chariot", "Creuset" }, "Mobile_Chariot")
+
+	-- pont roulant : le chariot et le creuset font le même aller-retour, en phase
+	local chariot, creuset = sous(poses.PontRoulant, "Chariot"), sous(poses.PontRoulant, "Creuset")
 	if chariot then
-		tag(chariot, "NexusVaVient", { Amplitude = 4, Periode = 9, Axe = "X" })
+		tag(chariot, "NexusVaVient", { Amplitude = 4.2, Periode = 14, Axe = "X", Phase = 0 })
 	end
-	local tete = mobile(poses.MarteauPilon, { "Tete" }, "Mobile_Tete")
+	if creuset and not (chariot and creuset:IsDescendantOf(chariot)) then
+		tag(creuset, "NexusVaVient", { Amplitude = 4.2, Periode = 14, Axe = "X", Phase = 0 })
+	end
+	-- marteau-pilon : la tête frappe le lingot, gerbe d'étincelles à l'impact (émetteur dans la tête, au pivot)
+	local tete = sous(poses.MarteauPilon, "Tete")
 	if tete then
-		tag(tete, "NexusFrappe", { Course = 2.5, Periode = 2.4, Axe = "Y", Gerbe = 30 })
-		local point = part(tete, Vector3.new(1, 0.2, 1), tete:GetPivot(), feu, M.SmoothPlastic)
-		point.Name = "Impact"
-		point.Transparency = 1
-		deco(point)
-		particules(point, {
-			Color = ColorSequence.new(hex("FFD27A"), feu),
-			Size = NumberSequence.new(0.3, 0),
-			Lifetime = NumberRange.new(0.4, 0.9),
-			Rate = 0,
-			Speed = NumberRange.new(10, 18),
-			SpreadAngle = Vector2.new(70, 70),
-			Acceleration = Vector3.new(0, -40, 0),
-		}).Name = "Etincelles"
-	end
-	for k, n in { "Bras_1", "Bras_2" } do
-		local b = mobile(poses.BrasRobot, { n }, "Mobile_" .. n)
-		if b then
-			tag(b, "NexusBalance", { Angle = 18, Periode = 6, Axe = "Z", Phase = k * 0.3 })
+		tag(tete, "NexusFrappe", { Course = 2, Periode = 2.4, Axe = "Y", Gerbe = 30 })
+		local porteur = tete:FindFirstChildWhichIsA("BasePart", true)
+		if porteur then
+			local a = Instance.new("Attachment")
+			a.Name = "Impact"
+			a.WorldCFrame = tete:GetPivot()
+			a.Parent = porteur
+			particules(porteur, {
+				Color = ColorSequence.new(hex("FFD27A"), feu),
+				Size = NumberSequence.new(0.3, 0),
+				Lifetime = NumberRange.new(0.4, 0.9),
+				Rate = 0,
+				Speed = NumberRange.new(10, 18),
+				SpreadAngle = Vector2.new(70, 70),
+				Acceleration = Vector3.new(0, -40, 0),
+			}).Name = "Etincelles"
+			-- l'émetteur suit l'Attachment d'impact
+			local em = porteur:FindFirstChild("Etincelles") :: ParticleEmitter
+			em.Parent = a
 		end
+		tag(lampe("LueurLingot", pivot * PLACES.MarteauPilon * CFrame.new(0, 2.6, 2.5), "PointLight", feu, 8, 1.5), "NexusFeu", { Min = 0.5, Vitesse = 6 })
 	end
-	if poses.Reacteur then
-		for _, p in poses.Reacteur:GetDescendants() do
-			if p:IsA("BasePart") and p.Material == M.Neon then
-				tag(p, "NexusPulse", { Periode = 2.6, Min = 0.5 })
+	-- bras robot : chaîne à 3 articulations (chaque pièce suit la précédente), animée par NexusChaine
+	if poses.BrasRobot then
+		local reglages = { Bras_1 = { "X", 12, 0 }, Bras_2 = { "X", 18, 0.18 }, Pince = { "Y", 35, 0.35 } }
+		local ok = true
+		for n, r in reglages do
+			local j = sous(poses.BrasRobot, n)
+			if j then
+				j:SetAttribute("Axe", r[1])
+				j:SetAttribute("Angle", r[2])
+				j:SetAttribute("Decalage", r[3])
+			else
+				ok = false
 			end
 		end
+		if ok then
+			tag(poses.BrasRobot, "NexusChaine", { Articulations = "Bras_1,Bras_2,Pince", Periode = 6 })
+		end
 	end
+	-- réacteur : le cœur tourne, la faille violette respire
+	local coeur = sous(poses.Reacteur, "Coeur")
+	if coeur then
+		tag(coeur, "NexusTourne", { Vitesse = 40, Axe = "Y" })
+		tag(lampe("LueurReacteur", coeur:GetPivot(), "PointLight", C.faille, 12, 1.6), "NexusPulse", { Periode = 2.6, Min = 0.5 })
+	end
+	-- cuve de trempe : vapeur au-dessus de l'huile
+	if poses.Cuve then
+		local surface = part(f, Vector3.new(3.2, 0.1, 3.2), pivot * PLACES.Cuve * CFrame.new(0, 2.15, 2), C.metal, M.SmoothPlastic)
+		surface.Name = "VapeurCuve"
+		surface.Transparency = 1
+		deco(surface)
+		particules(surface, {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			LightEmission = 0.1,
+			LightInfluence = 0.5,
+			Color = ColorSequence.new(hex("B8B0A8"), hex("6E6862")),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) }),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 4) }),
+			Lifetime = NumberRange.new(2.5, 4),
+			Rate = 4,
+			Speed = NumberRange.new(1, 2),
+			SpreadAngle = Vector2.new(20, 20),
+			Acceleration = Vector3.new(0, 0.6, 0),
+			EmissionDirection = Enum.NormalId.Top,
+		})
+	end
+	-- métal en fusion : bouche et rigole du four, creuset, lingots
+	neonsFeu(poses.Four, 0.55, 5)
+	neonsFeu(poses.PontRoulant, 0.6, 4)
+	neonsFeu(poses.Enclume, 0.6, 3)
+	neonsFeu(poses.MarteauPilon, 0.6, 3)
 	local nomEns = poses.Enseigne_Nom
 	if nomEns then
-		tag(nomEns:FindFirstChild("Lettre_3") or nomEns, "NexusGresille", { Frequence = 0.2 })
+		tag(nomEns:FindFirstChild("Lettre_7", true) or nomEns, "NexusGresille", { Frequence = 0.2 }) -- le O de FORGE
 		lampe("LumiereEnseigne", ancres.Ancre_EnseigneNom.WorldCFrame * CFrame.new(0, 0, -1.5), "PointLight", feu, 20, 1)
 	end
 	if poses.Enseigne_Kana then

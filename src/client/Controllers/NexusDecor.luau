@@ -20,6 +20,9 @@
 	                 `Gerbe` particules (30)
 	  NexusFeu       Min (0,55), Vitesse (6)          couleur et lumières qui vacillent comme un feu
 	  NexusClignote  Periode (1,4 s), Allume (0,18)   s'allume une fraction de la période (balise)
+	  NexusChaine    Articulations ("A,B,C"), Periode (6 s)   bras articulé : chaque sous-Model nommé tourne
+	                 autour de son pivot et entraîne les suivants ; sur chaque articulation : Axe ("X"),
+	                 Angle (15°), Decalage (0 à 1, retard dans le cycle)
 	Les lumières d'une pièce sont ses enfants Light, et ceux de ses Attachments.
 	Rien n'est animé à plus de 250 studs de la caméra. Les morceaux qui arrivent ou repartent
 	avec le streaming sont pris et lâchés automatiquement.
@@ -37,14 +40,15 @@ local DISTANCE_MAX = 250
 local FONDU = 1.2
 local TAGS = {
 	"NexusTourne", "NexusFlotte", "NexusPulse", "NexusGresille", "NexusTapis", "NexusBalance",
-	"NexusVaVient", "NexusFrappe", "NexusFeu", "NexusClignote",
+	"NexusVaVient", "NexusFrappe", "NexusFeu", "NexusClignote", "NexusChaine",
 }
-local MOUVEMENT = { "NexusTourne", "NexusFlotte", "NexusTapis", "NexusBalance", "NexusGresille", "NexusVaVient", "NexusFrappe" }
+local MOUVEMENT = { "NexusTourne", "NexusFlotte", "NexusTapis", "NexusBalance", "NexusGresille", "NexusVaVient", "NexusFrappe", "NexusChaine" }
 
 -- Animation du décor ------------------------------------------------------------------
 
 type Piece = {
 	part: BasePart,
+	joint: number, -- articulation de NexusChaine qui porte la pièce (0 : aucune)
 	offset: CFrame, -- position de la pièce dans le repère du pivot
 	color: Color3,
 	transparency: number,
@@ -67,6 +71,14 @@ type Entree = {
 	glitchProchain: number,
 	frappeAvant: number, -- position dans le cycle de NexusFrappe à l'image précédente
 	etincelles: { ParticleEmitter },
+	joints: { Joint },
+}
+
+type Joint = {
+	pivot: CFrame, -- pivot d'origine de l'articulation (monde)
+	axe: Vector3,
+	angle: number, -- radians
+	decalage: number,
 }
 
 local entrees: { [Instance]: Entree } = {}
@@ -107,8 +119,32 @@ local function lire(inst: Instance): Entree?
 	if #parts == 0 then
 		return nil
 	end
+	-- articulations de NexusChaine (dans l'ordre) : une pièce appartient à la plus profonde qui la contient
+	local joints: { Joint } = {}
+	local modelesJoint: { Instance } = {}
+	if inst:HasTag("NexusChaine") then
+		for _, nom in string.split(attr(inst, "Articulations", ""), ",") do
+			local j = inst:FindFirstChild(nom, true)
+			if j and j:IsA("Model") then
+				table.insert(modelesJoint, j)
+				table.insert(joints, {
+					pivot = j:GetPivot(),
+					axe = axe(attr(j, "Axe", "X")),
+					angle = math.rad(attr(j, "Angle", 15)),
+					decalage = attr(j, "Decalage", 0),
+				})
+			end
+		end
+	end
 	local pieces: { Piece } = {}
 	for _, p in parts do
+		local joint = 0
+		for k = #modelesJoint, 1, -1 do
+			if p:IsDescendantOf(modelesJoint[k]) then
+				joint = k
+				break
+			end
+		end
 		local lights = {}
 		local guis = {}
 		for _, l in p:GetChildren() do
@@ -126,6 +162,7 @@ local function lire(inst: Instance): Entree?
 		end
 		table.insert(pieces, {
 			part = p,
+			joint = joint,
 			offset = pivot:ToObjectSpace(p.CFrame),
 			color = p.Color,
 			transparency = p.Transparency,
@@ -162,6 +199,7 @@ local function lire(inst: Instance): Entree?
 		glitchProchain = 0,
 		frappeAvant = 0,
 		etincelles = etincelles,
+		joints = joints,
 	}
 end
 
@@ -285,9 +323,23 @@ local function pas()
 		end
 		if e.bouge then
 			local cf = mouvement(e, t)
-			for _, pc in e.pieces do
-				table.insert(partsAMouvoir, pc.part)
-				table.insert(cfAMouvoir, cf * pc.offset)
+			if #e.joints > 0 then
+				-- cinématique directe : W[k] = W[k-1] * (pivot_k * rotation_k * pivot_k⁻¹), dans le repère du monde
+				local periode = attr(inst, "Periode", 6)
+				local w = { [0] = cf * e.pivot:Inverse() }
+				for k, j in e.joints do
+					local a = j.angle * math.sin((t / periode + e.phase + j.decalage) * 2 * math.pi)
+					w[k] = w[k - 1] * j.pivot * CFrame.fromAxisAngle(j.axe, a) * j.pivot:Inverse()
+				end
+				for _, pc in e.pieces do
+					table.insert(partsAMouvoir, pc.part)
+					table.insert(cfAMouvoir, w[pc.joint] * e.pivot * pc.offset)
+				end
+			else
+				for _, pc in e.pieces do
+					table.insert(partsAMouvoir, pc.part)
+					table.insert(cfAMouvoir, cf * pc.offset)
+				end
 			end
 		end
 		local lumineux = e.pulse or e.feu or e.clignote
