@@ -1458,9 +1458,9 @@ morceau("Forge", function(f)
 	end
 end)
 
--- Murs du kit : 3 versions de la texture par module (taches, fissures et affiches à d'autres endroits, 2026-12-16,
--- tools/blender_murs.py), rangées dans DecorModels.Nexus.Kit.Variantes.<Module>.Variante_<n>. La version de chaque mur
--- posé est tirée de sa position (même façade à chaque reconstruction) ; la teinte de l'immeuble est gardée.
+-- Murs du kit : 3 versions de la texture par module (murs v5 du 2026-12-16 : béton photo CC0 avec relief et
+-- brillance, tools/blender_temoin.py), rangées dans DecorModels.Nexus.Kit.Variantes.<Module>.Variante_<n>. La version
+-- de chaque mur posé est tirée de sa position (même façade à chaque reconstruction) ; la teinte de l'immeuble est gardée.
 local VARIANTES_MURS = game:GetService("ServerStorage").DecorModels.Nexus.Kit:FindFirstChild("Variantes")
 local function habillerMur(p: MeshPart)
 	local dossier = VARIANTES_MURS and VARIANTES_MURS:FindFirstChild(p.Name)
@@ -1476,6 +1476,130 @@ local function habillerMur(p: MeshPart)
 	sa.Color = actuelle.Color
 	actuelle:Destroy()
 	sa.Parent = p
+end
+
+-- Fouillis de façade (murs v5, 2026-12-16) : tuyau de descente, climatiseurs, grille, boîtier électrique, parabole
+-- (pièces Blender de DecorModels.Nexus.Kit.Facade, tools/blender_temoin.py), enseignes verticales à katakana,
+-- affiches déchirées, faisceaux de câbles (Beams, sans triangles). `o` = repère du module du rez-de-chaussée
+-- (pivot en bas, au milieu, devant ; −Z vers la rue), `s` = largeur / 12. Tirage à part, graine = position de la
+-- façade : le reste du décor ne bouge pas, et la même façade a toujours le même fouillis.
+local FACADE_KIT = game:GetService("ServerStorage").DecorModels.Nexus.Kit:FindFirstChild("Facade")
+local IMAGES_FACADE = {
+	enseignes = { "rbxassetid://134330953792474", "rbxassetid://96772386571590", "rbxassetid://102103313175303" },
+	affiches = { "rbxassetid://111210528040886", "rbxassetid://123215795661073", "rbxassetid://126219217886022" },
+}
+local function fouillisFacade(m: Instance, o: CFrame, s: number, etages: number, sousPub: (number) -> boolean)
+	if not FACADE_KIT then
+		return
+	end
+	local q = o.Position
+	local r = Random.new(math.floor(q.X * 7.3) * 92821 + math.floor(q.Z * 3.1) * 68917 + math.floor(q.Y))
+	local function piece(nom: string, cf: CFrame)
+		local c = FACADE_KIT[nom]:Clone()
+		c:PivotTo(cf)
+		c.Parent = m
+	end
+	local haut = 6 * (etages + 1) + 1.9 -- haut de la corniche
+	-- tuyau de descente sur toute la hauteur, entre deux fenêtres ou au bord du module
+	if r:NextNumber() < 0.8 then
+		local x = ({ 2, -2, 5.6, -5.6 })[r:NextInteger(1, 4)] * s
+		for e = 0, etages do
+			if not sousPub(e) then
+				piece("Tuyau", o * CFrame.new(x, e * 6, 0))
+			end
+		end
+	end
+	-- climatiseurs sous les fenêtres
+	for e = 1, etages do
+		if not sousPub(e) and r:NextNumber() < 0.3 then
+			piece("Clim", o * CFrame.new(({ 4, 0, -4 })[r:NextInteger(1, 3)] * s, e * 6 + 0.6, 0))
+		end
+	end
+	-- rez-de-chaussée, pan de mur large (x = 4,9) : grille d'aération en haut, boîtier ou affiche en bas
+	if r:NextNumber() < 0.5 then
+		piece("Grille", o * CFrame.new(4.9 * s, 4.5, 0))
+	end
+	if r:NextNumber() < 0.45 then
+		piece("Boitier", o * CFrame.new(4.9 * s, 2.6, 0))
+	elseif r:NextNumber() < 0.7 then
+		local a = Instance.new("Part")
+		a.Name = "Affiche"
+		a.Anchored, a.CanCollide, a.CanQuery, a.CastShadow = true, false, false, false
+		a.Transparency = 1
+		a.Size = Vector3.new(1.6 * math.min(s, 1.2), 2.4, 0.05)
+		a.CFrame = o * CFrame.new(4.9 * s, 2.2, -0.04) * CFrame.Angles(0, 0, math.rad(r:NextNumber(-4, 4)))
+		local d = Instance.new("Decal")
+		d.Face = Enum.NormalId.Front
+		d.Texture = IMAGES_FACADE.affiches[r:NextInteger(1, 3)]
+		d.Color3 = Color3.new(0.55, 0.55, 0.6) -- affiche délavée, pas plus claire que le mur
+		d.Parent = a
+		a.Parent = m
+	end
+	-- enseigne verticale lumineuse entre deux fenêtres
+	if etages >= 1 and r:NextNumber() < 0.35 then
+		local e = r:NextInteger(1, etages)
+		if not sousPub(e) then
+			local x = ({ 2, -2 })[r:NextInteger(1, 2)] * s
+			local b = Instance.new("Part")
+			b.Name = "EnseigneVerticale"
+			b.Anchored, b.CanCollide, b.CanQuery = true, false, false
+			b.Material = Enum.Material.SmoothPlastic
+			b.Color = Color3.fromRGB(14, 10, 22)
+			b.Size = Vector3.new(1, 3, 0.32)
+			b.CFrame = o * CFrame.new(x, e * 6 + 3.0, -0.17)
+			local g = Instance.new("SurfaceGui")
+			g.Face = Enum.NormalId.Front
+			g.LightInfluence = 0
+			g.Brightness = 1.6
+			g.CanvasSize = Vector2.new(128, 384)
+			local im = Instance.new("ImageLabel")
+			im.Size = UDim2.fromScale(1, 1)
+			im.BackgroundTransparency = 1
+			im.Image = IMAGES_FACADE.enseignes[r:NextInteger(1, 3)]
+			im.Parent = g
+			g.Parent = b
+			b.Parent = m
+		end
+	end
+	-- parabole sur le toit
+	if r:NextNumber() < 0.45 then
+		piece("Parabole", o * CFrame.new(r:NextNumber(-4, 4) * s, haut - 0.2, 0.6) * CFrame.Angles(0, math.rad(r:NextNumber(-35, 35)), 0))
+	end
+	-- faisceaux de câbles d'un bord à l'autre, en haut d'un étage (Beams : aucun triangle)
+	local nb = if etages >= 2 then r:NextInteger(0, 2) else 0
+	if nb > 0 then
+		local ancre = Instance.new("Part")
+		ancre.Name = "Cables"
+		ancre.Anchored, ancre.CanCollide, ancre.CanQuery, ancre.CanTouch = true, false, false, false
+		ancre.Transparency = 1
+		ancre.Size = Vector3.new(0.2, 0.2, 0.2)
+		ancre.CFrame = o
+		for _ = 1, nb do
+			local e = r:NextInteger(1, etages)
+			local y = e * 6 + 5.6
+			local fleche = r:NextNumber(0.5, 1.1)
+			for k = 0, r:NextInteger(1, 2) do
+				local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+				local z = -0.3 - 0.1 * k
+				-- axe des attaches vers le bas : les deux courbes de Bézier pendent
+				a0.CFrame = CFrame.new(-6 * s, y - 0.12 * k, z) * CFrame.Angles(0, 0, -math.pi / 2)
+				a1.CFrame = CFrame.new(6 * s, y - 0.12 * k, z) * CFrame.Angles(0, 0, -math.pi / 2)
+				a0.Parent, a1.Parent = ancre, ancre
+				local b = Instance.new("Beam")
+				b.Attachment0, b.Attachment1 = a0, a1
+				b.CurveSize0 = (fleche + 0.2 * k) * 1.33
+				b.CurveSize1 = -(fleche + 0.2 * k) * 1.33
+				b.Width0, b.Width1 = 0.09, 0.09
+				b.Segments = 12
+				b.FaceCamera = true
+				b.Color = ColorSequence.new(Color3.fromRGB(14, 14, 18))
+				b.LightInfluence = 1
+				b.Transparency = NumberSequence.new(0)
+				b.Parent = ancre
+			end
+		end
+		ancre.Parent = m
+	end
 end
 
 -- 5. Boutique (est) : le konbini 24/7 RIFT-MART (docs/NEXUS.md § 5.4, tour 5) ----------------------------
@@ -1967,6 +2091,7 @@ local function immeuble(f: Instance, x: number, z: number, w: number, d: number,
 				end
 			end
 			module("Mur_Corniche", o * CFrame.new(0, 6 + etages * 6, 0), teinte)
+			fouillisFacade(m, o, s, etages, sousPub)
 			if dchance(0.25) then
 				graffiti(m, o * CFrame.new(dchance(0.5) and 2 or -2, 6.9, -0.03), au(TAGS))
 			end
