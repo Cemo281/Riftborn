@@ -366,7 +366,7 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
 
 ### Forge : la fonderie TETSU FORGE (tour 6, design : `docs/NEXUS.md` § 5.3)
 
-- [ ] **T2c.18 : Bâtiment de l'usine**
+- [x] **T2c.18 : Bâtiment de l'usine** (fait le 2026-12-16 : asset 136367042039642, 2 206 triangles en 13 MeshParts ; ancres dans `Usine.Ancres`, voir `docs/NEXUS.md` § 5.3 ; rendus dans `Riftborn-references/visuels/forge/rendus/Q/`)
   - Scripts : `tools/blender_forge_usine.py` (nouveau), place : `ServerStorage.DecorModels.Nexus.Forge.Usine`
   - Dépend de : –
   - Contenu : halle en béton et tôle, toit en sheds avec verrières, 2 cheminées, porte de quai roulante à moitié levée, passerelles, escalier, tuyaux, rayures, panneaux キケン ; ancres `Ancre_EnseigneNom`, `Ancre_EnseigneKana`, `Ancre_Four`, `Ancre_PontRoulant`, `Ancre_Enclume`, `Ancre_Reacteur`, `Ancre_Fumee1`, `Ancre_Fumee2` ; moins de 7 000 triangles.

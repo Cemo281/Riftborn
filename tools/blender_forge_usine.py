@@ -31,9 +31,9 @@ MATIERES = {
     "Rayures": ("E0B020", "SmoothPlastic"),
     "Fond": ("26242A", "Concrete"),
     "Neon_Balise": ("FF3B5C", "Neon"),
-    "Neon_Fenetres": ("7E93B4", "Neon"),     # blanc bleuté froid : l'ambre reste au feu de la porte
+    "Neon_Fenetres": ("6A7C98", "Neon"),     # blanc bleuté froid : l'ambre reste au feu de la porte
     "Neon_Tiede": ("8C6E52", "Neon"),        # 1 ou 2 fenêtres tamisées, plus tièdes
-    "Neon_Verriere": ("8A4420", "Neon"),     # lueur du four derrière quelques carreaux des sheds
+    "Neon_Verriere": ("7A5226", "Neon"),     # lueur du four derrière quelques carreaux des sheds
     "Rapiece": ("3E5A5C", "CorrodedMetal"),  # plaques de tôle rapiécées (sarcelle passée), cabane du toit
     "Coulures": ("55301F", "CorrodedMetal"), # traînées de rouille (plus claires que le mur pour se lire la nuit)
 }
