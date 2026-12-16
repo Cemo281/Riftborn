@@ -14,6 +14,13 @@
 	  NexusGresille  Frequence (0,3)                 petits sauts par seconde
 	  NexusTapis     Vitesse (4), Longueur (10)      avance le long de son −Z puis revient au départ
 	  NexusBalance   Angle (25°), Periode (6 s), Axe ("Y")
+	  NexusVaVient   Amplitude (4), Periode (8 s), Axe ("X")  translation aller-retour (pont roulant)
+	  NexusFrappe    Course (2), Periode (2,4 s), Axe ("Y")   monte lentement, retombe d'un coup sur sa position
+	                 d'origine ; à l'impact, les ParticleEmitter nommés « Etincelles » sous l'objet émettent
+	                 `Gerbe` particules (30)
+	  NexusFeu       Min (0,55), Vitesse (6)          couleur et lumières qui vacillent comme un feu
+	  NexusClignote  Periode (1,4 s), Allume (0,18)   s'allume une fraction de la période (balise)
+	Les lumières d'une pièce sont ses enfants Light, et ceux de ses Attachments.
 	Rien n'est animé à plus de 250 studs de la caméra. Les morceaux qui arrivent ou repartent
 	avec le streaming sont pris et lâchés automatiquement.
 ]]
@@ -28,8 +35,11 @@ local NexusDecor = {}
 
 local DISTANCE_MAX = 250
 local FONDU = 1.2
-local TAGS = { "NexusTourne", "NexusFlotte", "NexusPulse", "NexusGresille", "NexusTapis", "NexusBalance" }
-local MOUVEMENT = { "NexusTourne", "NexusFlotte", "NexusTapis", "NexusBalance", "NexusGresille" }
+local TAGS = {
+	"NexusTourne", "NexusFlotte", "NexusPulse", "NexusGresille", "NexusTapis", "NexusBalance",
+	"NexusVaVient", "NexusFrappe", "NexusFeu", "NexusClignote",
+}
+local MOUVEMENT = { "NexusTourne", "NexusFlotte", "NexusTapis", "NexusBalance", "NexusGresille", "NexusVaVient", "NexusFrappe" }
 
 -- Animation du décor ------------------------------------------------------------------
 
@@ -49,10 +59,14 @@ type Entree = {
 	phase: number,
 	bouge: boolean,
 	pulse: boolean,
+	feu: boolean,
+	clignote: boolean,
 	gresille: boolean,
 	glitchFin: number,
 	glitchDecalage: Vector3,
 	glitchProchain: number,
+	frappeAvant: number, -- position dans le cycle de NexusFrappe à l'image précédente
+	etincelles: { ParticleEmitter },
 }
 
 local entrees: { [Instance]: Entree } = {}
@@ -102,6 +116,12 @@ local function lire(inst: Instance): Entree?
 				table.insert(lights, { light = l, brightness = l.Brightness })
 			elseif l:IsA("SurfaceGui") then
 				table.insert(guis, l)
+			elseif l:IsA("Attachment") then
+				for _, la in l:GetChildren() do
+					if la:IsA("Light") then
+						table.insert(lights, { light = la, brightness = la.Brightness })
+					end
+				end
 			end
 		end
 		table.insert(pieces, {
@@ -119,6 +139,12 @@ local function lire(inst: Instance): Entree?
 			bouge = true
 		end
 	end
+	local etincelles = {}
+	for _, d in inst:GetDescendants() do
+		if d:IsA("ParticleEmitter") and d.Name == "Etincelles" then
+			table.insert(etincelles, d)
+		end
+	end
 	local pos = pivot.Position
 	return {
 		inst = inst,
@@ -128,10 +154,14 @@ local function lire(inst: Instance): Entree?
 		phase = attr(inst, "Phase", (math.sin(pos.X * 12.9898 + pos.Z * 78.233) * 43758.5453) % 1),
 		bouge = bouge,
 		pulse = inst:HasTag("NexusPulse"),
+		feu = inst:HasTag("NexusFeu"),
+		clignote = inst:HasTag("NexusClignote"),
 		gresille = inst:HasTag("NexusGresille"),
 		glitchFin = 0,
 		glitchDecalage = Vector3.zero,
 		glitchProchain = 0,
+		frappeAvant = 0,
+		etincelles = etincelles,
 	}
 end
 
@@ -191,6 +221,37 @@ local function mouvement(e: Entree, t: number): CFrame
 		local a = math.rad(angle) * math.sin((t / periode + e.phase) * 2 * math.pi)
 		cf = cf * CFrame.fromAxisAngle(axe(attr(inst, "Axe", "Y")), a)
 	end
+	if inst:HasTag("NexusVaVient") then
+		local amplitude = attr(inst, "Amplitude", 4)
+		local periode = attr(inst, "Periode", 8)
+		-- sinus : ralentit aux deux bouts comme un vrai pont roulant
+		cf = cf * CFrame.new(axe(attr(inst, "Axe", "X")) * amplitude * math.sin((t / periode + e.phase) * 2 * math.pi))
+	end
+	if inst:HasTag("NexusFrappe") then
+		local periode = attr(inst, "Periode", 2.4)
+		local course = attr(inst, "Course", 2)
+		local u = (t / periode + e.phase) % 1
+		-- 0 → 0,62 : monte en douceur ; 0,62 → 0,7 : tenu en haut ; 0,7 → 0,76 : chute ; puis posé sur l'enclume
+		local h
+		if u < 0.62 then
+			local s = u / 0.62
+			h = s * s * (3 - 2 * s)
+		elseif u < 0.7 then
+			h = 1
+		elseif u < 0.76 then
+			local s = (u - 0.7) / 0.06
+			h = 1 - s * s
+		else
+			h = 0
+		end
+		if u >= 0.76 and (e.frappeAvant < 0.76 or e.frappeAvant > u) then
+			for _, em in e.etincelles do
+				em:Emit(attr(inst, "Gerbe", 30))
+			end
+		end
+		e.frappeAvant = u
+		cf = cf * CFrame.new(axe(attr(inst, "Axe", "Y")) * course * h)
+	end
 	if e.gresille then
 		if t >= e.glitchProchain then
 			-- sauts au hasard : en moyenne `Frequence` par seconde
@@ -229,16 +290,27 @@ local function pas()
 				table.insert(cfAMouvoir, cf * pc.offset)
 			end
 		end
-		if e.pulse or e.gresille then
+		local lumineux = e.pulse or e.feu or e.clignote
+		if lumineux or e.gresille then
 			local k = 1
 			if e.pulse then
 				local periode = attr(inst, "Periode", 2)
 				local mini = attr(inst, "Min", 0.4)
 				k = mini + (1 - mini) * (0.5 + 0.5 * math.sin((t / periode + e.phase) * 2 * math.pi))
+			elseif e.feu then
+				-- bruit lissé à deux fréquences : des vagues lentes et des sautes rapides
+				local vitesse = attr(inst, "Vitesse", 6)
+				local mini = attr(inst, "Min", 0.55)
+				local b = math.noise(t * vitesse * 0.25, e.phase * 37) + 0.5 * math.noise(t * vitesse, e.phase * 91)
+				k = math.clamp(0.8 + 0.5 * b, mini, 1)
+			elseif e.clignote then
+				local periode = attr(inst, "Periode", 1.4)
+				local allume = attr(inst, "Allume", 0.18)
+				k = if (t / periode + e.phase) % 1 < allume then 1 else 0.15
 			end
 			local eteint = e.gresille and t < e.glitchFin
 			for _, pc in e.pieces do
-				if e.pulse then
+				if lumineux then
 					pc.part.Color = Color3.new(pc.color.R * k, pc.color.G * k, pc.color.B * k)
 					for _, l in pc.lights do
 						l.light.Brightness = l.brightness * k

@@ -1222,112 +1222,223 @@ morceau("Portes", function(f)
 	enseigne(f, "PORTES DES FAILLES", Vector3.new(0, 44, -132), Vector3.new(0, 44, 0), 64, 8)
 end)
 
--- 4. Forge (ouest) ------------------------------------------------------------------
+-- 4. Forge (ouest) : la fonderie TETSU FORGE (docs/NEXUS.md § 5.3, tour 6) -----------------------------------
+-- Bâtiment du lot Q (ServerStorage.DecorModels.Nexus.Forge.Usine, tools/blender_forge_usine.py) : façade à 6 studs
+-- du repère Nexus.Jeu.Stations.Forge.Comptoir (section 9, qui ne bouge pas), qui tombe sous l'auvent du guichet.
+-- Machines et enseignes du lot R posées sur les ancres du modèle (ou à leur place, repère Usine) ; un modèle
+-- absent est sauté. Lumières, fumée et braises ici ; leurs mouvements côté client (Controllers/NexusDecor).
 morceau("Forge", function(f)
 	part(f, Vector3.new(60, 4, 60), P(-104, -2, 0), hex("9C8F80"), M.Slate).Name = "Sol" -- dalles de pierre chaude
-	-- halle 44 × 36, ouverte à l'est : piliers, poutres, toit à moitié effondré
-	local hx, hz = -108, 0
-	part(f, Vector3.new(2, 18, 36), P(hx - 22, 9, hz), C.metal, M.Metal)
-	part(f, Vector3.new(44, 18, 2), P(hx, 9, hz - 18), C.metal, M.Metal)
-	part(f, Vector3.new(30, 18, 2), P(hx - 7, 9, hz + 18), C.metal, M.Metal)
-	-- mur sud cassé
-	part(f, Vector3.new(14, 7, 2), P(hx + 15, 3.5, hz + 18), C.metal, M.Metal)
-	for _, z in { -18, -6, 6, 18 } do
-		part(f, Vector3.new(2.4, 20, 2.4), P(hx + 22, 10, hz + z), C.metalUse, M.Metal)
+	local FORGE = game:GetService("ServerStorage").DecorModels.Nexus:FindFirstChild("Forge")
+	if not (FORGE and FORGE:FindFirstChild("Usine")) then
+		return
 	end
-	for i = 0, 5 do
-		local x = hx - 20 + i * 8
-		deco(part(f, Vector3.new(1.2, 1.6, 38), P(x, 19.5, hz), C.metal, M.Metal), true)
+	-- pivot : au sol, au milieu de la façade (x = −86), −Z vers la place (est) ; +X du modèle = sud
+	local pivot = CFrame.lookAt(V(-86, 0, 0), V(-85, 0, 0))
+	local usine = FORGE.Usine:Clone()
+	usine:PivotTo(pivot)
+	usine.Parent = f
+	local function L(x: number, y: number, z: number): CFrame
+		return pivot * CFrame.new(x, y, z)
 	end
-	part(f, Vector3.new(26, 1, 38), P(hx - 9, 20.8, hz), C.metal, M.CorrodedMetal)
-	-- plaques tombées (la moitié est du toit)
-	deco(part(f, Vector3.new(12, 0.8, 14), P(hx + 12, 3, hz - 10) * CFrame.Angles(0.15, 0.3, 0.5), C.metal, M.CorrodedMetal), true)
-	deco(part(f, Vector3.new(10, 0.8, 9), P(hx + 16, 1.2, hz + 11) * CFrame.Angles(-0.1, -0.2, 0.2), C.metal, M.CorrodedMetal), true)
-	-- foyer d'énergie dans sa cage
-	local foyer = cylindre(f, 10, 6, P(hx - 4, 5, hz), C.cyan, M.Neon)
-	deco(foyer).Name = "Foyer"
-	lumiere(foyer, C.cyan, 35, 3)
-	tag(foyer, "NexusPulse", { Periode = 1.6, Min = 0.5 })
-	for k = 0, 7 do
-		local a = k * math.pi / 4
-		part(f, Vector3.new(0.5, 12, 0.5), P(hx - 4 + math.cos(a) * 4, 6, hz + math.sin(a) * 4), C.metal, M.Metal)
+	if usine:FindFirstChild("Beton") then
+		(usine.Beton :: MeshPart).MaterialVariant = "NexusBeton"
 	end
-	for _, y in { 0.5, 6, 11.5 } do
-		couronne(f, P(hx - 4, y, hz), 3.6, 4.4, 0.5, 1, 12, C.metalUse, M.Metal)
-	end
-	local etincelles = part(f, Vector3.new(2, 1, 2), P(hx - 4, 11, hz), C.cyan, M.SmoothPlastic)
-	etincelles.Transparency = 1
-	deco(etincelles)
-	particules(etincelles, {
-		Color = ColorSequence.new(C.holo, C.neon),
-		Size = NumberSequence.new(0.3, 0),
-		Lifetime = NumberRange.new(0.6, 1.2),
-		Rate = 30,
-		Speed = NumberRange.new(8, 14),
-		SpreadAngle = Vector2.new(35, 35),
-		Acceleration = Vector3.new(0, -25, 0),
-		EmissionDirection = Enum.NormalId.Top,
-	})
-	-- enclume, lame bleue posée dessus
-	part(f, Vector3.new(3, 3, 5), P(hx + 6, 1.5, hz), C.metal, M.Metal)
-	part(f, Vector3.new(4, 1.5, 7), P(hx + 6, 3.75, hz), C.metalUse, M.Metal)
-	part(f, Vector3.new(3, 1.2, 2), P(hx + 6, 3.6, hz + 4.2), C.metalUse, M.Metal) -- bigorne
-	local lame = neon(f, Vector3.new(0.6, 0.15, 6), P(hx + 6, 4.6, hz) * CFrame.Angles(0, 0.2, 0), C.cyan)
-	tag(lame, "NexusPulse", { Periode = 2.2, Min = 0.5 })
-	-- 2 bras mécaniques au plafond, qui se balancent au-dessus de l'enclume
-	for s = -1, 1, 2 do
-		local bras = modele(f, "BrasMecanique")
-		local pivot = P(hx + 6, 19, hz + s * 7)
-		part(bras, Vector3.new(2.4, 1.2, 2.4), pivot, C.metalUse, M.Metal)
-		part(bras, Vector3.new(1, 8, 1), pivot * CFrame.new(0, -4.5, 0), C.metal, M.Metal)
-		part(bras, Vector3.new(1.6, 1.6, 1.6), pivot * CFrame.new(0, -9, 0), C.metalUse, M.Metal)
-		part(bras, Vector3.new(0.8, 5, 0.8), pivot * CFrame.new(0, -9, -s * 2.2) * CFrame.Angles(s * 0.9, 0, 0), C.metal, M.Metal)
-		for k = -1, 1, 2 do
-			part(bras, Vector3.new(0.3, 2, 0.6), pivot * CFrame.new(k * 0.5, -12.3, -s * 4) * CFrame.Angles(0, 0, k * 0.3), C.metal, M.Metal)
+	local ancres = usine.Ancres
+
+	-- lumières (une Part invisible par lumière ; les Light sont animées par NexusDecor)
+	local function lampe(nom: string, cf: CFrame, sorte: string, couleur: Color3, portee: number, eclat: number, angle: number?): Part
+		local p = part(f, Vector3.new(1, 1, 0.2), cf, couleur, M.SmoothPlastic)
+		p.Name = nom
+		p.Transparency = 1
+		deco(p)
+		local l = Instance.new(sorte) :: any
+		l.Color = couleur
+		l.Range = portee
+		l.Brightness = eclat
+		l.Shadows = false
+		if angle then
+			l.Face = Enum.NormalId.Front
+			l.Angle = angle
 		end
-		neon(bras, Vector3.new(0.3, 0.3, 0.3), pivot * CFrame.new(0, -9, 0.85), C.cyan)
-		for _, p in bras:GetChildren() do
-			deco(p :: BasePart, true)
+		l.Parent = p
+		return p
+	end
+	local feu = hex("FF7A2F")
+	-- le four éclaire la niche et déborde sur la cour par la porte de quai (source principale du lieu)
+	tag(lampe("LueurFour", L(15.5, 3.5, 3.2), "PointLight", feu, 20, 3), "NexusFeu", { Min = 0.55, Vitesse = 5 })
+	tag(lampe("LueurPorte", L(14.5, 6.5, 1.0) * CFrame.Angles(math.rad(-40), 0, 0), "SurfaceLight", feu, 22, 1.6, 75), "NexusFeu", { Min = 0.6, Vitesse = 4 })
+	-- guichet : lampe froide sous l'auvent
+	lampe("LumiereGuichet", L(0, 4.2, -4), "PointLight", hex("DCEBFF"), 10, 0.9)
+	-- fenêtres de l'annexe et lueur des sheds (faibles)
+	lampe("LumiereAnnexe", L(-15, 10, -2), "PointLight", hex("8FA6C8"), 14, 0.5)
+	tag(lampe("LueurSheds", L(8, 21, 17), "PointLight", hex("E8A05A"), 18, 0.6), "NexusFeu", { Min = 0.5, Vitesse = 2 })
+
+	-- balises rouges des cheminées : la pièce Neon_Balise clignote, une lumière par cheminée
+	local balise = usine:FindFirstChild("Neon_Balise") :: BasePart?
+	if balise then
+		for _, x in { 17, 9 } do
+			local a = Instance.new("Attachment")
+			a.Name = "Balise"
+			a.WorldPosition = L(x, 36.3, 26.1).Position
+			a.Parent = balise
+			local l = Instance.new("PointLight")
+			l.Color = C.alerte
+			l.Range = 12
+			l.Brightness = 3
+			l.Shadows = false
+			l.Parent = a
 		end
-		bras.WorldPivot = pivot
-		tag(bras, "NexusBalance", { Angle = 22, Periode = 7, Axe = "X", Phase = s > 0 and 0.5 or 0 })
+		tag(balise, "NexusClignote", { Periode = 1.6, Allume = 0.2 })
 	end
-	-- râteliers d'armes (mur nord) : épées, lances, katanas
-	for k = 0, 2 do
-		local x = hx - 16 + k * 10
-		part(f, Vector3.new(8, 0.6, 1), P(x, 2, hz - 16.4), C.metal, M.Metal)
-		part(f, Vector3.new(8, 0.6, 1), P(x, 7, hz - 16.4), C.metal, M.Metal)
-		for w = 0, 3 do
-			local wx = x - 3 + w * 2
-			local long = k == 1 and 8 or 5
-			part(f, Vector3.new(0.3, long, 0.15), P(wx, 1.5 + long / 2, hz - 16.1), C.metalUse, M.Metal)
-			part(f, Vector3.new(1, 0.3, 0.3), P(wx, 2.3, hz - 16), C.metal, M.Metal)
+
+	-- fumée et braises des cheminées (aux ancres Ancre_Fumee1 et Ancre_Fumee2)
+	for k, nom in { "Ancre_Fumee1", "Ancre_Fumee2" } do
+		local ancre = ancres:FindFirstChild(nom) :: Attachment?
+		if not ancre then
+			continue
+		end
+		local bouche = part(f, Vector3.new(2.4, 0.2, 2.4), CFrame.new(ancre.WorldPosition), C.metal, M.SmoothPlastic)
+		bouche.Name = "Fumee" .. k
+		bouche.Transparency = 1
+		deco(bouche)
+		local fumee = particules(bouche, {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			LightEmission = 0,
+			LightInfluence = 0.6,
+			Color = ColorSequence.new(hex("4A4058"), hex("2A2436")),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.6, 0.75), NumberSequenceKeypoint.new(1, 1) }),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(1, 11) }),
+			Lifetime = NumberRange.new(7, 10),
+			Rate = 3,
+			Speed = NumberRange.new(3, 5),
+			SpreadAngle = Vector2.new(12, 12),
+			Acceleration = Vector3.new(0, 0.4, 0) + pivot.RightVector * 0.8, -- le vent pousse la fumée vers le sud
+			RotSpeed = NumberRange.new(-15, 15),
+			Rotation = NumberRange.new(0, 360),
+			EmissionDirection = Enum.NormalId.Top,
+		})
+		fumee.Name = "Fumee"
+		local braises = particules(bouche, {
+			Color = ColorSequence.new(hex("FFB15A"), feu),
+			Size = NumberSequence.new(0.25, 0),
+			Lifetime = NumberRange.new(1.8, 3),
+			Rate = 6,
+			Speed = NumberRange.new(5, 9),
+			SpreadAngle = Vector2.new(25, 25),
+			Acceleration = Vector3.new(0, -2, 0) + pivot.RightVector * 1.2,
+			EmissionDirection = Enum.NormalId.Top,
+		})
+		braises.Name = "Braises"
+		-- lueur du feu au fond de la bouche
+		tag(lampe("LueurCheminee" .. k, CFrame.new(ancre.WorldPosition + Vector3.new(0, 1, 0)), "PointLight", feu, 8, 1.2), "NexusFeu", { Min = 0.4, Vitesse = 3 })
+	end
+
+	-- machines et enseignes du lot R : sur une ancre du modèle, ou à leur place dans le repère Usine
+	local PLACES = {
+		Four = "Ancre_Four",
+		Enclume = "Ancre_Enclume",
+		PontRoulant = "Ancre_PontRoulant",
+		Reacteur = "Ancre_Reacteur",
+		Enseigne_Nom = "Ancre_EnseigneNom",
+		Enseigne_Kana = "Ancre_EnseigneKana",
+		MarteauPilon = Vector3.new(23, 0, -4.5),
+		BrasRobot = Vector3.new(7.5, 0, -4),
+		Cuve = Vector3.new(-9, 0, -3.5),
+		Ratelier = Vector3.new(-21, 0, -0.7),
+	}
+	local poses: { [string]: Model } = {}
+	for nom, ou in PLACES do
+		local src = FORGE:FindFirstChild(nom)
+		if not (src and src:IsA("Model")) then
+			continue
+		end
+		local cf
+		if typeof(ou) == "string" then
+			local a = ancres:FindFirstChild(ou) :: Attachment?
+			if not a then
+				continue
+			end
+			cf = a.WorldCFrame
+		else
+			cf = L(ou.X, ou.Y, ou.Z)
+		end
+		local m = src:Clone()
+		m:PivotTo(cf)
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+			end
+		end
+		m.Parent = f
+		poses[nom] = m
+	end
+
+	-- parties mobiles (noms du contrat R → S) : un Model tagué par mouvement, réglages par défaut
+	-- tant que le lot R n'a pas donné ses axes et amplitudes
+	local function mobile(m: Model?, noms: { string }, nomMobile: string): Model?
+		if not m then
+			return nil
+		end
+		local morceaux = {}
+		for _, n in noms do
+			local d = m:FindFirstChild(n, true)
+			if d then
+				table.insert(morceaux, d)
+			end
+		end
+		if #morceaux == 0 then
+			return nil
+		end
+		local g = modele(m, nomMobile)
+		for _, d in morceaux do
+			d.Parent = g
+		end
+		g.WorldPivot = (morceaux[1] :: any):IsA("Model") and (morceaux[1] :: Model):GetPivot() or (morceaux[1] :: BasePart).CFrame
+		return g
+	end
+	local chariot = mobile(poses.PontRoulant, { "Chariot", "Creuset" }, "Mobile_Chariot")
+	if chariot then
+		tag(chariot, "NexusVaVient", { Amplitude = 4, Periode = 9, Axe = "X" })
+	end
+	local tete = mobile(poses.MarteauPilon, { "Tete" }, "Mobile_Tete")
+	if tete then
+		tag(tete, "NexusFrappe", { Course = 2.5, Periode = 2.4, Axe = "Y", Gerbe = 30 })
+		local point = part(tete, Vector3.new(1, 0.2, 1), tete:GetPivot(), feu, M.SmoothPlastic)
+		point.Name = "Impact"
+		point.Transparency = 1
+		deco(point)
+		particules(point, {
+			Color = ColorSequence.new(hex("FFD27A"), feu),
+			Size = NumberSequence.new(0.3, 0),
+			Lifetime = NumberRange.new(0.4, 0.9),
+			Rate = 0,
+			Speed = NumberRange.new(10, 18),
+			SpreadAngle = Vector2.new(70, 70),
+			Acceleration = Vector3.new(0, -40, 0),
+		}).Name = "Etincelles"
+	end
+	for k, n in { "Bras_1", "Bras_2" } do
+		local b = mobile(poses.BrasRobot, { n }, "Mobile_" .. n)
+		if b then
+			tag(b, "NexusBalance", { Angle = 18, Periode = 6, Axe = "Z", Phase = k * 0.3 })
 		end
 	end
-	-- cuves de refroidissement (liquide bleu)
-	for k, z in { -10, 10 } do
-		cylindre(f, 4, 5, P(hx - 16, 2, hz + z), C.metal, M.Metal)
-		local liquide = neon(f, Vector3.new(0.2, 4.4, 4.4), P(hx - 16, 4.05, hz + z) * CFrame.Angles(0, 0, math.rad(90)), C.neon)
-		liquide.Shape = Enum.PartType.Cylinder
-		tag(liquide, "NexusPulse", { Periode = 3, Min = 0.6, Phase = k * 0.4 })
+	if poses.Reacteur then
+		for _, p in poses.Reacteur:GetDescendants() do
+			if p:IsA("BasePart") and p.Material == M.Neon then
+				tag(p, "NexusPulse", { Periode = 2.6, Min = 0.5 })
+			end
+		end
 	end
-	-- cheminée qui crache des étincelles bleues
-	cylindre(f, 30, 4, P(hx - 18, 15, hz + 14), C.metal, M.CorrodedMetal)
-	local bouche = neon(f, Vector3.new(0.4, 4.2, 4.2), P(hx - 18, 30.1, hz + 14) * CFrame.Angles(0, 0, math.rad(90)), C.cyan)
-	bouche.Shape = Enum.PartType.Cylinder
-	particules(bouche, {
-		Color = ColorSequence.new(C.cyan, C.neon),
-		Size = NumberSequence.new(0.35, 0),
-		Lifetime = NumberRange.new(1.5, 2.5),
-		Rate = 12,
-		Speed = NumberRange.new(5, 9),
-		SpreadAngle = Vector2.new(20, 20),
-		Acceleration = Vector3.new(1, -3, 0),
-		EmissionDirection = Enum.NormalId.Right,
-	})
-	-- écran au-dessus de l'établi (le Comptoir est dans Nexus.Jeu.Stations.Forge)
-	ecranHolo(f, CFrame.lookAt(V(-80, 6, 0), V(0, 6, 0)), 6, 3, "FORGE\n▮▯ ⟡ ▯▮")
-	enseigne(f, "FORGE", Vector3.new(-85, 24, 0), Vector3.new(0, 24, 0), 22, 5)
+	local nomEns = poses.Enseigne_Nom
+	if nomEns then
+		tag(nomEns:FindFirstChild("Lettre_3") or nomEns, "NexusGresille", { Frequence = 0.2 })
+		lampe("LumiereEnseigne", ancres.Ancre_EnseigneNom.WorldCFrame * CFrame.new(0, 0, -1.5), "PointLight", feu, 20, 1)
+	end
+	if poses.Enseigne_Kana then
+		lampe("LumiereKana", ancres.Ancre_EnseigneKana.WorldCFrame * CFrame.new(0, 0, -1.5), "PointLight", C.cyan, 14, 0.9)
+	end
 end)
 
 -- Murs du kit : 3 versions de la texture par module (taches, fissures et affiches à d'autres endroits, 2026-12-16,
