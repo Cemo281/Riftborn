@@ -1351,6 +1351,27 @@ morceau("Forge", function(f)
 		tag(lampe("LueurCheminee" .. k, CFrame.new(ancre.WorldPosition + Vector3.new(0, 1, 0)), "PointLight", feu, 8, 1.2), "NexusFeu", { Min = 0.4, Vitesse = 3 })
 	end
 
+	-- fûts des cheminées lisibles la nuit : reflet du feu de la bouche sur le haut, colliers et échelons d'acier clair
+	-- qui accrochent la lumière (fût d'acier de rayon 1,3 de y 26 à 36, centres en x 17 et 9, z 28 du repère Usine)
+	local acierClair = hex("8A8F99")
+	for k, cx in { 17, 9 } do
+		tag(lampe("RefletFut" .. k, L(cx, 34.6, 28 - 2.6), "PointLight", feu, 7, 1.6), "NexusFeu", { Min = 0.45, Vitesse = 3 })
+		for _, y in { 33.2, 29 } do
+			local collier = cylindre(f, 0.3, 2.85, L(cx, y, 28), acierClair, M.Metal)
+			collier.Name = "Collier"
+			deco(collier)
+		end
+		if k == 2 then
+			-- échelle à crinoline côté place (montants et échelons)
+			for _, dx in { -0.4, 0.4 } do
+				deco(part(f, Vector3.new(0.12, 9.4, 0.12), L(cx + dx, 30.9, 28 - 1.55), acierClair, M.Metal)).Name = "Echelle"
+			end
+			for y = 26.6, 35.4, 0.8 do
+				deco(part(f, Vector3.new(0.8, 0.08, 0.08), L(cx, y, 28 - 1.55), acierClair, M.Metal)).Name = "Echelle"
+			end
+		end
+	end
+
 	-- machines et enseignes du lot R : sur une ancre du modèle, ou à leur place dans le repère Usine
 	local PLACES = {
 		Four = "Ancre_Four",
