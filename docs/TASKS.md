@@ -353,12 +353,12 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
   - Dépend de : –
   - Contenu : glyphes en double trait sur grille (A à Z, 0 à 9, `-`, `/`, `+`, `·`, et les katakana リフトマー), rendu Pillow pour validation ; puis tubes 3D dans Blender (tube à 6 faces, une MeshPart par lettre `Lettre_<n>`, électrodes et retours sombres, cadre, équerres et câbles en métal) ; pictogramme ramen ; import par Open Cloud.
   - Test : planche de la police validée par le développeur avant Blender ; rendus Blender validés ; triangles comptés ; modèles rangés avec le bon pivot.
-- [ ] **T2c.16 : Bâtiment du konbini et intégration**
+- [x] **T2c.16 : Bâtiment du konbini et intégration** (fait le 2026-12-16 : bâtiment Blender posé face à la place, étages du kit, collisions en un bloc, lumières de vitrine et de bandeau, flaques ; enseignes et pictogramme sur les ancres, `NexusGresille` sur le I de RIFT et le ト ; abords posés en section 5 de `nexus.luau` ; testé en Play : invite F du comptoir qui ouvre la fenêtre BOUTIQUE, captures de nuit, aucune erreur ; rendus dans `Riftborn-references/visuels/boutique/rendus/O/`)
   - Scripts : `tools/blender_konbini.py` (nouveau), `tools/map/nexus.luau` (section 5 seulement), place : `Workspace.Nexus`, `ServerStorage.DecorModels.Nexus.Boutique.Konbini`
   - Dépend de : – (pose les modèles de T2c.15 et T2c.17 quand ils sont livrés)
   - Contenu : rez-de-chaussée vitré du kit élargi, intérieur éclairé (étagères, frigos, caisse), guichet de nuit, rideau, grille, auvent ; remplace les conteneurs ; pose les enseignes, le pictogramme et les abords à leurs ancres ; tags d'animation.
   - Test : `Nexus.Jeu.Stations.Boutique.Comptoir` n'a pas bougé et l'invite F marche ; captures en Play (de la place, de près, de nuit) ; FPS stable ; le développeur valide.
-- [ ] **T2c.17 : Abords du konbini**
+- [x] **T2c.17 : Abords du konbini** (fait le 2026-12-16 : asset 112665261037408, 9 modèles dans `DecorModels.Nexus.Boutique.Abords`, tous sous 800 triangles ; pivots du kit, face vers −Z ; mise en place depuis le FBX : tailles ÷ 100, position = (−x, z, y) du centre Blender, sans rotation ; panneaux ajoutés dans Roblox : marque SYNTH·EAU et vitre du distributeur, ardoise « OUVERT 24H » du chevalet ; lanternes en `NexusBalance`, une guirlande en `NexusPulse`)
   - Scripts : `tools/blender_konbini_abords.py` (nouveau), place : `ServerStorage.DecorModels.Nexus.Boutique.Abords`
   - Dépend de : –
   - Contenu : distributeur de boissons (écran `Neon` à part), lanternes en papier ambre, caisses de livraison, poubelles et sacs, chevalet « OUVERT 24H » (SurfaceGui), affichettes ; pivot en bas, −Z vers la rue (convention du kit).
