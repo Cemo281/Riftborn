@@ -2712,48 +2712,37 @@ end
 
 -- 10. Ambiance (appliquée côté client par Controllers/NexusDecor) ---------------------------
 -- Attributs = propriétés de Lighting ; enfants = effets copiés dans Lighting (Clouds : Terrain).
--- 2026-12-09 (soir) : retour à la nuit, ambiance façon Blade Runner (référence du développeur : ville de nuit
--- vue d'en haut, ciel bleu nuit chargé, fenêtres allumées par milliers, néons rose-magenta et bleus saturés).
--- (Le matin du même jour, l'ambiance était « plein jour sous un plafond de nuages noirs ».)
+-- Une propriété absente reprend sa valeur par défaut (NexusDecor, DEFAUTS).
+-- 2026-12-17 (T2c.23) : crépuscule de 17 h 43 de la maquette Bas-Fonds validée (maquette/README.md,
+-- captures maquette/docs/*Soir.jpg) : ciel bleu-sarcelle du skybox par défaut, brume rose-orangée
+-- épaisse qui noie la ville au loin, soleil couchant orangé, rues sombres où les néons restent lisibles.
+-- Pas d'Atmosphere : avec elle, FogStart/FogEnd ne comptent plus, et sa brume (teintée par le ciel)
+-- ne rend ni les façades saumon du lointain ni le ciel bleu au-dessus (5 réglages essayés). Le brouillard
+-- classique de la maquette les rend tels quels. Pas de nuages (ceux du skybox suffisent), pas de correction
+-- de couleur. (Avant : nuit façon Blade Runner, ClockTime 0,5, brume bleue, Bloom 1,1.)
 do
 	local ambiance = Instance.new("Configuration")
 	ambiance.Name = "Ambiance"
-	ambiance:SetAttribute("ClockTime", 0.5)
-	ambiance:SetAttribute("GeographicLatitude", 35)
-	ambiance:SetAttribute("Brightness", 1)
-	ambiance:SetAttribute("ExposureCompensation", 0.2)
-	ambiance:SetAttribute("Ambient", hex("2A2050"))
-	ambiance:SetAttribute("OutdoorAmbient", hex("3A2E6E"))
-	ambiance:SetAttribute("ColorShift_Top", hex("6A5CFF"))
-	ambiance:SetAttribute("EnvironmentDiffuseScale", 0.4)
-	ambiance:SetAttribute("EnvironmentSpecularScale", 0.8)
-	local atmo = Instance.new("Atmosphere")
-	-- brume bleue légère : les gratte-ciel de la ville haute restent visibles au loin
-	atmo.Density = 0.27
-	atmo.Offset = 0.05
-	atmo.Color = hex("3C3CB8")
-	atmo.Decay = hex("160E3A")
-	atmo.Glare = 0.4
-	atmo.Haze = 1.6
-	atmo.Parent = ambiance
-	local nuages = Instance.new("Clouds")
-	nuages.Cover = 0.75
-	nuages.Density = 0.7
-	nuages.Color = hex("2A2A5A")
-	nuages.Parent = ambiance
+	ambiance:SetAttribute("ClockTime", 17.72)
+	ambiance:SetAttribute("GeographicLatitude", 41.7333)
+	ambiance:SetAttribute("Brightness", 2.3)
+	ambiance:SetAttribute("ExposureCompensation", -0.32)
+	ambiance:SetAttribute("Ambient", Color3.fromRGB(53, 45, 65))
+	ambiance:SetAttribute("OutdoorAmbient", Color3.fromRGB(86, 83, 115))
+	ambiance:SetAttribute("ColorShift_Top", Color3.fromRGB(255, 136, 68))
+	ambiance:SetAttribute("ColorShift_Bottom", Color3.new(0, 0, 0))
+	ambiance:SetAttribute("EnvironmentDiffuseScale", 0)
+	ambiance:SetAttribute("EnvironmentSpecularScale", 0)
+	ambiance:SetAttribute("FogColor", Color3.fromRGB(172, 113, 107))
+	ambiance:SetAttribute("FogStart", 55)
+	ambiance:SetAttribute("FogEnd", 530)
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 1.1
-	bloom.Size = 30
-	bloom.Threshold = 0.85
+	bloom.Intensity = 0.33
+	bloom.Size = 26
+	bloom.Threshold = 1
 	bloom.Parent = ambiance
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Contrast = 0.2
-	cc.Saturation = 0.25
-	cc.TintColor = hex("D8D0FF")
-	cc.Parent = ambiance
+	-- ciel par défaut de Roblox (soleil couchant, nuages peints), comme dans la maquette
 	local ciel = Instance.new("Sky")
-	ciel.CelestialBodiesShown = false
-	ciel.StarCount = 800
 	ciel.Parent = ambiance
 	ambiance.Parent = nexus
 end

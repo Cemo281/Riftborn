@@ -472,9 +472,35 @@ local PROPRIETES_EFFETS: { [string]: { string } } = {
 }
 -- Un fondu de ClockTime ferait passer le soleil par midi : on la change d'un coup.
 local INSTANTANE = { ClockTime = true }
+-- Valeur d'une propriété de Lighting quand l'ambiance de la zone ne la donne pas : sans cela,
+-- un réglage d'une zone (brouillard, teinte du soleil) restait dans l'autre (T2c.23).
+local DEFAUTS: { [string]: any } = {
+	GeographicLatitude = 41.7333,
+	Brightness = 2,
+	ExposureCompensation = 0,
+	Ambient = Color3.fromRGB(70, 70, 70),
+	OutdoorAmbient = Color3.fromRGB(128, 128, 128),
+	ColorShift_Top = Color3.new(0, 0, 0),
+	ColorShift_Bottom = Color3.new(0, 0, 0),
+	EnvironmentDiffuseScale = 1,
+	EnvironmentSpecularScale = 1,
+	FogColor = Color3.fromRGB(192, 192, 192),
+	FogStart = 0,
+	FogEnd = 100000,
+}
 
 local tweens: { Tween } = {}
 local zoneAppliquee: string? = nil
+
+-- Effets gérés ici : ceux de la place (présents au chargement du module, avant tout init) et
+-- nos copies. Les effets des autres controllers (flash d'impact, flou de course) ne sont pas touchés.
+local geres: { [Instance]: boolean } = {}
+local function gerer(c: Instance)
+	geres[c] = true
+	c.Destroying:Once(function()
+		geres[c] = nil
+	end)
+end
 
 local function source(zone: string): Instance?
 	local map = workspace:FindFirstChild(if zone == "Mission" then "VilleEnvahie" else "Nexus")
@@ -483,6 +509,14 @@ end
 
 local function estEffet(c: Instance): boolean
 	return c:IsA("Atmosphere") or c:IsA("Sky") or c:IsA("PostEffect") or c:IsA("Clouds")
+end
+
+for _, cont in { Lighting, workspace.Terrain } :: { Instance } do
+	for _, c in cont:GetChildren() do
+		if estEffet(c) then
+			gerer(c)
+		end
+	end
 end
 
 local function tween(inst: Instance, buts: { [string]: any })
@@ -505,7 +539,11 @@ local function appliquer(zone: string, instantane: boolean): boolean
 	-- propriétés de Lighting
 	local lighting: any = Lighting
 	local buts = {}
+	local valeurs = table.clone(DEFAUTS)
 	for k, v in src:GetAttributes() do
+		valeurs[k] = v
+	end
+	for k, v in valeurs do
 		if instantane or INSTANTANE[k] then
 			lighting[k] = v
 		else
@@ -524,7 +562,7 @@ local function appliquer(zone: string, instantane: boolean): boolean
 	local presents: { [string]: Instance } = {}
 	for _, cont in { Lighting, workspace.Terrain } :: { Instance } do
 		for _, c in cont:GetChildren() do
-			if not estEffet(c) then
+			if not estEffet(c) or not geres[c] then
 				continue
 			end
 			if voulus[c.ClassName] and not presents[c.ClassName] then
@@ -566,6 +604,7 @@ local function appliquer(zone: string, instantane: boolean): boolean
 				cible:Destroy()
 			end
 			local copie = modele:Clone()
+			gerer(copie)
 			if copie:IsA("Clouds") then
 				copie.Enabled = true
 				copie.Parent = workspace.Terrain

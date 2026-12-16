@@ -41,21 +41,23 @@ Règles :
 
 ## 3. Éclairage (`Nexus.Ambiance`)
 
-Même format que `VilleEnvahie.Ambiance`, appliqué côté client par `NexusDecor`.
+Même format que `VilleEnvahie.Ambiance`, appliqué côté client par `NexusDecor`. Une propriété de Lighting que l'ambiance ne donne pas reprend sa valeur par défaut (table `DEFAUTS` de `NexusDecor`) : rien d'une zone ne reste dans l'autre. `NexusDecor` ne gère que les effets de la place et ses copies : les effets des autres controllers (flash d'impact, flou de course) ne sont pas touchés.
+
+**Crépuscule de 17 h 43** (2026-12-17, T2c.23), repris de la maquette Bas-Fonds validée (`maquette/`, captures `maquette/docs/*Soir.jpg`) : ciel bleu-sarcelle du skybox par défaut avec le soleil couchant, brume rose-orangée épaisse qui noie la ville au loin, façades lointaines saumon, rues sombres où néons, vitrines et pubs restent lisibles. Remplace la nuit façon Blade Runner du 2026-12-09.
 
 | Réglage | Valeur |
 |---|---|
-Ambiance de nuit façon Blade Runner (2026-12-09, remplace l'essai « plein jour sous les nuages » du matin) : ciel bleu nuit chargé, ville criblée de fenêtres allumées, néons rose-magenta et bleus saturés, brume légère.
+| `ClockTime` / `GeographicLatitude` | 17,72 / 41,73 (défaut) |
+| `Brightness` / `ExposureCompensation` | 2,3 / −0,32 |
+| `Ambient` / `OutdoorAmbient` | `#352D41` / `#565373` |
+| `ColorShift_Top` / `ColorShift_Bottom` | `#FF8844` (soleil orangé) / noir |
+| `EnvironmentDiffuseScale` / `EnvironmentSpecularScale` | 0 / 0 |
+| Brouillard | `FogColor` `#AC716B`, `FogStart` 55, `FogEnd` 530 |
+| `Bloom` | intensité 0,33, taille 26, seuil 1 |
+| `Sky` | ciel par défaut de Roblox (soleil, nuages peints) |
+| Pas d'`Atmosphere`, pas de `Clouds`, pas de `ColorCorrection` | |
 
-| Réglage | Valeur |
-|---|---|
-| `ClockTime` | 0,5 (nuit), `StarCount` 800, soleil et lune cachés |
-| `Ambient` / `OutdoorAmbient` | `#2A2050` / `#3A2E6E`, `ColorShift_Top` `#6A5CFF` |
-| `Brightness` / `ExposureCompensation` | 1 / 0,2 |
-| `Atmosphere` | densité 0,27, offset 0,05, `Color` `#3C3CB8`, `Decay` `#160E3A`, `Glare` 0,4, `Haze` 1,6 (assez légère pour voir les gratte-ciel au loin) |
-| `Clouds` | couverture 0,75, densité 0,7, `#2A2A5A` |
-| `Bloom` | intensité 1,1, taille 30, seuil 0,85 (les néons rayonnent) |
-| `ColorCorrection` | contraste 0,2, saturation 0,25, teinte `#D8D0FF` |
+**Pourquoi le brouillard et pas une `Atmosphere`** : avec une `Atmosphere`, `FogStart`/`FogEnd` ne comptent plus, et sa brume, teintée par le ciel, ne rend pas la maquette. Sans haze, elle prend la couleur sarcelle du ciel ; avec de la haze, elle grise ou rosit aussi le ciel ; dans tous les cas, pas de façades saumon au loin (5 réglages comparés le 2026-12-17). Le brouillard classique rend la maquette telle quelle, en qualité basse comme en haute. VilleEnvahie garde son `Atmosphere` : en mission, elle reprend la main sur le brouillard.
 
 Fenêtres de nuit : chaque immeuble a une teinte dominante (blanc bleuté surtout, rose, cyan, ambre, violet). Côté rue, environ 65 % des fenêtres du kit sont allumées (15 % des étages tout éteints). Les façades de fond portent un panneau de fenêtres modélisé dans Blender (`DecorModels.Nexus.FacadesNuit`, une pièce par façade, étirée). **La lumière vient des pubs, des vitrines et des fenêtres, pas de traits de néon** (2026-12-09, demande du développeur) : plus de bandes ni d'arêtes néon décoratives (terrasse, garde-corps, forge, boutique, déchetterie, grille de l'entraînement, comptoirs, enseignes, arêtes des tours). Restent en néon les éléments de la faille (petit éclat du socle de la statue, portails, faille du ciel), les lampadaires, les fenêtres et les vitrines. Le cristal, ses anneaux et les fissures du sol sont retirés (« trop lumineux, pas très beau »). Plus d'étals sur la place : environ 70 % des rez-de-chaussée côté rue sont des boutiques ouvertes, avec une vitrine éclairée (la moitié jette sa lumière sur le trottoir). **Panneaux publicitaires** (fonctions `posePub` et `ecranPub`, section « Panneaux publicitaires » de `tools/map/nexus.luau`) : support modélisé dans Blender (`tools/blender_pubs.py`, `ServerStorage.DecorModels.Nexus.Pubs` : `Pub_Facade1` sur 1 étage, `Pub_Facade2` sur 2, `Pub_Banniere` sur 3, `Pub_Toit` en treillis avec passerelle et projecteurs, `Pub_Geant` pour les tours ; pivot au centre de l'écran, au pied pour le toit, face avant −Z) et écran SurfaceGui posé dans le cadre (dégradé, pastille avec un symbole, marque, slogan, katakana). Une pub de façade remplace exactement ses étages : pas de fenêtres, de cabane ni de balcon devant. Luminosité réduite (SurfaceGui 0,55 à 0,8). Environ 70 pubs. 20 marques inventées, tirées dans un ordre mélangé (toutes passent avant qu'une revienne) ; 3 fonds (dégradé, deux tons, écran sombre à grille) et 4 mises en page horizontales ou 2 verticales, avec toujours le même style d'inscriptions. 10 marques inventées (KAIRO, NEURO+, SOMA, RAMEN 24/24, KUROGANE, HOLO-AMI, ORBITAL, VOLT, SYNTH·EAU, ZEN-9). Elles sont posées sur les façades côté rue, sur les toits (tournées vers la place) et en écrans géants sur les gratte-ciel. Près de la place, une pub éclaire la rue de sa couleur (SurfaceLight douce, 40 au plus). Tirages à part (`rngP`) : ajouter ou retirer des pubs ne déplace pas les immeubles.
 
