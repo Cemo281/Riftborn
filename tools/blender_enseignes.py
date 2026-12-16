@@ -15,10 +15,16 @@
 #                  2 équerres vers le mur côté +X, électrodes)
 #   Picto_Ramen    bol de ramen au trait. Neon_1 bol (rose), Neon_2 baguettes et nouilles (ambre),
 #                  Neon_3 vapeur (ambre), Support (cadre ajouré, électrodes)
+#
+# Forge TETSU FORGE (T2c.19) : enseignes_forge(), appelée par tools/blender_forge_machines.py :
+#   Enseigne_Nom   TETSU FORGE, orange, trait ambre souligné ; 26 × 3,4 au plus, fixée à plat sur la façade
+#                  (équerres jusqu'au mur en y = 1,2)
+#   Enseigne_Kana  フォージ empilé, cyan, caisson étroit de 2,4 × 11,4 au plus, équerres jusqu'au mur en y = 1
 import bpy, bmesh, math, json, os
 from mathutils import Vector
 
-GLYPHES = r"C:\Users\alice\Documents\Roblox\Riftborn-modeles\nexus\enseignes\neon_glyphes.json"
+# GLYPHES_NEON peut être défini avant exec() (forge : glyphes フォージ en plus)
+GLYPHES = globals().get("GLYPHES_NEON", r"C:\Users\alice\Documents\Roblox\Riftborn-modeles\nexus\enseignes\neon_glyphes.json")
 DOSSIER_EXPORT = r"C:\Users\alice\Documents\Roblox\Riftborn-uploads\nexus\enseignes"
 DOSSIER_RENDUS = r"C:\Users\alice\Documents\Roblox\Riftborn-references\visuels\boutique\rendus\N"
 COLL = "Enseignes"
@@ -58,9 +64,10 @@ def mat_metal():
 
 
 # --- géométrie -----------------------------------------------------------------------------------------
-def tube_plan(bm, pts, y, r, cotes=6):
+def tube_plan(bm, pts, y, r, cotes=6, arc=0):
     """Tube à `cotes` faces le long d'une polyligne du plan XZ (à la profondeur y), sans bouchons,
-    joints en onglet. pts : liste de (x, z)."""
+    joints en onglet. pts : liste de (x, z). arc > 0 : seulement la moitié avant du tube (vue de la rue),
+    en `arc` faces, pour une enseigne plaquée au mur (moins de triangles)."""
     P = [Vector((x, 0.0, z)) for x, z in pts]
     n_pts = len(P)
     anneaux = []
@@ -77,16 +84,16 @@ def tube_plan(bm, pts, y, r, cotes=6):
         nm.normalize()
         k = 1.0 / max(0.35, nm.dot(ns[0]))
         anneau = []
-        for j in range(cotes):
-            a = 2 * math.pi * j / cotes
+        angles = [-math.pi + math.pi * j / arc for j in range(arc + 1)] if arc else [2 * math.pi * j / cotes for j in range(cotes)]
+        for a in angles:
             v = P[i] + nm * (math.cos(a) * r * k) + Vector((0, math.sin(a) * r, 0))
             v.y += y
             anneau.append(bm.verts.new(v))
         anneaux.append(anneau)
     for i in range(n_pts - 1):
         A, B = anneaux[i], anneaux[i + 1]
-        for j in range(cotes):
-            j2 = (j + 1) % cotes
+        for j in range(arc if arc else cotes):
+            j2 = (j + 1) % len(A)
             bm.faces.new((A[j], A[j2], B[j2], B[j]))
 
 
@@ -189,7 +196,7 @@ def tubes_colonne(texte, s, pas=11.6):
     return res, ((n - 1) * pas + 10) * s
 
 
-def lettres(modele, groupes, r, mat, coll, ox, oz=0.0, prof_elec=0.3):
+def lettres(modele, groupes, r, mat, coll, ox, oz=0.0, prof_elec=0.3, arc=0):
     """Une MeshPart par lettre ; renvoie les électrodes à ajouter au support."""
     objs = []
     elec = []
@@ -197,7 +204,7 @@ def lettres(modele, groupes, r, mat, coll, ox, oz=0.0, prof_elec=0.3):
         bm = bmesh.new()
         for p in polys:
             pts = [(x + ox, z + oz + r) for x, z in p]
-            tube_plan(bm, pts, r, r)
+            tube_plan(bm, pts, r, r, arc=arc)
             elec.append((pts[0], pts[-1]))
         o = objet(f"{modele}_Lettre_{k}", bm, mat, coll)
         o["caractere"] = c
@@ -458,3 +465,109 @@ def tout(suffixe="v1"):
     rendre(res, suffixe)
     exporter(res)
     bpy.ops.wm.save_mainfile()
+
+
+# --- forge TETSU FORGE (T2c.19) -------------------------------------------------------------------------
+ORANGE = "FF7A2F"
+METAL_USE = "565E70"  # support lisible de nuit
+
+
+def _props(o, modele, nom, couleur, matiere):
+    o["modele"], o["groupe"], o["nom"], o["couleur"], o["matiere"] = modele, "Corps", nom, couleur, matiere
+
+
+def forge_nom(coll, M, ox):
+    """TETSU FORGE en tubes orange, souligné d'un trait ambre, monté à plat sur la façade.
+    Pivot : bas, milieu, devant ; le mur est en y = 1,2 (profondeur de la place libre, plus l'écart)."""
+    modele = "Enseigne_Nom"
+    s, r = 0.25, 0.062
+    groupes, larg = tubes_ligne("TETSU FORGE", s, F["SHEAR"])
+    oz = 0.5  # place du trait souligné en dessous
+    objs, elec = lettres(modele + "_", groupes, r, M["orange"], coll, ox, oz=oz, arc=2)
+    for o in objs:
+        _props(o, modele, o.name.split("__")[1], ORANGE, "Neon")
+    cap = oz + 10 * s + 2 * r  # haut des lettres
+    # trait souligné ambre, une coupure au milieu (électrode)
+    bm = bmesh.new()
+    xa, xb = ox - larg / 2 - 0.2, ox + larg / 2 + 0.3
+    tube_plan(bm, [(xa, 0.2), (ox - 0.25, 0.2)], r, r, arc=2)
+    tube_plan(bm, [(ox + 0.25, 0.2), (xb, 0.2)], r, r, arc=2)
+    sou = objet(modele + "__Souligne", bm, M["ambre"], coll)
+    _props(sou, modele, "Souligne", AMBRE, "Neon")
+    elec.append(((ox - 0.25, 0.2), (ox + 0.25, 0.2)))
+    bm = bmesh.new()
+    for p, q in elec:
+        electrode(bm, p, q, r, r, 0.34)
+    yb = 0.38  # barres de fixation, juste derrière les électrodes
+    x0, x1 = ox - larg / 2 - 0.8, ox + larg / 2 + 0.6
+    for z in (0.2, oz + 0.6 * (cap - oz)):
+        boite(bm, ((x0 + x1) / 2, yb, z), (x1 - x0, 0.09, 0.09))
+    zh = cap + 0.08
+    # montants aux bouts et entre les lettres, cornière du haut
+    for x in (x0 + 0.05, x1 - 0.05, ox - 5.9, ox + 0.0, ox + 5.9):
+        boite(bm, (x, yb, zh / 2 + 0.05), (0.1, 0.1, zh - 0.1))
+    boite(bm, ((x0 + x1) / 2, yb + 0.05, zh + 0.07), (x1 - x0 + 0.3, 0.32, 0.14))
+    # équerres vers le mur (+Y, jusqu'à y = 1,2), en haut et en bas, avec platines
+    for x in (x0 + 0.05, ox, x1 - 0.05):
+        for z in (0.2, zh):
+            boite(bm, (x, (yb + 1.2) / 2, z), (0.12, 1.2 - yb, 0.12))
+            boite(bm, (x, 1.17, z), (0.36, 0.06, 0.36))
+    # boîtier du transformateur, à droite derrière les lettres, et son câble qui file vers le mur
+    boite(bm, (x1 - 1.2, 0.85, 1.2), (0.9, 0.5, 0.7))
+    barre(bm, (x1 - 1.2, 0.85, 0.85), (x1 - 0.6, 1.15, 0.1), 0.05)
+    sup = objet(modele + "__Support", bm, M["metal"], coll)
+    _props(sup, modele, "Support", METAL_USE, "Metal")
+    return objs + [sou, sup]
+
+
+def forge_kana(coll, M, ox):
+    """フォージ empilé en tubes cyan, dans un caisson étroit ; équerres vers le mur en y = 1."""
+    modele = "Enseigne_Kana"
+    s, r = 0.222, 0.052
+    groupes, haut = tubes_colonne("フォージ", s)
+    marge = 0.3
+    objs, elec = lettres(modele + "_", groupes, r, M["cyan"], coll, ox, oz=marge, arc=3)
+    for o in objs:
+        _props(o, modele, o.name.split("__")[1], CYAN, "Neon")
+    bm = bmesh.new()
+    for p, q in elec:
+        electrode(bm, p, q, r, r, 0.12)
+    larg, h, prof = 2.2, haut + 2 * marge + 2 * r, 0.5
+    y0 = 2 * r + 0.02
+    boite(bm, (ox, y0 + prof / 2, h / 2), (larg, prof, h))
+    e = 0.1
+    boite(bm, (ox, y0 - e / 2, h - e / 2), (larg, e, e))
+    boite(bm, (ox, y0 - e / 2, e / 2), (larg, e, e))
+    boite(bm, (ox - larg / 2 + e / 2, y0 - e / 2, h / 2), (e, e, h - 2 * e))
+    boite(bm, (ox + larg / 2 - e / 2, y0 - e / 2, h / 2), (e, e, h - 2 * e))
+    # chapeau en tôle au-dessus du caisson
+    boite(bm, (ox, y0 + prof / 2 - 0.05, h + 0.06), (larg + 0.2, prof + 0.2, 0.12))
+    # équerres jusqu'au mur (y = 1), en haut et en bas
+    for z in (h * 0.15, h * 0.85):
+        for x in (ox - 0.8, ox + 0.8):
+            boite(bm, (x, (y0 + prof + 1.0) / 2, z), (0.12, 1.0 - y0 - prof, 0.14))
+            boite(bm, (x, 0.97, z), (0.36, 0.06, 0.4))
+    sup = objet(modele + "__Support", bm, M["metal"], coll)
+    _props(sup, modele, "Support", METAL_USE, "Metal")
+    # rouille qui coule sous les équerres (plaques sombres sur le flanc du caisson)
+    bm = bmesh.new()
+    for x, z, l in ((ox - 0.8, h * 0.15, 1.2), (ox + 0.8, h * 0.85, 1.6)):
+        boite(bm, (x, y0 + prof * 0.3, z - l / 2 - 0.1), (0.3, prof * 0.6, l))
+    ro = objet(modele + "__Rouille", bm, M["rouille"], coll)
+    _props(ro, modele, "Rouille", "6E4A36", "CorrodedMetal")
+    return objs + [sup, ro]
+
+
+def enseignes_forge(coll, ox_nom, ox_kana):
+    M = {"orange": mat_neon(ORANGE), "cyan": mat_neon(CYAN), "ambre": mat_neon(AMBRE), "metal": mat_metal()}
+    rm = bpy.data.materials.get("Enseigne_Rouille") or bpy.data.materials.new("Enseigne_Rouille")
+    rm.use_nodes = True
+    b = next(n for n in rm.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value = _lin("6E4A36")
+    M["rouille"] = rm
+    res = {"Enseigne_Nom": forge_nom(coll, M, ox_nom), "Enseigne_Kana": forge_kana(coll, M, ox_kana)}
+    for objs in res.values():
+        zmin = min((o.matrix_world @ Vector(v.co)).z for o in objs for v in o.data.vertices)
+        for o in objs:
+            o.location.z -= zmin
+    return res

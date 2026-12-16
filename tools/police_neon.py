@@ -93,6 +93,11 @@ G = {
     'ト': (9, [[(3, T + 1), (3, B - 1)], [(3, 6.2), (7.6, 4)]]),
     'マ': (9, [[(1, T), (8, T), (8, 8), (4.6, 4.4)], [(2.8, 5.4), (6.6, B - 1)]]),
     'ー': (9, [[(0.8, M), (8.2, M)]]),
+    # フォージ (forge, TETSU FORGE) ; ォ = petit オ, placé en haut à droite de sa case (texte vertical)
+    'オ': (9, [[(0.8, 7.0), (8.2, 7.0)], [(5.6, T + 1), (5.6, 1.0)], [(4.8, 6.0), (1.0, 1.0)]]),
+    'ォ': (9, [[(2.0, 7.4), (8.6, 7.4)], [(6.4, T + 1), (6.4, 1.4)], [(5.4, 6.0), (2.0, 1.4)]], (0, 0, 9.6, 10)),
+    'ジ': (9, [[(1.2, 8.8), (3.2, 7.6)], [(0.9, 5.2), (2.9, 4.0)], [(1.4, 0.4), (4.8, 2.2), (7.4, 5.8)],
+                [(5.6, T + 0.6), (6.0, 8.4)], [(8.4, T + 0.6), (8.8, 8.4)]], (0, -0.5, 9.9, 10.6)),
     'ー|': (9, [[(4.5, B - 0.2), (4.5, T + 0.2)]]),  # trait d'allongement en texte vertical
 }
 
@@ -249,6 +254,9 @@ def main():
     # colonne verticale façon motel, à droite
     S3 = 7.5
     img = allumer(img, poser_colonne('リフトマート', Wp - 170, 260, S3), CYAN, S3)
+    # forge : TETSU FORGE (orange) et フォージ empilé (cyan)
+    img = allumer(img, poser_ligne('TETSU FORGE', marge, 1000 + 10 * S1, S1 * 0.7, SHEAR), (255, 122, 47), S1 * 0.7)
+    img = allumer(img, poser_colonne('フォージ', Wp - 420, 260, S3 * 2), CYAN, S3 * 2)
 
     d = ImageDraw.Draw(img)
     try:

@@ -371,7 +371,7 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
   - Dépend de : –
   - Contenu : halle en béton et tôle, toit en sheds avec verrières, 2 cheminées, porte de quai roulante à moitié levée, passerelles, escalier, tuyaux, rayures, panneaux キケン ; ancres `Ancre_EnseigneNom`, `Ancre_EnseigneKana`, `Ancre_Four`, `Ancre_PontRoulant`, `Ancre_Enclume`, `Ancre_Reacteur`, `Ancre_Fumee1`, `Ancre_Fumee2` ; moins de 7 000 triangles.
   - Test : rendus envoyés au cerveau ; triangles comptés ; modèle rangé.
-- [ ] **T2c.19 : Machines et enseignes de la forge**
+- [x] **T2c.19 : Machines et enseignes de la forge**
   - Scripts : `tools/blender_forge_machines.py` (nouveau), `tools/blender_enseignes.py` (ajout), `tools/police_neon.py` (glyphes フォージ キケン si besoin), place : `ServerStorage.DecorModels.Nexus.Forge` (`Four`, `PontRoulant`, `BrasRobot`, `MarteauPilon`, `Enclume`, `Cuve`, `Reacteur`, `Ratelier`, `Enseigne_Nom`, `Enseigne_Kana`)
   - Dépend de : T2c.15 (police NÉON)
   - Contenu : chaque machine à part, avec ses parties mobiles séparées et nommées (`Chariot`, `Tete`, `Bras_1`…) ; Neon pour le métal en fusion, les écrans et l'énergie de faille ; moins de 1 500 triangles par machine.
