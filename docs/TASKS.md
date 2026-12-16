@@ -366,7 +366,7 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
 
 ### Forge : la fonderie TETSU FORGE (tour 6, design : `docs/NEXUS.md` § 5.3)
 
-- [x] **T2c.18 : Bâtiment de l'usine** (fait le 2026-12-16 : asset 136367042039642, 2 206 triangles en 13 MeshParts ; ancres dans `Usine.Ancres`, voir `docs/NEXUS.md` § 5.3 ; rendus dans `Riftborn-references/visuels/forge/rendus/Q/`)
+- [x] **T2c.18 : Bâtiment de l'usine** (fait le 2026-12-16 ; **v4** validée le même jour : asset 101408313572841, 3 924 triangles en 23 MeshParts, toit plat équipé, bardage composite, béton banché, LED fines ; v3 gardée dans `Forge.Usine_v3` ; ancres dans `Usine.Ancres`, voir `docs/NEXUS.md` § 5.3 ; rendus dans `Riftborn-references/visuels/forge/rendus/Q/`)
   - Scripts : `tools/blender_forge_usine.py` (nouveau), place : `ServerStorage.DecorModels.Nexus.Forge.Usine`
   - Dépend de : –
   - Contenu : halle en béton et tôle, toit en sheds avec verrières, 2 cheminées, porte de quai roulante à moitié levée, passerelles, escalier, tuyaux, rayures, panneaux キケン ; ancres `Ancre_EnseigneNom`, `Ancre_EnseigneKana`, `Ancre_Four`, `Ancre_PontRoulant`, `Ancre_Enclume`, `Ancre_Reacteur`, `Ancre_Fumee1`, `Ancre_Fumee2` ; moins de 7 000 triangles.
@@ -376,7 +376,7 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
   - Dépend de : T2c.15 (police NÉON)
   - Contenu : chaque machine à part, avec ses parties mobiles séparées et nommées (`Chariot`, `Tete`, `Bras_1`…) ; Neon pour le métal en fusion, les écrans et l'énergie de faille ; moins de 1 500 triangles par machine.
   - Test : rendus envoyés au cerveau ; triangles comptés ; modèles rangés.
-- [ ] **T2c.20 : Intégration et animations de la forge**
+- [x] **T2c.20 : Intégration et animations de la forge** (fait le 2026-12-16 : place v58 ; machines posées et animées, tag `NexusChaine` pour le bras robot, pub sur l'écran du toit ; Comptoir inchangé, invite F vérifiée en Play, aucune erreur)
   - Scripts : `tools/map/nexus.luau` (section 4 seulement), `Controllers/NexusDecor`, place : `Workspace.Nexus`
   - Dépend de : T2c.18, T2c.19 (pose ce qui est livré)
   - Contenu : remplace la halle actuelle, pose l'usine, les machines et les enseignes aux ancres ; animations côté client (pont roulant qui va et vient, marteau-pilon qui frappe avec étincelles, bras qui bougent, fumée et braises des cheminées, balise qui clignote, métal qui coule), rien au-delà de 250 studs.

@@ -1241,9 +1241,6 @@ morceau("Forge", function(f)
 	local function L(x: number, y: number, z: number): CFrame
 		return pivot * CFrame.new(x, y, z)
 	end
-	if usine:FindFirstChild("Beton") then
-		(usine.Beton :: MeshPart).MaterialVariant = "NexusBeton"
-	end
 	local ancres = usine.Ancres
 
 	-- lumières (une Part invisible par lumière ; les Light sont animées par NexusDecor)
@@ -1282,9 +1279,29 @@ morceau("Forge", function(f)
 	local ecranPos = L(2.2, 6.8, -0.3).Position
 	local ecran = ecranHolo(f, CFrame.lookAt(ecranPos, ecranPos + pivot.LookVector), 2.2, 1.4, "テツ\nFORGE 24H")
 	ecran.Name = "EcranGuichet"
-	-- fenêtres de l'annexe et lueur des sheds (faibles)
+	-- fenêtres de l'annexe (faible)
 	lampe("LumiereAnnexe", L(-15, 10, -2), "PointLight", hex("8FA6C8"), 14, 0.5)
-	tag(lampe("LueurSheds", L(8, 21, 17), "PointLight", hex("E8A05A"), 18, 0.6), "NexusFeu", { Min = 0.5, Vitesse = 2 })
+	-- usine v4 : l'écran du toit (pièce Ecran, ouverture 7,5 x 3,3 tournée vers la place) passe une pub de la ville.
+	-- Tirage à part (graine fixe) : la suite des pubs des autres sections ne change pas.
+	local ecranToit = usine:FindFirstChild("Ecran") :: BasePart?
+	if ecranToit then
+		ecranToit.Transparency = 1
+		local pub = part(f, Vector3.new(7.4, 3.2, 0.1), L(0.5, 18.7, 2.92), hex("0A0A10"), M.SmoothPlastic)
+		pub.Name = "PubToit"
+		deco(pub)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0
+		gui.Brightness = 0.7
+		gui.Parent = pub
+		local tirage = rngP
+		rngP = Random.new(4242)
+		contenuPub(gui, PUBS[15], false) -- CHROME+ « un bras neuf en 1 heure » : à côté d'une forge
+		rngP = tirage
+		tag(pub, "NexusGresille", { Frequence = 0.25 })
+	end
 
 	-- balises rouges des cheminées : la pièce Neon_Balise clignote, une lumière par cheminée
 	local balise = usine:FindFirstChild("Neon_Balise") :: BasePart?
@@ -1351,25 +1368,9 @@ morceau("Forge", function(f)
 		tag(lampe("LueurCheminee" .. k, CFrame.new(ancre.WorldPosition + Vector3.new(0, 1, 0)), "PointLight", feu, 8, 1.2), "NexusFeu", { Min = 0.4, Vitesse = 3 })
 	end
 
-	-- fûts des cheminées lisibles la nuit : reflet du feu de la bouche sur le haut, colliers et échelons d'acier clair
-	-- qui accrochent la lumière (fût d'acier de rayon 1,3 de y 26 à 36, centres en x 17 et 9, z 28 du repère Usine)
-	local acierClair = hex("8A8F99")
+	-- reflet du feu de la bouche sur le haut des fûts (colliers, bagues à feux et échelle sont dans le modèle v4)
 	for k, cx in { 17, 9 } do
 		tag(lampe("RefletFut" .. k, L(cx, 34.6, 28 - 2.6), "PointLight", feu, 7, 1.6), "NexusFeu", { Min = 0.45, Vitesse = 3 })
-		for _, y in { 33.2, 29 } do
-			local collier = cylindre(f, 0.3, 2.85, L(cx, y, 28), acierClair, M.Metal)
-			collier.Name = "Collier"
-			deco(collier)
-		end
-		if k == 2 then
-			-- échelle à crinoline côté place (montants et échelons)
-			for _, dx in { -0.4, 0.4 } do
-				deco(part(f, Vector3.new(0.12, 9.4, 0.12), L(cx + dx, 30.9, 28 - 1.55), acierClair, M.Metal)).Name = "Echelle"
-			end
-			for y = 26.6, 35.4, 0.8 do
-				deco(part(f, Vector3.new(0.8, 0.08, 0.08), L(cx, y, 28 - 1.55), acierClair, M.Metal)).Name = "Echelle"
-			end
-		end
 	end
 
 	-- machines et enseignes du lot R (asset 105009392275991), posées sans rotation dans le repère Usine.
