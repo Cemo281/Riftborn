@@ -29,7 +29,7 @@ PH = os.path.join(RACINE, "Riftborn-modeles", "textures", "polyhaven")
 DOSSIER = os.path.join(RACINE, "Riftborn-uploads", "nexus", "murs")
 FACADE = os.path.join(RACINE, "Riftborn-uploads", "nexus", "facade")
 RENDUS = os.path.join(RACINE, "Riftborn-references", "visuels", "murs")
-VERSION = "v5"
+VERSION = "v6"  # v6 : retouche de la v5 (coulures irrégulières, taches sombres à bord adouci)
 MODULES = {"Mur_Etage": (1024, 3), "Mur_Rdc": (1024, 3), "Mur_Corniche": (512, 3)}  # taille, versions
 TEINTE = (0.11, 0.13, 0.18)  # teinte bleu-gris des immeubles (comme le konbini), en linéaire
 
@@ -86,6 +86,14 @@ class G:
         self.lie(nd.inputs[2], z)
         return nd.outputs[0]
 
+    def plage(self, x, a, b):
+        """x ramené de [a, b] à [0, 1], borné."""
+        nd = self.n("ShaderNodeMapRange", clamp=True)
+        self.lie(nd.inputs["Value"], x)
+        nd.inputs["From Min"].default_value = a
+        nd.inputs["From Max"].default_value = b
+        return nd.outputs["Result"]
+
     def mix(self, a, b, fac, mode="MIX"):
         nd = self.n("ShaderNodeMix", data_type="RGBA", blend_type=mode)
         self.lie(nd.inputs["Factor"], fac)
@@ -117,6 +125,21 @@ def colonnes(g, X, largeur, graine, proba):
     idx = g.m("FLOOR", g.m("DIVIDE", X, largeur))
     h = g.bruit(g.vec(g.m("MULTIPLY", idx, 0.731), graine, 0.0), 1.0, 0.0)
     return g.plus_que(h, 1.0 - proba), idx
+
+
+def trainees(g, X, Z, z0, lmin, lmax, densite, graine):
+    """Coulures qui pendent sous la hauteur z0 : bandes de largeur variable qui ondulent un peu avec la hauteur,
+    longueur qui varie en continu le long du mur, plus claires vers le bas, force variable. Bord net en largeur
+    (contraste), mais plus de rectangles réguliers (v5 : effet « code-barres »)."""
+    ondule = g.m("MULTIPLY", g.m("SUBTRACT", g.bruit(g.vec(g.m("MULTIPLY", X, 1.5), g.m("MULTIPLY", Z, 0.8), graine), 1.0, 2.0), 0.5), 0.25)
+    xd = g.m("ADD", X, ondule)
+    bande = g.plus_que(g.bruit(g.vec(g.m("MULTIPLY", xd, densite), graine, 0.0), 1.0, 2.0, 0.5), 0.49)
+    l = g.m("ADD", lmin, g.m("MULTIPLY", g.plage(g.bruit(g.vec(g.m("MULTIPLY", xd, 0.9), graine + 7.0, 0.0), 1.0, 1.0), 0.3, 0.7), lmax - lmin))
+    d = g.m("SUBTRACT", z0, Z)
+    dedans = g.et(g.plus_que(d, 0.0), g.moins_que(d, l))
+    fondu = g.m("SUBTRACT", 1.0, g.plage(g.m("DIVIDE", d, l), 0.65, 1.0))
+    force = g.m("ADD", 0.55, g.m("MULTIPLY", g.plage(g.bruit(g.vec(g.m("MULTIPLY", xd, 3.0), graine + 3.0, 0.0), 1.0, 2.0), 0.3, 0.7), 0.45))
+    return g.et(bande, dedans, fondu, force)
 
 
 def longueur(g, idx, graine, mini, maxi):
@@ -153,8 +176,9 @@ def materiau_mur(nom, module, variante):
     r8 = g.image(os.path.join(PH, "concrete_wall_008_rough_2k.jpg"), v8, True)
     c6 = g.image(os.path.join(PH, "concrete_wall_006_diff_2k.jpg"), v6)
     P = g.vec(g.m("ADD", X, variante * 17.3), sp.outputs["Y"], g.m("ADD", Z, variante * 5.1))
-    zone6 = g.plus_que(g.bruit(P, 0.18, 3.0, 0.6), 0.52)  # zones sombres à bord net
-    couleur = g.mix(c8.outputs["Color"], c6.outputs["Color"], g.m("MULTIPLY", zone6, 0.85))
+    # zones sombres : bord progressif et déchiqueté par le détail du bruit (v5 : bord net, effet « camouflage »)
+    zone6 = g.plage(g.bruit(P, 0.18, 7.0, 0.68), 0.46, 0.58)
+    couleur = g.mix(c8.outputs["Color"], c6.outputs["Color"], g.m("MULTIPLY", zone6, 0.9))
     hs = g.n("ShaderNodeHueSaturation")
     hs.inputs["Saturation"].default_value = 0.35  # presque gris : la teinte vient de l'immeuble dans Roblox
     hs.inputs["Value"].default_value = 0.72
@@ -173,9 +197,7 @@ def materiau_mur(nom, module, variante):
     rugo = g.mixf(rugo, 0.1, mouille)
 
     # coulures nettes qui pendent du haut du module (sous la dalle d'étage)
-    col2, idx2 = colonnes(g, g.m("ADD", X, variante * 1.9), 0.18, 31.0 + variante, 0.35)
-    l2 = longueur(g, idx2, 41.0 + variante, 0.15, 1.4)
-    coul = g.et(col2, g.plus_que(Z, g.m("SUBTRACT", 6.0, l2)), face)
+    coul = g.et(trainees(g, g.m("ADD", X, variante * 1.9), Z, 6.0, 0.2, 1.5, 4.0, 31.0 + variante), face)
     couleur = g.mix(couleur, sale, g.m("MULTIPLY", coul, 0.65))
     rugo = g.mixf(rugo, 0.25, coul)
 
@@ -183,9 +205,7 @@ def materiau_mur(nom, module, variante):
         # fenêtres centrées en x = -4, 0, 4, appuis à z 1,55, linteaux à z 4,4
         dx = g.m("ABSOLUTE", g.m("SUBTRACT", g.m("MODULO", g.m("ADD", X, 6.0), 4.0), 2.0))
         sous = g.moins_que(dx, 1.35)
-        col3, idx3 = colonnes(g, X, 0.12, 51.0 + variante, 0.55)
-        l3 = longueur(g, idx3, 61.0 + variante, 0.4, 1.55)
-        coulure = g.et(sous, col3, g.moins_que(Z, 1.56), g.plus_que(Z, g.m("SUBTRACT", 1.55, l3)), face)
+        coulure = g.et(sous, trainees(g, X, Z, 1.56, 0.3, 1.5, 6.0, 51.0 + variante), face)
         couleur = g.mix(couleur, rouille, g.m("MULTIPLY", coulure, 0.8))
         rugo = g.mixf(rugo, 0.2, coulure)
         # suie au-dessus des fenêtres : bloc à bord dentelé net
@@ -461,7 +481,7 @@ def rendre():
             nt.links.new(t.outputs["Color"], teinte.inputs["A"])
             b.inputs["Roughness"].default_value = 0.9
         else:
-            base = os.path.join(DOSSIER, f"T_{module}_{VERSION}_{v}_")
+            base = os.path.join(DOSSIER, f"T_{module}_{version}_{v}_")
             t = nt.nodes.new("ShaderNodeTexImage")
             t.image = bpy.data.images.load(base + "Couleur.png", check_existing=True)
             nt.links.new(t.outputs["Color"], teinte.inputs["A"])
@@ -514,12 +534,18 @@ def rendre():
                     objets.append(d)
         return objets
 
-    v3 = immeuble(-48.0, "v3")
-    v5 = immeuble(0.0, "v5")
+    avant = immeuble(-48.0, "v5")  # version en jeu
+    v5 = immeuble(0.0, VERSION)
 
     # fouillis sur le témoin seulement (x de -18 à 18 ; fenêtres en x = -16,-12,-8 / -4,0,4 / 8,12,16, largeur 2,4)
     P = kit()
     fouillis = []
+    _poser = poser
+
+    def poser(o, loc, rot_z=0.0):  # même fouillis sur les deux immeubles ; on ne compte que celui de droite
+        _poser(o, (loc[0] - 48.0, loc[1], loc[2]), rot_z)
+        return _poser(o, loc, rot_z)
+
     for z in (0, 6, 12, 18):
         fouillis.append(poser(P["Tuyau"], (-6.0, 0, z)))
         fouillis.append(poser(P["Tuyau"], (14.0, 0, z)))
@@ -539,6 +565,7 @@ def rendre():
     fouillis.append(poser(P["Affiche_Neuro"], (-6.6, -0.05, 2.0), 0))
     fouillis.append(poser(P["Affiche_Zen"], (6.9, 0, 2.2), 0))
     for k, (z, sag) in enumerate(((11.9, 0.9), (17.9, 0.7), (5.7, 0.5))):
+        coll.objects.link(cables(f"CablesG_{k}", ((-66.0, 0, z), (-30.0, 0, z)), sag))
         c = cables(f"Cables_{k}", ((-18.0, 0, z), (18.0, 0, z)), sag)
         coll.objects.link(c)
         fouillis.append(c)
@@ -608,7 +635,7 @@ def rendre():
         "loin": (((-24, -95, 14), (-24, 0, 13)), 35),
         "pres": (((-2, -15, 8), (-2, 0, 9)), 28),
         "rasant": (((12, -9, 3), (-6, 0, 10)), 24),
-        "pres_v3": (((-50, -15, 8), (-50, 0, 9)), 28),
+        "pres_avant": (((-50, -15, 8), (-50, 0, 9)), 28),
     }
     for nom, ((pos, cible), lens) in vues.items():
         cam_d.lens = lens
