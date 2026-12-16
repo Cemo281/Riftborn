@@ -4,6 +4,9 @@
 
 	Le Nexus (hub) côté serveur :
 	- Arrivée : un joueur qui rejoint apparaît à `Nexus.Jeu.PlayerSpawn`, avec `Zone = "Nexus"`.
+	  Rues étroites : chaque point d'apparition (décalé au hasard) est vérifié avant d'y poser
+	  le personnage : place libre pour son corps, sol à la hauteur du spawn (pas un toit), aucun
+	  mur entre lui et le repère. Sinon on en tire un autre, et en dernier recours le repère même.
 	- Vide : un joueur du Nexus qui tombe revient au spawn, sans mourir.
 	- Réapparition : mort au Nexus -> retour au Nexus après Players.RespawnTime. En mission,
 	  WaveService décide (le mort attend la vague suivante).
@@ -28,6 +31,10 @@ local CharacterService = require(ServerScriptService.Services.CharacterService)
 local WaveService = require(ServerScriptService.Services.WaveService)
 
 local SPAWN_SPREAD = 5 -- les joueurs apparaissent dans un rayon de 5 studs autour du repère
+local SPAWN_TRIES = 12 -- points tirés au hasard avant de prendre le repère lui-même
+local ROOT_HEIGHT = 3 -- hauteur de la racine R6 au-dessus du sol
+local BODY_SIZE = Vector3.new(4, 5, 3) -- place à laisser libre pour un corps R6 (un peu large)
+local GROUND_TOLERANCE = 3 -- écart de hauteur admis entre le sol trouvé et le repère
 local VOID_DEPTH = 40 -- un joueur à plus de 40 studs sous le spawn est tombé dans le vide
 local TICK = 0.1 -- secondes entre deux vérifications (vide, cercles des portails)
 local ZONE_HEIGHT = 6 -- hauteur au-dessus du cercle où l'on compte encore le joueur (comme le client)
@@ -64,16 +71,75 @@ local function isInMissionZone(player: Player): boolean
 	return player:GetAttribute("Zone") == "Mission"
 end
 
+-- Décor solide seulement : les personnages et ce qui ne se touche pas ne comptent pas.
+local function sceneryFilter(): { Instance }
+	local ignored: { Instance } = {}
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignored, player.Character)
+		end
+	end
+	return ignored
+end
+
+-- Hauteur du sol du spawn : le dessus du repère s'il est solide, sinon le sol sous lui.
+local function spawnFloorY(ignored: { Instance }): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignored
+	params.RespectCanCollide = true
+	local origin = playerSpawn.Position + Vector3.new(0, playerSpawn.Size.Y / 2 + 0.5, 0)
+	local hit = workspace:Raycast(origin, Vector3.new(0, -20, 0), params)
+	return if hit then hit.Position.Y else playerSpawn.Position.Y + playerSpawn.Size.Y / 2
+end
+
+-- Point libre pour une racine posée en `position` ? Sol à la hauteur `floorY` juste dessous
+-- (pas un toit, pas un trou), corps sans contact avec le décor, aucun mur depuis le repère.
+local function isClear(position: Vector3, floorY: number, ignored: { Instance }): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignored
+	params.RespectCanCollide = true
+	local ground = workspace:Raycast(position, Vector3.new(0, -(ROOT_HEIGHT + GROUND_TOLERANCE + 1), 0), params)
+	if not ground or math.abs(ground.Position.Y - floorY) > GROUND_TOLERANCE then
+		return false
+	end
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = ignored
+	overlap.RespectCanCollide = true
+	local body = CFrame.new(ground.Position + Vector3.new(0, BODY_SIZE.Y / 2 + 0.3, 0))
+	if #workspace:GetPartBoundsInBox(body, BODY_SIZE, overlap) > 0 then
+		return false
+	end
+	local from = Vector3.new(playerSpawn.Position.X, position.Y, playerSpawn.Position.Z)
+	return workspace:Raycast(from, position - from, params) == nil
+end
+
 -- Pose un personnage au spawn du Nexus, un peu décalé, tourné comme le repère.
 local function placeAtNexus(character: Model)
-	local angle = rng:NextNumber(0, math.pi * 2)
-	local radius = rng:NextNumber(0, SPAWN_SPREAD)
-	local position = playerSpawn.Position + Vector3.new(math.cos(angle) * radius, 3, math.sin(angle) * radius)
+	local ignored = sceneryFilter()
+	local floorY = spawnFloorY(ignored)
+	local center = Vector3.new(playerSpawn.Position.X, floorY + ROOT_HEIGHT, playerSpawn.Position.Z)
+	local position = center
+	for _ = 1, SPAWN_TRIES do
+		local angle = rng:NextNumber(0, math.pi * 2)
+		local radius = rng:NextNumber(0, SPAWN_SPREAD)
+		local candidate = center + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+		if isClear(candidate, floorY, ignored) then
+			position = candidate
+			break
+		end
+	end
 	local look = playerSpawn.CFrame.LookVector
-	character:PivotTo(CFrame.lookAt(position, position + Vector3.new(look.X, 0, look.Z)))
+	local target = CFrame.lookAt(position, position + Vector3.new(look.X, 0, look.Z))
+	-- On place la racine (le pivot du personnage peut être ailleurs, sa tête par exemple).
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
+		character:PivotTo(target * root.CFrame:ToObjectSpace(character:GetPivot()))
 		root.AssemblyLinearVelocity = Vector3.zero
+	else
+		character:PivotTo(target)
 	end
 end
 

@@ -4,7 +4,10 @@
 
 	Écran titre, à la connexion seulement (docs/NEXUS.md § 7.2) : RIFTBORN qui grésille,
 	sous-titre LA DERNIÈRE FAILLE, gros bouton ENTRER. Derrière, la caméra tourne lentement
-	autour du cristal du Nexus (rayon 90, hauteur 50, un tour en 60 s).
+	(un tour en 60 s) autour de `Nexus.Jeu.CibleCamera` : Part invisible posée sur le point
+	regardé, attributs `OrbitRayon` et `OrbitHauteur` (studs). Sans elle : 32 studs devant le
+	spawn, rayon 90, hauteur 50. Si un décor se trouve entre le point regardé et la caméra,
+	celle-ci se rapproche aussitôt (elle ne passe jamais dans un immeuble), puis repart doucement.
 	Tant que le Nexus n'existe pas, la caméra tourne au-dessus de la place de la Ville envahie,
 	plus près (40 studs, 26 de haut) : son brouillard cache tout au-delà d'une centaine de studs.
 	ENTRER (clic, toucher, Entrée ou bouton A) : fondu au noir de 0,6 s, puis caméra normale.
@@ -32,6 +35,17 @@ local CITY_ORBIT_RADIUS = 40 -- au-dessus de la place de la ville (demi-côté 5
 local CITY_ORBIT_HEIGHT = 26 -- au-dessus des arbres de la place
 local ORBIT_PERIOD = 60 -- secondes pour un tour
 local SPAWN_TO_CENTER = 32 -- le spawn est à 32 studs du cristal, tourné vers lui
+local LOOK_UP = 8 -- sans CibleCamera, on regarde 8 studs au-dessus du centre
+local CAMERA_MARGIN = 2 -- distance gardée devant un mur qui masque la vue
+local CAMERA_MIN_DISTANCE = 6 -- la caméra ne se colle jamais plus près du point regardé
+local CAMERA_RETURN_SPEED = 0.6 -- part de la distance reprise par seconde, une fois la vue libre
+local EYE_OFFSETS = { -- décalages de l'œil vérifiés (droite, haut), en studs
+	Vector3.zero,
+	Vector3.new(2, 0, 0),
+	Vector3.new(-2, 0, 0),
+	Vector3.new(0, 2, 0),
+	Vector3.new(0, -2, 0),
+}
 local FADE_TIME = 0.6
 local ASH_COUNT = 36
 
@@ -39,21 +53,34 @@ local Colors = UiStyle.Colors
 local new = UiStyle.new
 local player = Players.LocalPlayer
 
--- Centre de l'orbite et sa taille (rayon, hauteur) :
--- 1. le cristal du Nexus, déduit du spawn (qui le regarde) ;
--- 2. sinon le centre de la place de la ville (milieu de ses portails) ;
--- 3. sinon le personnage.
+local function positiveAttribute(part: Instance, name: string, default: number): number
+	local value = part:GetAttribute(name)
+	if type(value) == "number" and value > 0 then
+		return value
+	end
+	return default
+end
+
+-- Point regardé (centre de l'orbite) et taille de l'orbite (rayon, hauteur) :
+-- 1. `Nexus.Jeu.CibleCamera` et ses attributs OrbitRayon / OrbitHauteur ;
+-- 2. sinon le cristal du Nexus, déduit du spawn (qui le regarde) ;
+-- 3. sinon le centre de la place de la ville (milieu de ses portails) ;
+-- 4. sinon le personnage.
 local function findCenter(): (Vector3?, number, number)
 	local nexus = workspace:FindFirstChild("Nexus")
 	local jeu = nexus and nexus:FindFirstChild("Jeu")
+	local target = jeu and jeu:FindFirstChild("CibleCamera")
+	if target and target:IsA("BasePart") then
+		return target.Position,
+			positiveAttribute(target, "OrbitRayon", ORBIT_RADIUS),
+			positiveAttribute(target, "OrbitHauteur", ORBIT_HEIGHT)
+	end
 	local spawn = jeu and jeu:FindFirstChild("PlayerSpawn")
 	if spawn and spawn:IsA("BasePart") then
 		local look = spawn.CFrame.LookVector
 		local flat = Vector3.new(look.X, 0, look.Z)
-		if flat.Magnitude > 0.01 then
-			return spawn.Position + flat.Unit * SPAWN_TO_CENTER, ORBIT_RADIUS, ORBIT_HEIGHT
-		end
-		return spawn.Position, ORBIT_RADIUS, ORBIT_HEIGHT
+		local crystal = if flat.Magnitude > 0.01 then spawn.Position + flat.Unit * SPAWN_TO_CENTER else spawn.Position
+		return crystal + Vector3.new(0, LOOK_UP, 0), ORBIT_RADIUS, ORBIT_HEIGHT
 	end
 	local city = workspace:FindFirstChild("VilleEnvahie")
 	local cityGame = city and city:FindFirstChild("Jeu")
@@ -67,15 +94,43 @@ local function findCenter(): (Vector3?, number, number)
 			end
 		end
 		if count >= 2 then
-			return sum / count, CITY_ORBIT_RADIUS, CITY_ORBIT_HEIGHT
+			return sum / count + Vector3.new(0, LOOK_UP, 0), CITY_ORBIT_RADIUS, CITY_ORBIT_HEIGHT
 		end
 	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
-		return root.Position, CITY_ORBIT_RADIUS, CITY_ORBIT_HEIGHT
+		return root.Position + Vector3.new(0, LOOK_UP, 0), CITY_ORBIT_RADIUS, CITY_ORBIT_HEIGHT
 	end
 	return nil, ORBIT_RADIUS, ORBIT_HEIGHT
+end
+
+-- Premier obstacle entre `from` et `to` : une partie visible, ou une collision invisible (elle
+-- double les immeubles dont les meshes ne se touchent pas). On traverse les personnages et les
+-- parties à la fois invisibles et sans collision (lumières, zones).
+local blockParams = RaycastParams.new()
+blockParams.FilterType = Enum.RaycastFilterType.Exclude
+local function firstObstacle(from: Vector3, to: Vector3): Vector3?
+	local ignored: { Instance } = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignored, other.Character)
+		end
+	end
+	local direction = to - from
+	for _ = 1, 8 do
+		blockParams.FilterDescendantsInstances = ignored
+		local result = workspace:Raycast(from, direction, blockParams)
+		if not result then
+			return nil
+		end
+		local hit = result.Instance
+		if hit.Transparency < 0.9 or hit.CanCollide then
+			return result.Position
+		end
+		table.insert(ignored, hit)
+	end
+	return nil
 end
 
 local function getControls(): any?
@@ -331,6 +386,7 @@ function TitleController.init()
 	local firstCenter, radius, height = findCenter()
 	local center = firstCenter or Vector3.zero
 	local elapsed = 0
+	local distanceScale = 1 -- part de la distance voulue (moins de 1 quand un décor masque la vue)
 	orbitConnection = RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
 		local found, foundRadius, foundHeight = findCenter()
@@ -342,8 +398,31 @@ function TitleController.init()
 			height += (foundHeight - height) * math.min(1, dt * 2)
 		end
 		local angle = elapsed / ORBIT_PERIOD * math.pi * 2
-		local eye = center + Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
-		camera.CFrame = CFrame.lookAt(eye, center + Vector3.new(0, 8, 0))
+		local offset = Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
+		local distance = offset.Magnitude
+		-- Un décor entre le point regardé et la caméra : elle se rapproche d'un coup, devant lui ;
+		-- la voie libre, elle reprend doucement sa place sur l'orbite.
+		-- Cinq rayons : l'axe et quatre autour de l'œil, pour que le bord de l'image ne morde
+		-- pas non plus dans un mur.
+		local wanted = 1
+		if distance > 0 then
+			local frame = CFrame.lookAt(center + offset, center)
+			local clear = distance
+			for _, side in EYE_OFFSETS do
+				local eye = center + offset + frame:VectorToWorldSpace(side)
+				local obstacle = firstObstacle(center, eye)
+				if obstacle then
+					clear = math.min(clear, (obstacle - center).Magnitude - CAMERA_MARGIN)
+				end
+			end
+			wanted = math.clamp(clear, math.min(CAMERA_MIN_DISTANCE, distance), distance) / distance
+		end
+		if wanted < distanceScale then
+			distanceScale = wanted
+		else
+			distanceScale = math.min(wanted, distanceScale + CAMERA_RETURN_SPEED * dt)
+		end
+		camera.CFrame = CFrame.lookAt(center + offset * distanceScale, center)
 	end)
 
 	local function restoreGame()

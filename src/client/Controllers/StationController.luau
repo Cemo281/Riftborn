@@ -9,6 +9,12 @@
 	du stand : en-tête avec le nom et une icône, onglets à gauche, contenu « Bientôt
 	disponible » sur fond de grille. Fermeture : bouton X, Échap ou B, ou en s'éloignant.
 	Une seule fenêtre ouverte à la fois.
+
+	Rues étroites : l'invite ne s'affiche que si le comptoir est en vue depuis la tête du
+	personnage (rayons vers le dessus et le milieu du comptoir). Seul ce qui est solide cache
+	le comptoir : les murs du décor sont des pièces de collision invisibles, les meshes visibles
+	ne se touchent pas. La ligne de vue de Roblox part de la caméra : en vue à la 3e personne, elle
+	laisserait passer un mur entre le joueur et le comptoir, ou cacherait un comptoir proche.
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -26,6 +32,9 @@ local player = Players.LocalPlayer
 
 local PROMPT_DISTANCE = 10
 local CLOSE_DISTANCE = 16 -- au-delà, la fenêtre se ferme
+local SIGHT_INTERVAL = 0.1 -- secondes entre deux vérifications de la vue sur les comptoirs
+local COUNTER_MARGIN = 0.25 -- un rayon arrêté à moins de 0,25 stud du comptoir l'a atteint (un mur collé derrière, non)
+local SIGHT_RANGE = PROMPT_DISTANCE + 6 -- au-delà, inutile de vérifier (l'invite est trop loin)
 local GRID_STEP = 32
 
 type StationInfo = { title: string, tabs: { string }, icon: string }
@@ -38,6 +47,68 @@ local STATIONS: { [string]: StationInfo } = {
 
 local screen: ScreenGui
 local openWindow: { close: (instant: boolean?) -> (), station: string, counter: BasePart }? = nil
+
+type Counter = { part: BasePart, prompt: ProximityPrompt, open: boolean }
+local counters: { Counter } = {}
+
+local sightParams = RaycastParams.new()
+sightParams.FilterType = Enum.RaycastFilterType.Exclude
+sightParams.RespectCanCollide = true
+
+-- Le comptoir est-il en vue depuis `eye` ? On vise son point le plus proche, son dessus et son
+-- milieu ; seules les parties solides (CanCollide) cachent la vue, visibles ou non.
+local function canSee(eye: Vector3, part: BasePart, ignored: { Instance }): boolean
+	local half = part.Size / 2
+	local fromCounter = part.CFrame:PointToObjectSpace(eye)
+	local nearest = part.CFrame:PointToWorldSpace(Vector3.new(
+		math.clamp(fromCounter.X, -half.X + 0.1, half.X - 0.1),
+		math.clamp(fromCounter.Y, -half.Y + 0.1, half.Y - 0.1),
+		math.clamp(fromCounter.Z, -half.Z + 0.1, half.Z - 0.1)
+	))
+	local top = part.CFrame:PointToWorldSpace(Vector3.new(0, half.Y, 0)) + Vector3.new(0, 0.5, 0)
+	for _, target in { nearest, top, part.Position } do
+		sightParams.FilterDescendantsInstances = ignored
+		local result = workspace:Raycast(eye, target - eye, sightParams)
+		if not result or result.Instance == part then
+			return true
+		end
+		-- Arrivé aussi quand le rayon s'arrête au ras du comptoir (un objet solide posé dessus).
+		local onCounter = part.CFrame:PointToObjectSpace(result.Position)
+		local reach = half + Vector3.one * COUNTER_MARGIN
+		if
+			math.abs(onCounter.X) <= reach.X
+			and math.abs(onCounter.Y) <= reach.Y
+			and math.abs(onCounter.Z) <= reach.Z
+		then
+			return true
+		end
+	end
+	return false
+end
+
+-- Active les invites des comptoirs en vue, coupe celles cachées par un mur.
+local function updateSight()
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return
+	end
+	local ignored: { Instance } = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignored, other.Character)
+		end
+	end
+	for i = #counters, 1, -1 do
+		local counter = counters[i]
+		if not counter.part:IsDescendantOf(workspace) then
+			table.remove(counters, i)
+		elseif not counter.open then
+			local near = (counter.part.Position - head.Position).Magnitude <= SIGHT_RANGE
+			counter.prompt.Enabled = near and canSee(head.Position, counter.part, ignored)
+		end
+	end
+end
 
 -- Petite icône dessinée (pas d'image à charger).
 local function drawIcon(parent: Instance, kind: string)
@@ -162,7 +233,7 @@ local function drawGrid(parent: Instance)
 	}, glow)
 end
 
-local function openStation(id: string, counter: BasePart, prompt: ProximityPrompt)
+local function openStation(id: string, counter: BasePart, prompt: ProximityPrompt, entry: Counter)
 	if openWindow then
 		openWindow.close(true)
 	end
@@ -221,6 +292,7 @@ local function openStation(id: string, counter: BasePart, prompt: ProximityPromp
 		if openWindow and openWindow.station == id then
 			openWindow = nil
 		end
+		entry.open = false
 		prompt.Enabled = true
 		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(window) then
 			GuiService.SelectedObject = nil
@@ -343,6 +415,7 @@ local function openStation(id: string, counter: BasePart, prompt: ProximityPromp
 		end)
 	)
 
+	entry.open = true
 	prompt.Enabled = false
 	openWindow = { close = close, station = id, counter = counter }
 	UiStyle.slideIn(window, Vector2.new(0, 24), 0.25)
@@ -365,11 +438,14 @@ local function setupCounter(id: string, counter: Instance)
 		GamepadKeyCode = Enum.KeyCode.ButtonX,
 		HoldDuration = 0,
 		MaxActivationDistance = PROMPT_DISTANCE,
-		RequiresLineOfSight = false,
+		RequiresLineOfSight = false, -- remplacée par updateSight (vue depuis la tête)
 		Style = Enum.ProximityPromptStyle.Default,
+		Enabled = false, -- jusqu'à la première vérification de la vue
 	}, counter)
+	local entry: Counter = { part = counter, prompt = prompt, open = false }
+	table.insert(counters, entry)
 	prompt.Triggered:Connect(function()
-		openStation(id, counter, prompt)
+		openStation(id, counter, prompt, entry)
 	end)
 end
 
@@ -392,6 +468,13 @@ function StationController.init()
 		DisplayOrder = 10,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, player:WaitForChild("PlayerGui"))
+
+	task.spawn(function()
+		while true do
+			updateSight()
+			task.wait(SIGHT_INTERVAL)
+		end
+	end)
 
 	local onChild = UiStyle.onChild
 	onChild(workspace, "Nexus", function(nexus)
