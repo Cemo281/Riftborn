@@ -1,5 +1,39 @@
 # RIFTBORN : Travail en parallèle
 
+## Tour 8 : reconstruction du Nexus de zéro (2026-12-17)
+
+Demande du développeur : ne pas importer la maquette, recréer le Nexus de zéro avec ce qu'elle nous apprend, et corriger ses défauts. Les lots U (T2c.22, code de jeu) et V (T2c.23, crépuscule) du tour 7 restent valables et passent dans `main`. Le lot T est remplacé par les 3 lots ci-dessous. DA : skill `da-riftborn`. Lecture : `maquette/README.md`, `maquette/docs/HANDOFF.md`, les 4 `*Soir.jpg`, `maquette/tools/map/*.luau` (pour comprendre, pas pour copier).
+
+| Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
+|---|---|---|---|---|
+| **P : Plan, rues, contrat** | `map/nexus-plan` | T2c.24 | `nexus.luau` **sections 0, 2, 9**, `tools/map/plan_nexus.py`, `docs/NEXUS.md` § 4 | Beaucoup |
+| **I : Immeubles** | `map/nexus-immeubles` | T2c.25 | `nexus.luau` **sections 8, 11** | Moyen |
+| **L : Lieux** | `map/nexus-lieux` | T2c.26 | `nexus.luau` **sections 1, 3 à 7** | Moyen |
+
+La section 10 (Ambiance, crépuscule) vient du lot V : personne n'y touche. Les fonctions d'aide existantes en tête de `nexus.luau` ne sont pas modifiées ; une nouvelle aide va dans la section de son lot.
+
+**Contrat `PLAN` (section 0, écrite par P ; I et L ne font que la lire).** Coordonnées relatives au centre `C = (-2000, 100, 0)`, déjà à l'échelle finale (×1,28 compris), X est, Z sud, sol à y = 0.
+```lua
+PLAN.rues    = { { nom = "Grand-Rue", points = { Vector2, ... }, largeur = 9, genre = "rue" | "venelle" | "escalier" | "place" }, ... }
+PLAN.ilots   = { { centre = Vector2, taille = Vector2, angle = rad, genre = "Habitat" | "Commerce" | "Industrie" | "Lointain",
+                   hauteur = { min, max }, facades = { Vector3 normale, ... } }, ... }  -- un îlot irrégulier = plusieurs rectangles
+PLAN.lieux   = { Fontaine | Portes | Forge | Boutique | Casse | Entrainement = { centre = Vector3, angle = rad, emprise = Vector2 } }
+PLAN.depart  = { spawn = Vector3, regard = Vector3, cible = Vector3, orbitRayon = n, orbitHauteur = n }
+```
+`angle` = sens de la façade principale (0 = vers −Z). Chaque lieu tient dans son `emprise` ; I ne construit rien dans une emprise de lieu ni sur une rue. P livre d'abord un `PLAN` provisoire (mêmes noms, positions approximatives) dès le début, pour que I et L codent contre lui.
+
+**Défauts de la maquette à corriger** (relevés par le lot T et le cerveau) :
+- Plan : damier rectiligne et îlots périphériques trop réguliers ; rues qui débouchent sur le vide au bord ; toit plein de la gare au-dessus des portails (portails et faille cachés de loin) ; raccourci qui traverse la casse ; cour d'entraînement 1,3 au-dessus du sol ; terrasses de la gare et des portes superposées ; spawn non vérifié ; îlot de l'usine resté en bloc.
+- Rendu : fenêtres en aplats blancs ou bandes de couleur unie ; toits en dalles brunes ; brume si dense que la vue d'en haut est un aplat rose (réglé par V) ; aucune MaterialVariant ; fenêtres assombries à 61 % (trop éteintes la nuit) ; grand vide sombre devant la forge et le konbini.
+- Code : lieux d'une ancienne version (forge sans PubToit ni RefletFut, déchetterie en blocs au lieu de KUZU YARD) ; dépendances propres à la maquette (`NexusBlockout`, `PreviewPivot`) ; variable globale mutée dans `immeuble()` ; seuils codés en dur dans `versRue` ; `ScaleTo` qui ne met pas à l'échelle les attributs d'animation en studs ; poteaux « Mannequin » et SpawnLocation collidables du blockout ; collisions sans CanQuery (les rayons du lot U les traversent) ; statue sans collision.
+- Performance : le Nexus actuel tourne à 38-40 i/s, avec 11 993 instances, 209 k triangles et 1 121 draw calls ; la maquette avait 19 074 instances. Budget : 12 000 instances au plus, et pas moins d'i/s qu'aujourd'hui.
+
+**Ordre** : P commence par le plan (section 0 + `plan_nexus.py` → PNG). Il envoie le PNG au cerveau, qui valide ou corrige, puis il pousse la section 0 seule dans `main` et prévient I et L (« PLAN dans main »). I et L codent d'abord contre le `PLAN` provisoire, puis font `git rebase origin/main` et génèrent. Chacun ramène son lot dans `main` quand il est testé ; le dernier fait la passe finale (génération complète, captures aux 4 cadrages, i/s) et prévient le cerveau. Pas de publication de la place sans l'accord du développeur.
+
+**Messages** : le développeur est absent : décide seul selon la DA et la maquette ; pour un vrai blocage, écris au cerveau (`Maquette nexus-layout-v2`). Fin de lot : « Lot X fini » au cerveau avec le chemin des captures (`Riftborn-references/visuels/basfonds/<lot>/`).
+
+---
+
 ## Tour 7 : intégration du Nexus Bas-Fonds (maquette validée, 2026-12-17)
 
 Source : `maquette/` (README, `docs/HANDOFF.md`, captures `*Soir.jpg`, `tools/map/bas_fonds.luau`, `nexus_blockout.luau`). Pour lire la maquette : extraire `maquette/NexusBasFonds.zip` dans un dossier vide **hors du dépôt** (ex. `C:\Users\alice\Documents\Roblox\Riftborn-maquette\<lot>\`) et l'ouvrir dans un second Studio ; ne jamais la publier ni lancer ses scripts dans la place du jeu. DA : skill `da-riftborn`.
