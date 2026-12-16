@@ -25,6 +25,7 @@
 	  NexusGresille  clignote et se décale       Frequence (0,3)
 	  NexusTapis     avance en boucle            Vitesse (4), Longueur (10) : le long de son −Z, puis retour
 	  NexusBalance   va-et-vient autour du pivot Angle (25°), Periode (6 s), Axe ("Y")
+	  NexusGrue      cycle de grue (Model avec sous-Models Fleche > Crochet) Angle (°), Descente1, Descente2, Periode (26 s)
 	Attribut commun facultatif : Phase (0 à 1), pour décaler des objets qui ont le même mouvement.
 
 	Les grands éléments seront remplacés un à un par des modèles Blender (passes T2c.9 à T2c.14,
@@ -1845,107 +1846,373 @@ morceau("Boutique", function(f)
 	end
 end)
 
--- 6. Déchetterie (sud-est) ------------------------------------------------------------
-morceau("Dechetterie", function(f)
-	part(f, Vector3.new(64, 4, 54), P(90, -2, 85), hex("8E8A80"), M.Concrete).Name = "Sol" -- béton de chantier
-	-- tôles au sud et à l'est, grillage au nord et à l'ouest (entrée au coin nord-ouest)
-	for k = 0, 9 do
-		local x = 60 + k * 6.2
-		deco(part(f, Vector3.new(6.4, dr(5, 7), 0.3), P(x, 3, 111.5) * CFrame.Angles(dr(-0.06, 0.06), 0, dr(-0.04, 0.04)), k % 2 == 0 and C.metal or C.rouille, M.CorrodedMetal), true).CanCollide = true
-	end
-	for k = 0, 7 do
-		local z = 60 + k * 6.6
-		deco(part(f, Vector3.new(0.3, dr(5, 7), 6.8), P(121.5, 3, z) * CFrame.Angles(0, 0, dr(-0.05, 0.05)), k % 2 == 0 and C.metalUse or C.rouille, M.CorrodedMetal), true).CanCollide = true
-	end
-	for _, seg in { { Vector3.new(74, 0, 58.5), Vector3.new(121, 0, 58.5) }, { Vector3.new(58.5, 0, 72), Vector3.new(58.5, 0, 111) } } do
-		local a, b = seg[1], seg[2]
-		local L = (b - a).Magnitude
-		local cf = CFrame.lookAt(V(a.X, 0, a.Z), V(b.X, 0, b.Z)) * CFrame.new(0, 0, -L / 2)
-		local grille = part(f, Vector3.new(0.2, 5, L), cf * CFrame.new(0, 2.5, 0), C.metalUse, M.DiamondPlate)
-		grille.Transparency = 0.55
-		for i = 0, math.floor(L / 6) do
-			part(f, Vector3.new(0.5, 5.5, 0.5), cf * CFrame.new(0, 2.75, -L / 2 + i * 6), C.metal, M.Metal)
-		end
-	end
-	-- tas de ferraille (plaques, tuyaux, carcasses) avec quelques néons cassés qui clignotent
-	for _, centre in { Vector3.new(100, 0, 74), Vector3.new(84, 0, 98), Vector3.new(112, 0, 80) } do
-		for k = 1, 14 do
-			local h = dr(0, 4) * (1 - k / 16)
-			local cf = P(centre.X + dr(-5, 5), h + 0.6, centre.Z + dr(-5, 5)) * CFrame.Angles(dr(-1, 1), dr(0, 3), dr(-1, 1))
+-- 6. Déchetterie (sud-est) : la casse KUZU YARD (docs/NEXUS.md § 5.5, T2c.14) ----------------------------------
+-- Modèles Blender (ServerStorage.DecorModels.Nexus.Dechetterie, tools/blender_dechetterie.py) posés autour du repère
+-- Nexus.Jeu.Stations.Dechetterie.Comptoir (section 9, qui ne bouge pas). IMPLANTATION est générée par
+-- implantation_luau() du script Blender (même table que ses rendus de nuit) : { modèle, x, z, lacet (°), y },
+-- x et z comptés depuis le Comptoir en axes du monde, ou dans le repère du Comptoir (comptoir = true). Pour
+-- déplacer la casse, il suffit de déplacer COMPTOIR_DECHETTERIE. Mouvements côté client (Controllers/NexusDecor).
+local COMPTOIR_DECHETTERIE = CFrame.lookAt(V(66, 1.7, 64), V(0, 1.7, 0))
+local IMPLANTATION: { any } = {
+	{ "Guerite", 0, 1.5, 0, 0.0, comptoir = true },
+	{ "Enseigne_Nom", 0, 2.2, 0, 0.0, comptoir = true },
+	{ "Enseigne_Kana", -11.0, 3.2, 0, 0.0, comptoir = true },
+	{ "Grillage", -8.4, 1.8, 0, 0.0, comptoir = true },
+	{ "Grillage", 8.4, 1.8, 0, 0.0, comptoir = true },
+	{ "Portail", 11.4, -6.0, 0, 0.0 },
+	{ "Barriere", 11.4, -8.6, 0, 0.0 },
+	{ "Grillage", 17.56, -6.0, 0, 0.0 },
+	{ "Grillage", 23.47, -6.0, 0, 0.0 },
+	{ "Grillage", 29.39, -6.0, 0, 0.0 },
+	{ "Grillage", 35.3, -6.0, 0, 0.0 },
+	{ "Grillage", 41.21, -6.0, 0, 0.0 },
+	{ "Grillage", 47.13, -6.0, 0, 0.0 },
+	{ "Grillage", 53.04, -6.0, 0, 0.0 },
+	{ "Grillage", -8.0, 11.32, 90, 0.0 },
+	{ "Grillage", -8.0, 16.96, 90, 0.0 },
+	{ "Grillage", -8.0, 22.61, 90, 0.0 },
+	{ "Grillage", -8.0, 28.25, 90, 0.0 },
+	{ "Grillage", -8.0, 33.89, 90, 0.0 },
+	{ "Grillage", -8.0, 39.54, 90, 0.0 },
+	{ "Grillage", -8.0, 45.18, 90, 0.0 },
+	{ "Tole", -5.87, 48.0, 0.6, 0.0, teinte = "5A4A3E" },
+	{ "Tole", -1.6, 48.0, -0.7, 0.0, teinte = "5A4A3E" },
+	{ "Tole", 2.67, 48.0, 2.2, 0.0, teinte = "5A4A3E" },
+	{ "Tole", 6.93, 48.0, 0.8, 0.0, teinte = "565E70" },
+	{ "Tole", 11.2, 48.0, -2.4, 0.0, teinte = "7A4A2A" },
+	{ "Tole", 15.47, 48.0, 1.4, 0.0, teinte = "6E4A36" },
+	{ "Tole", 19.73, 48.0, 0.7, 0.0, teinte = "6E4A36" },
+	{ "Tole", 24.0, 48.0, -1.9, 0.0, teinte = "7A4A2A" },
+	{ "Tole", 28.27, 48.0, 1.8, 0.0, teinte = "7A4A2A" },
+	{ "Tole", 32.53, 48.0, 0.2, 0.0, teinte = "565E70" },
+	{ "Tole", 36.8, 48.0, -1.3, 0.0, teinte = "5A4A3E" },
+	{ "Tole", 41.07, 48.0, -1.4, 0.0, teinte = "2F5552" },
+	{ "Tole", 45.33, 48.0, -1.6, 0.0, teinte = "7A4A2A" },
+	{ "Tole", 49.6, 48.0, -1.7, 0.0, teinte = "6A5A4C" },
+	{ "Tole", 53.87, 48.0, -1.8, 0.0, teinte = "565E70" },
+	{ "Tole", 56.0, 45.75, 89.7, 0.0, teinte = "6E4A36" },
+	{ "Tole", 56.0, 41.25, 87.5, 0.0, teinte = "6A5A4C" },
+	{ "Tole", 56.0, 36.75, 88.5, 0.0, teinte = "6E4A36" },
+	{ "Tole", 56.0, 32.25, 92.3, 0.0, teinte = "6E4A36" },
+	{ "Tole", 56.0, 27.75, 91.9, 0.0, teinte = "2F5552" },
+	{ "Tole", 56.0, 23.25, 89.1, 0.0, teinte = "6E4A36" },
+	{ "Tole", 56.0, 18.75, 90.2, 0.0, teinte = "5A4A3E" },
+	{ "Tole", 56.0, 14.25, 90.6, 0.0, teinte = "6E4A36" },
+	{ "Tole", 56.0, 9.75, 92.2, 0.0, teinte = "5A4A3E" },
+	{ "Tole", 56.0, 5.25, 88.5, 0.0, teinte = "7A4A2A" },
+	{ "Tole", 56.0, 0.75, 89.0, 0.0, teinte = "2F5552" },
+	{ "Tole", 56.0, -3.75, 89.6, 0.0, teinte = "6E4A36" },
+	{ "Grue", 44.39, 5.47, 119.4, 0.0, grue = { Angle = 30.7, Descente1 = 5.6, Descente2 = 11.0 } },
+	{ "Broyeur", 48.5, 31.5, 0, 0.0 },
+	{ "Tapis", 33.5, 38.8, 180, 0.0 },
+	{ "Tas_Grand", 20.93, 6.23, 20, 0.0 },
+	{ "Tas_Moyen", 8.5, 38.36, 140, 0.0 },
+	{ "Tas_Petit", 39.96, 24.17, 250, 0.0 },
+	{ "Tas_Petit", 0.54, 18.0, 60, 0.0 },
+	{ "Carcasse_Voiture", 22.49, 17.56, 35, 8.6 },
+	{ "Carcasse_Mecha", 52.0, 20.0, 65, 0.0 },
+	{ "Balle", -5.4, 14.0, 87.2, 0.0 },
+	{ "Balle", -5.4, 14.2, 88.0, 3.0 },
+	{ "Balle", -5.4, 17.2, 93.8, 0.0 },
+	{ "Balle", -5.4, 17.4, 91.0, 3.0 },
+	{ "Balle", -5.4, 20.4, 91.2, 0.0 },
+	{ "Balle", -5.4, 23.6, 92.5, 0.0 },
+	{ "Balle", -5.4, 23.8, 84.8, 3.0 },
+	{ "Balle", -5.4, 26.8, 88.3, 0.0 },
+	{ "Balle", -5.4, 27.0, 87.7, 3.0 },
+	{ "Balle", -5.4, 30.0, 92.4, 0.0 },
+	{ "Conteneur", 6.0, 44.6, 182, 0.0, teinte = "2F5552" },
+	{ "Conteneur", 19.0, 44.6, 179, 0.0, teinte = "7A4A2A" },
+	{ "Conteneur", 12.0, 44.8, 184, 5.2, teinte = "6E4A36" },
+	{ "Fut", 30.0, 27.0, 10, 0.0 },
+	{ "Fut", 14.0, 24.0, 70, 0.0 },
+	{ "Fut", 32.0, 1.0, 200, 0.0 },
+	{ "Fut", 8.0, 12.0, 300, 0.0 },
+	{ "Fut", 40.0, 44.0, 30, 0.0 },
+	{ "Fut", 41.0, 45.6, 80, 0.0 },
+	{ "Pneu", 20.0, 30.0, 15, 0.0 },
+	{ "Pneu", 20.4, 30.3, 70, 0.9 },
+	{ "Pneu", 38.0, 16.0, 40, 0.0 },
+	{ "Plaque", 16.0, 6.0, 30, 0.0 },
+	{ "Plaque", 33.0, 30.0, 110, 0.0 },
+	{ "Tuyau", 4.0, 40.0, 75, 0.0 },
+	{ "Moteur", 28.0, -1.0, 160, 0.0 },
+	{ "Palette", 2.0, 30.0, 10, 0.0 },
+	{ "Palette", 2.2, 30.1, 25, 0.38 },
+	{ "Neon_Casse", 28.69, 19.56, 220, 6.4, tag = "NexusGresille" },
+	{ "Neon_Casse", 13.0, 30.5, 120, 2.6, tag = "NexusGresille" },
+	{ "Ecran_Casse", 41.0, -2.0, 200, 0.0, tag = "NexusGresille" },
+	{ "Projecteur", -6.0, 46.0, -45.0, 0.0 },
+	{ "Projecteur", 54.0, 46.0, 41.4, 0.0 },
+	{ "Projecteur", 54.0, -4.0, 122.7, 0.0 },
+	{ "Brasero", 36.0, 28.0, 0, 0.0 },
+	{ "Brasero", 26.0, 41.0, 0, 0.0 },
+}
+-- Tirages de l'ancienne maquette en Parts (rngD), rejoués à l'identique pour que le reste du décor ne bouge pas.
+local function brulerAncienneDechetterie()
+	bruler(10 * 3 + 8 * 2)
+	for _ = 1, 3 do
+		for _ = 1, 14 do
+			bruler(6)
 			if dchance(0.3) then
-				deco(cylindre(f, dr(3, 6), dr(0.6, 1.2), cf, C.metalUse, M.CorrodedMetal), true)
+				bruler(2)
 			else
-				deco(part(f, Vector3.new(dr(1.5, 4), dr(0.3, 1.5), dr(1.5, 4)), cf, dchance(0.5) and C.metal or C.rouille, M.CorrodedMetal), true)
+				bruler(4)
 			end
 		end
-		part(f, Vector3.new(7, 2.5, 7), P(centre.X, 1.2, centre.Z), C.metal, M.CorrodedMetal) -- base du tas (collision)
-		for _ = 1, 2 do
-			local casse = neon(f, Vector3.new(dr(0.3, 0.6), 0.2, dr(1.5, 3)), P(centre.X + dr(-3, 3), dr(1.5, 3), centre.Z + dr(-3, 3)) * CFrame.Angles(dr(-1, 1), dr(0, 3), dr(-1, 1)), dchance(0.5) and C.neon or C.faille)
-			tag(casse, "NexusGresille", { Frequence = 1.5 })
+		bruler(2 * 9)
+	end
+	bruler(4 * 4)
+end
+local rngCasse = Random.new(GRAINE * 14)
+morceau("Dechetterie", function(f)
+	brulerAncienneDechetterie()
+	local base = COMPTOIR_DECHETTERIE.Position - Vector3.new(0, COMPTOIR_DECHETTERIE.Position.Y - CENTRE_POS.Y, 0)
+	local rc = CFrame.new(base) * COMPTOIR_DECHETTERIE.Rotation -- repère du Comptoir, au sol
+	local function W(x: number, z: number): CFrame
+		return CFrame.new(base + Vector3.new(x, 0, z))
+	end
+	part(f, Vector3.new(64, 4, 54), W(24, 21) * CFrame.new(0, -2, 0), hex("8E8A80"), M.Concrete).Name = "Sol" -- béton de chantier
+	-- collisions : la cour est fermée (clôtures, pan coupé derrière le Comptoir)
+	for _, c in {
+		{ Vector3.new(48, 9, 1), W(32, -6) },
+		{ Vector3.new(1, 9, 40), W(-8, 28) },
+		{ Vector3.new(64, 9, 1), W(24, 48) },
+		{ Vector3.new(1, 9, 54), W(56, 21) },
+		{ Vector3.new(22, 9, 1), rc * CFrame.new(0, 0, 2.2) },
+	} do
+		local p = part(f, c[1], c[2] * CFrame.new(0, 4.5, 0), C.metal, M.SmoothPlastic)
+		p.Name = "Collision"
+		p.Transparency = 1
+		p.CastShadow = false
+		p.CanQuery = false
+		p.CanTouch = false
+	end
+	local CASSE = game:GetService("ServerStorage").DecorModels.Nexus:FindFirstChild("Dechetterie")
+	if not CASSE then
+		return
+	end
+
+	-- lumières (une Part invisible par lumière, comme à la forge)
+	local function lampe(parent: Instance, nom: string, cf: CFrame, sorte: string, couleur: Color3, portee: number, eclat: number, angle: number?): Part
+		local p = part(parent, Vector3.new(0.4, 0.4, 0.2), cf, couleur, M.SmoothPlastic)
+		p.Name = nom
+		p.Transparency = 1
+		deco(p)
+		local l = Instance.new(sorte) :: any
+		l.Color = couleur
+		l.Range = portee
+		l.Brightness = eclat
+		l.Shadows = false
+		if angle then
+			l.Face = Enum.NormalId.Front
+			l.Angle = angle
+		end
+		l.Parent = p
+		return p
+	end
+	local function neons(m: Instance, nom: string): { BasePart }
+		local t = {}
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == nom then
+				table.insert(t, d)
+			end
+		end
+		return t
+	end
+
+	local poses: { [string]: { Model } } = {}
+	for _, e in IMPLANTATION do
+		local src = CASSE:FindFirstChild(e[1])
+		if not src then
+			continue
+		end
+		local tourne = CFrame.Angles(0, math.rad(e[4]), 0)
+		local cf = if e.comptoir then rc * CFrame.new(e[2], e[5], e[3]) * tourne else W(e[2], e[3]) * CFrame.new(0, e[5], 0) * tourne
+		local m = src:Clone()
+		m:PivotTo(cf)
+		if e.teinte then
+			for _, p in neons(m, "Tole") do
+				p.Color = hex(e.teinte)
+			end
+		end
+		if e.tag then
+			tag(m, e.tag, { Frequence = 0.5 })
+		end
+		if e.grue then
+			tag(m, "NexusGrue", { Angle = e.grue.Angle, Descente1 = e.grue.Descente1, Descente2 = e.grue.Descente2, Periode = 30 })
+		end
+		m.Parent = f
+		poses[e[1]] = poses[e[1]] or {}
+		table.insert(poses[e[1]], m)
+	end
+	local function un(nom: string): Model?
+		return poses[nom] and poses[nom][1]
+	end
+	local function local_(m: Model, attribut: string): CFrame
+		return m:GetPivot() * CFrame.new(m:GetAttribute(attribut) :: Vector3)
+	end
+
+	local cyan, vert, rose, violet, ambre, feu, mercure = C.cyan, hex("2BFF5E"), hex("FF4FD8"), C.faille, hex("E8A05A"), hex("FF7A2F"), hex("B4FF8C")
+
+	-- guérite : balance holographique qui flotte, gyrophare qui tourne, lumière cyan de la fenêtre de pesée
+	local guerite = un("Guerite")
+	if guerite then
+		local g = guerite:GetPivot()
+		local balance = guerite:FindFirstChild("Balance") :: Model?
+		if balance then
+			ecranHolo(balance, balance:GetPivot() * CFrame.new(0, 1.7, 0) * CFrame.Angles(0, math.pi, 0), 2.0, 0.8, "0.0 kg")
+			tag(balance, "NexusFlotte", { Amplitude = 0.15, Periode = 2.5 })
+		end
+		local gyro = guerite:FindFirstChild("Gyrophare") :: Model?
+		if gyro then
+			lampe(gyro, "Faisceau", gyro:GetPivot() * CFrame.new(0, 0.25, 0), "SpotLight", ambre, 16, 2, 35)
+			tag(gyro, "NexusTourne", { Vitesse = 220, Axe = "Y" })
+		end
+		lampe(f, "LumiereGuerite", local_(guerite, "Ecran") * CFrame.new(0, 0, -1), "PointLight", cyan, 13, 1.4)
+		-- devant la guérite (côté rue) : flaque d'huile qui reflète le cyan, 2 plots rayés, une palette
+		local flaque = part(f, Vector3.new(0.04, 7.5, 4.2), rc * CFrame.new(-2.6, 0.03, -5.2) * CFrame.Angles(0, 0.35, math.rad(90)), hex("101218"), M.Glass)
+		flaque.Shape = Enum.PartType.Cylinder
+		flaque.Name = "FlaqueHuile"
+		flaque.Reflectance = 0.35
+		deco(flaque)
+		for k, x in { 4.3, 5.6 } do
+			local plot = cylindre(f, 1.1, 0.55, rc * CFrame.new(x, 0.55, -3.6 - k * 0.5), hex("E0B020"), M.SmoothPlastic)
+			plot.Name = "Plot"
+			deco(plot, true)
+			local bande = cylindre(f, 0.22, 0.6, rc * CFrame.new(x, 0.7, -3.6 - k * 0.5), hex("1C1D23"), M.SmoothPlastic)
+			bande.Name = "PlotBande"
+			deco(bande)
+		end
+		local pal = CASSE:FindFirstChild("Palette")
+		if pal then
+			local m = pal:Clone()
+			m:PivotTo(rc * CFrame.new(-7.2, 0, -3.4) * CFrame.Angles(0, math.rad(-20), 0))
+			m.Parent = f
+		end
+		lampe(f, "LumiereAuvent", g * CFrame.new(0, 7.6, -1.2), "PointLight", cyan, 9, 0.8)
+	end
+
+	-- enseignes : KUZU YARD vert acide (une lettre grésille), ジャンク rose
+	local nomEns = un("Enseigne_Nom")
+	if nomEns then
+		-- le vert acide des rendus Blender (9BFF3A) jaunit sous le Bloom de Roblox : vert plus pur ici
+		for _, p in nomEns:GetDescendants() do
+			if p:IsA("BasePart") and p.Material == Enum.Material.Neon then
+				p.Color = vert
+			end
+		end
+		tag(nomEns:FindFirstChild("Lettre_2") or nomEns, "NexusGresille", { Frequence = 0.25 })
+		lampe(f, "LumiereEnseigne", nomEns:GetPivot() * CFrame.new(0, 12.8, -2.5), "PointLight", vert, 22, 1.3)
+	end
+	local kana = un("Enseigne_Kana")
+	if kana then
+		tag(kana:FindFirstChild("Lettre_3") or kana, "NexusGresille", { Frequence = 0.15 })
+		lampe(f, "LumiereKana", kana:GetPivot() * CFrame.new(0, 12.5, -2), "PointLight", rose, 14, 1)
+	end
+	local portail = un("Barriere")
+	if portail then
+		for _, p in portail:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = true
+			end
+		end
+		for _, p in neons(portail, "Neon_Rouge") do
+			tag(p, "NexusClignote", { Periode = 1.2, Allume = 0.5 })
 		end
 	end
-	-- broyeur : trémie, 2 rouleaux dentés, lumière violette dans la fente
-	part(f, Vector3.new(12, 6, 10), P(108, 3, 100), C.metal, M.Metal).Name = "Broyeur"
-	for s = -1, 1, 2 do
-		part(f, Vector3.new(12, 5, 1), P(108, 8.5, 100 + s * 5.5) * CFrame.Angles(s * -0.5, 0, 0), C.metalUse, M.CorrodedMetal)
-	end
-	part(f, Vector3.new(1, 5, 10), P(102, 8.5, 100) * CFrame.Angles(0, 0, -0.5), C.metalUse, M.CorrodedMetal)
-	part(f, Vector3.new(1, 5, 10), P(114, 8.5, 100) * CFrame.Angles(0, 0, 0.5), C.metalUse, M.CorrodedMetal)
-	for s = -1, 1, 2 do
-		local rouleau = modele(f, "Rouleau")
-		local cf = P(108, 6.6, 100 + s * 1.4)
-		local axeR = cylindre(rouleau, 10, 2.4, cf * CFrame.Angles(0, 0, math.rad(90)), C.metalUse, M.Metal)
-		axeR.Name = "Axe"
-		for k = 0, 7 do
-			part(rouleau, Vector3.new(10, 0.5, 0.5), cf * CFrame.Angles(k * math.pi / 4, 0, 0) * CFrame.new(0, 1.3, 0), C.metal, M.Metal)
+
+	-- broyeur : rouleaux qui tournent l'un vers l'autre, lueur violette de la faille derrière eux (contre-jour)
+	local broyeur = un("Broyeur")
+	if broyeur then
+		for k, n in { "Rouleau_1", "Rouleau_2" } do
+			local r = broyeur:FindFirstChild(n)
+			if r then
+				tag(r, "NexusTourne", { Vitesse = if k == 1 then 80 else -80, Axe = "X" })
+			end
 		end
-		for _, p in rouleau:GetChildren() do
-			deco(p :: BasePart)
+		for _, p in neons(broyeur, "Neon_Violet") do
+			tag(p, "NexusPulse", { Periode = 1.4, Min = 0.55 })
 		end
-		rouleau.WorldPivot = cf
-		tag(rouleau, "NexusTourne", { Vitesse = s * 90, Axe = "X" })
+		for _, p in neons(broyeur, "Neon_Ambre") do
+			tag(p, "NexusClignote", { Periode = 1.6, Allume = 0.4 })
+		end
+		local fente = local_(broyeur, "Fente")
+		tag(lampe(f, "LueurBroyeur", fente, "PointLight", violet, 10, 3), "NexusPulse", { Periode = 1.4, Min = 0.55 })
+		lampe(f, "LueurFente", broyeur:GetPivot() * CFrame.new(0, 5.8, -3), "PointLight", violet, 14, 1.2)
 	end
-	local fente = neon(f, Vector3.new(10, 0.3, 0.6), P(108, 6.2, 100), C.faille)
-	lumiere(fente, C.faille, 18, 2)
-	tag(fente, "NexusPulse", { Periode = 1, Min = 0.5 })
-	-- tapis roulant qui mène les débris au broyeur
-	part(f, Vector3.new(18, 1, 4), P(93, 3.5, 100), C.metal, M.Metal)
-	for _, x in { 86, 93, 100 } do
-		part(f, Vector3.new(0.8, 3, 3.6), P(x, 1.5, 100), C.metal, M.Metal)
+
+	-- tapis : débris qui montent vers la trémie et repartent du bas
+	local tapis = un("Tapis")
+	if tapis then
+		local a, b = local_(tapis, "Bas").Position, local_(tapis, "Haut").Position
+		local axe = CFrame.lookAt(a, b)
+		local L = (b - a).Magnitude
+		for k = 0, 4 do
+			local t = Vector3.new(rngCasse:NextNumber(1.0, 1.6), rngCasse:NextNumber(0.5, 0.9), rngCasse:NextNumber(1.0, 1.6))
+			local couleurs = { C.metalUse, C.rouille, hex("2F5552"), hex("7A4A2A") }
+			local debris = part(f, t, axe * CFrame.new(0, t.Y / 2 + 0.05, 0) * CFrame.Angles(0, rngCasse:NextNumber(-0.4, 0.4), 0), couleurs[rngCasse:NextInteger(1, 4)], M.CorrodedMetal)
+			debris.Name = "Debris"
+			deco(debris, true)
+			tag(debris, "NexusTapis", { Vitesse = 2.2, Longueur = L, Phase = k / 5 })
+		end
 	end
-	for k = 0, 3 do
-		local objet = part(f, Vector3.new(dr(1.4, 2.4), dr(1, 2), dr(1.4, 2.4)), CFrame.lookAt(V(85, 5, 100), V(100, 5, 100)), dchance(0.5) and C.metalUse or C.rouille, M.CorrodedMetal)
-		deco(objet)
-		tag(objet, "NexusTapis", { Vitesse = 3, Longueur = 15, Phase = k / 4 })
+
+	-- grue : cycle prise / pose (NexusGrue), câble en Beam de la poulie à l'aimant, projecteur sous la flèche,
+	-- lampe de cabine, feux rouges qui clignotent
+	local grue = un("Grue")
+	if grue then
+		local fleche = grue:FindFirstChild("Fleche") :: Model?
+		local crochet = fleche and fleche:FindFirstChild("Crochet") :: Model?
+		if fleche and crochet then
+			local pf = fleche:FindFirstChildWhichIsA("BasePart") :: BasePart
+			local pc = crochet:FindFirstChildWhichIsA("BasePart") :: BasePart
+			local a0 = Instance.new("Attachment")
+			a0.Name = "Poulie"
+			a0.Parent = pf
+			a0.WorldPosition = local_(grue, "Poulie").Position
+			local a1 = Instance.new("Attachment")
+			a1.Name = "Cable"
+			a1.Parent = pc
+			a1.WorldPosition = crochet:GetPivot().Position + Vector3.new(0, 0.1, 0)
+			local cable = Instance.new("Beam")
+			cable.Attachment0, cable.Attachment1 = a0, a1
+			cable.Width0, cable.Width1 = 0.14, 0.14
+			cable.Color = ColorSequence.new(hex("2A2C33"))
+			cable.LightInfluence = 1
+			cable.Segments = 1
+			cable.FaceCamera = true
+			cable.Parent = pf
+			lampe(fleche, "ProjecteurGrue", CFrame.lookAt(local_(grue, "Projecteur").Position, local_(grue, "Projecteur").Position - Vector3.new(0, 1, 0)), "SpotLight", mercure, 26, 1.6, 55)
+			lampe(fleche, "LampeCabine", grue:GetPivot() * CFrame.new(-2.4, 22.8, 1.3), "PointLight", ambre, 7, 0.8)
+		end
+		for _, p in neons(grue, "Neon_Rouge") do
+			tag(p, "NexusClignote", { Periode = 1.8, Allume = 0.35 })
+		end
 	end
-	-- grue magnétique : pivot, bras, aimant qui balaie les tas
-	part(f, Vector3.new(3, 18, 3), P(116, 9, 70), C.metal, M.Metal)
-	local grue = modele(f, "Grue")
-	local pivot = P(116, 18.5, 70)
-	part(grue, Vector3.new(4, 1.5, 4), pivot, C.metalUse, M.Metal)
-	part(grue, Vector3.new(1.6, 1.6, 22), pivot * CFrame.Angles(0, math.rad(-45), 0) * CFrame.new(0, 0.5, -10), C.metal, M.Metal)
-	local bout = pivot * CFrame.Angles(0, math.rad(-45), 0) * CFrame.new(0, 0, -20)
-	part(grue, Vector3.new(0.2, 9, 0.2), bout * CFrame.new(0, -4.5, 0), C.vide, M.SmoothPlastic)
-	cylindre(grue, 1.2, 4, bout * CFrame.new(0, -9.6, 0), C.metalUse, M.Metal)
-	neon(grue, Vector3.new(3, 0.2, 3), bout * CFrame.new(0, -10.3, 0), C.neon)
-	for _, p in grue:GetChildren() do
-		deco(p :: BasePart, true)
+
+	-- lumières du lieu : projecteurs à vapeur de mercure (celui du sud-est en contre-jour sur les tas vus de
+	-- l'avenue), braseros derrière les tas (contre-jour chaud, vacillant)
+	local grandTas = un("Tas_Grand")
+	for k, pj in poses.Projecteur or {} do
+		local tete = pj:GetPivot() * CFrame.new(0, 15, -0.8)
+		local cible = (pj:GetPivot() * CFrame.new(0, 0, -24)).Position
+		local contreJour = k == 2 and grandTas ~= nil
+		if contreJour then
+			cible = ((grandTas :: Model):GetPivot() * CFrame.new(0, 4, 11)).Position -- le dos du grand tas
+		end
+		lampe(f, "Projecteur" .. k, CFrame.lookAt(tete.Position, cible), "SpotLight", mercure, if contreJour then 60 else 46, if contreJour then 3.5 else 1.6, if contreJour then 55 else 70)
 	end
-	grue.WorldPivot = pivot
-	tag(grue, "NexusBalance", { Angle = 40, Periode = 12, Axe = "Y" })
-	-- cabine de la balance, derrière le comptoir (Nexus.Jeu.Stations.Dechetterie.Comptoir)
-	local face = CFrame.lookAt(V(66, 0, 64), V(0, 0, 0))
-	part(f, Vector3.new(12, 0.6, 8), face * CFrame.new(0, 9.5, 3), C.metalUse, M.CorrodedMetal)
-	for s = -1, 1, 2 do
-		part(f, Vector3.new(0.8, 9, 0.8), face * CFrame.new(s * 5.5, 4.5, 6.5), C.metal, M.Metal)
+	for k, br in poses.Brasero or {} do
+		for _, p in neons(br, "Neon_Orange") do
+			tag(p, "NexusFeu", { Min = 0.5, Vitesse = 5 })
+		end
+		local fe = br:FindFirstChild("Feu")
+		if fe then
+			tag(fe, "NexusFeu", { Min = 0.5, Vitesse = 6 })
+		end
+		tag(lampe(f, "LueurBrasero" .. k, br:GetPivot() * CFrame.new(0, 3.4, 0.8), "PointLight", feu, 24, 3.2), "NexusFeu", { Min = 0.55, Vitesse = 5 })
 	end
-	part(f, Vector3.new(12, 9, 0.6), face * CFrame.new(0, 4.5, 7), C.metal, M.Metal)
-	local plateau = modele(f, "Balance")
-	neon(plateau, Vector3.new(0.2, 3, 3), face * CFrame.new(-2.5, 6, 0) * CFrame.Angles(0, 0, math.rad(90)), C.cyan).Shape = Enum.PartType.Cylinder
-	ecranHolo(plateau, face * CFrame.new(-2.5, 7.4, 0) * CFrame.Angles(0, math.pi, 0), 2.4, 1, "0.0 kg")
-	tag(plateau, "NexusFlotte", { Amplitude = 0.25, Periode = 2.5 })
-	ecranHolo(f, face * CFrame.new(2.5, 6.5, 6.6) * CFrame.Angles(0, math.pi, 0), 5, 3, "RECYCLAGE\n▯▮▯")
-	enseigne(f, "DÉCHETTERIE", Vector3.new(70, 13, 66), Vector3.new(0, 13, 0), 22, 4)
 end)
 
 -- 7. Zone d'entraînement (sud-ouest) ---------------------------------------------------
@@ -2415,7 +2682,7 @@ do
 	station("Boutique", Vector3.new(3, 3.4, 10), P(96, 1.7, 2))
 	stations.Boutique.Comptoir.Transparency = 1 -- habillé par le guichet du konbini (section 5)
 	-- cabine de la balance, face à l'allée (vers la place)
-	station("Dechetterie", Vector3.new(10, 3.4, 3), CFrame.lookAt(V(66, 1.7, 64), V(0, 1.7, 0)))
+	station("Dechetterie", Vector3.new(10, 3.4, 3), COMPTOIR_DECHETTERIE) -- guérite de la casse derrière (section 6)
 
 	local ent = dossier("Entrainement", jeu)
 	local mannequins = dossier("Mannequins", ent)

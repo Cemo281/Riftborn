@@ -343,7 +343,7 @@ Chaque passe : modèle Blender stylisé → rendus montrés au développeur → 
 - [ ] **T2c.12 : Forge** : remplacée par T2c.18 à T2c.20 (fonderie TETSU FORGE).
 - [ ] **T2c.13 : Tours brisées et débris (kit de morceaux réutilisables)**
   - Test : les sommets flottent ; pas de baisse de FPS ; le développeur valide.
-- [ ] **T2c.14 : Déchetterie (broyeur, tapis, grue, ferraille)** (la boutique est passée dans T2c.15 à T2c.17)
+- [x] **T2c.14 : Déchetterie (broyeur, tapis, grue, ferraille)** (la boutique est passée dans T2c.15 à T2c.17) (fait le 2026-12-17 : casse KUZU YARD, asset 102508390627121, place v60 ; 27 modèles posés autour du Comptoir, inchangé ; grue, rouleaux, tapis, balance, gyrophare animés ; invite F vérifiée en Play, 59 FPS, aucune erreur ; détail dans `docs/NEXUS.md` § 5.5)
   - Test : le comptoir n'a pas bougé ; tout ce qui doit bouger bouge ; le développeur valide.
 
 ### Boutique : le konbini 24/7 RIFT-MART (tour 5, design : `docs/NEXUS.md` § 5.4)

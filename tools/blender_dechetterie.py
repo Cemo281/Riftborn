@@ -55,7 +55,7 @@ MATIERES = {
 PIVOTS = {
     "Guerite": {"Balance": (-2.6, -0.4, 3.62), "Gyrophare": (4.3, 6.6, 8.6)},
     "Broyeur": {"Rouleau_1": (0, 3.4, 6.1), "Rouleau_2": (0, 5.6, 6.1)},
-    "Grue": {"Fleche": (0, 3, 22.6), "Crochet": (0, -18.6, 15.0)},
+    "Grue": {"Fleche": (0, 3, 22.6), "Crochet": (0, -18.6, 17.6)},
     "Brasero": {"Feu": (0, 0, 2.6)},
 }
 REPERES = {  # points utiles à la pose dans Roblox (repère du modèle, Blender)
@@ -953,8 +953,8 @@ def brasero():
 
 CONSTRUCTEURS = {
     "Guerite": guerite, "Broyeur": broyeur, "Tapis": tapis, "Grue": grue,
-    "Tas_Grand": lambda: tas("Tas_Grand", 10.0, 8.0, 34, 1, poutres=3),
-    "Tas_Moyen": lambda: tas("Tas_Moyen", 6.5, 5.0, 24, 2, poutres=2),
+    "Tas_Grand": lambda: tas("Tas_Grand", 11.0, 13.0, 36, 1, poutres=4),
+    "Tas_Moyen": lambda: tas("Tas_Moyen", 7.0, 6.5, 24, 2, poutres=2),
     "Tas_Petit": lambda: tas("Tas_Petit", 4.0, 2.8, 14, 3, poutres=1),
     "Carcasse_Voiture": carcasse_voiture, "Carcasse_Mecha": carcasse_mecha, "Balle": balle, "Fut": fut,
     "Pneu": pneu, "Plaque": plaque, "Tuyau": tuyau, "Moteur": moteur, "Neon_Casse": neon_casse,
@@ -1080,22 +1080,26 @@ def implantation():
         a = math.radians(lacet)
         add(nom, cx - r * math.sin(a), cz - r * math.cos(a), lacet, **k)
     # grue : mât en M (pivot 3 devant), flèche au repos vers le grand tas T1 ; elle va poser sur le petit tas T2
-    M, T1, T2 = Vector((47.0, 4.0)), Vector((28.0, 14.0)), Vector((36.2, 22.8))
+    # T1 : point de prise sur le flanc du grand tas (4 du centre C1, côté grue), T2 : sommet du petit tas
+    M, T2 = Vector((47.0, 4.0)), Vector((36.2, 22.8))
+    dir1 = Vector((-0.87, 0.49)).normalized()
+    C1 = M + dir1 * 25.6
+    T1 = M + dir1 * 21.6
     f1, f2 = (T1 - M).normalized(), (T2 - M).normalized()
     lacet_g = _yaw_vers(f1.x, f1.y)
     a = math.radians(lacet_g)
     tourne = math.degrees(math.atan2(f1.x * f2.y - f1.y * f2.x, f1.dot(f2)))
     add("Grue", M.x - 3 * math.sin(a), M.y - 3 * math.cos(a), lacet_g,
-        grue={"Angle": round(-tourne, 1), "Descente1": 3.8, "Descente2": 8.0})
+        grue={"Angle": round(-tourne, 1), "Descente1": 5.6, "Descente2": 11.0})
     # broyeur (fente au nord), tapis qui arrive de l'ouest au-dessus du bord de la trémie
     add("Broyeur", 48.5, 31.5, 0)
     add("Tapis", 33.5, 38.8, 180)
     # ferraille
-    centre("Tas_Grand", T1.x, T1.y, 20, 10.0)
-    centre("Tas_Moyen", 14.0, 33.0, 140, 6.5)
+    centre("Tas_Grand", C1.x, C1.y, 20, 11.0)
+    centre("Tas_Moyen", 13.0, 33.0, 140, 7.0)
     centre("Tas_Petit", T2.x, T2.y, 250, 4.0)
-    centre("Tas_Petit", -1.0, 4.0, 60, 4.0)
-    add("Carcasse_Voiture", 25.5, 12.5, 35, y=5.4)
+    centre("Tas_Petit", 4.0, 20.0, 60, 4.0)
+    add("Carcasse_Voiture", C1.x - 2.2, C1.y + 1.0, 35, y=8.6)
     add("Carcasse_Mecha", 52.0, 20.0, 90 - 25)
     for i, zz in enumerate((14.0, 17.2, 20.4, 23.6, 26.8, 30.0)):
         add("Balle", -5.4, zz, 90 + rg.uniform(-6, 6))
@@ -1115,7 +1119,7 @@ def implantation():
     add("Moteur", 28.0, -1.0, 160)
     add("Palette", 2.0, 30.0, 10)
     add("Palette", 2.2, 30.1, 25, y=0.38)
-    add("Neon_Casse", 25.0, 12.0, 220, y=4.2, tag="NexusGresille")
+    add("Neon_Casse", C1.x + 4.0, C1.y + 3.0, 220, y=6.4, tag="NexusGresille")
     add("Neon_Casse", 13.0, 30.5, 120, y=2.6, tag="NexusGresille")
     add("Ecran_Casse", 41.0, -2.0, 200, tag="NexusGresille")
     # lumières : projecteurs aux coins (celui du sud-est en contre-jour vert sur les tas vus de l'avenue),
@@ -1123,7 +1127,7 @@ def implantation():
     add("Projecteur", -6.0, 46.0, _yaw_vers(30, -30))
     add("Projecteur", 54.0, 46.0, _yaw_vers(-30, -34))
     add("Projecteur", 54.0, -4.0, _yaw_vers(-28, 18))
-    add("Brasero", 38.5, 27.5, 0)
+    add("Brasero", 36.0, 28.0, 0)
     add("Brasero", 26.0, 41.0, 0)
     return L
 
@@ -1166,7 +1170,7 @@ def scene_nuit(res, suffixe="v1", vues=None):
     ns["ville"]()
     # sol de la cour, flaques
     ns["boite"]((90, 0.05, 85), (64, 0.1, 54), "beton", rough=0.55)
-    for (x, z, r) in ((76, 70, 3.5), (98, 72, 2.5), (70, 96, 2.8), (104, 92, 2), (60, 60, 4)):
+    for (x, z, r) in ((76, 70, 3.5), (98, 72, 2.5), (70, 96, 2.8), (104, 92, 2)):
         o = ns["cylindre"]((x, 0.12, z), r, 0.02, "asphalte", faces=10)
         o.data.materials[0] = ns["mat"]("asphalte", rough=0.04)
     # pose des modèles (copies liées des objets, une teinte par copie si demandée)
@@ -1224,6 +1228,10 @@ def _monde(e, x, y, z):
 def _lumieres_casse(ns):
     """Les mêmes lumières que dans Roblox (section 6 de nexus.luau), en watts Blender."""
     imp = implantation()
+    tg = next(e for e in imp if e["modele"] == "Tas_Grand")
+    global C1_MONDE
+    p = _monde(tg, 0, 11.0, 0)
+    C1_MONDE = (p[0], p[2])
     def e_de(nom, k=0):
         return [e for e in imp if e["modele"] == nom][k]
     g = e_de("Guerite")
@@ -1239,12 +1247,14 @@ def _lumieres_casse(ns):
     gr = e_de("Grue")
     _lampe(ns, "Cabine", "POINT", _monde(gr, 2.4, 1.3, 22.8), "E8A05A", 120)
     for i, br in enumerate([e for e in imp if e["modele"] == "Brasero"]):
-        _lampe(ns, f"Brasero{i}", "POINT", _monde(br, 0, 0.8, 3.2), "FF7A2F", 2500)
+        _lampe(ns, f"Brasero{i}", "POINT", _monde(br, 0, 0.8, 3.2), "FF7A2F", 9000)
     # contre-jour vert : le projecteur du fond (sud-est) découpe les tas vus de l'avenue
     for i, pj in enumerate([e for e in imp if e["modele"] == "Projecteur"]):
         tete = _monde(pj, 0, -0.6, 15.0)
         cible = _monde(pj, 0, -24, 0)
-        _lampe(ns, f"Proj{i}", "SPOT", tete, "B4FF8C", 30000 if i == 1 else 14000, cible=cible, angle=70)
+        if i == 1:  # sud-est : vise le dos du grand tas
+            cible = (C1_MONDE[0], 4.0, C1_MONDE[1])
+        _lampe(ns, f"Proj{i}", "SPOT", tete, "B4FF8C", 70000 if i == 1 else 14000, cible=cible, angle=55 if i == 1 else 70)
     # projecteur de la grue (depuis le bout de flèche, vers le bas)
     pt = _monde(gr, *REPERES["Grue"]["Projecteur"])
     _lampe(ns, "GrueProj", "SPOT", pt, "B4FF8C", 6000, cible=(pt[0], 0, pt[2]), angle=55)
@@ -1397,8 +1407,10 @@ def exporter(res, bilan):
             pieces[o.name] = {"modele": modele, "groupe": o["groupe"], "nom": nom, "centre": c,
                               "taille": [hi[i] - lo[i] for i in range(3)], "triangles": tri(o),
                               "couleur": o["couleur"], "matiere": o["matiere"], "transparence": tr}
-    for o in bpy.context.view_layer.objects:
-        o.select_set(False)
+    bpy.context.view_layer.update()
+    for o in list(bpy.context.view_layer.objects):
+        if o is not None:
+            o.select_set(False)
     for objs in res.values():
         for o in objs:
             o.select_set(True)

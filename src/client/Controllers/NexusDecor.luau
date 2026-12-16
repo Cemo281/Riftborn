@@ -23,6 +23,9 @@
 	  NexusChaine    Articulations ("A,B,C"), Periode (6 s)   bras articulé : chaque sous-Model nommé tourne
 	                 autour de son pivot et entraîne les suivants ; sur chaque articulation : Axe ("X"),
 	                 Angle (15°), Decalage (0 à 1, retard dans le cycle)
+	  NexusGrue      Angle (°), Descente1 (4), Descente2 (4), Periode (26 s)   grue : le sous-Model « Fleche »
+	                 tourne autour de son axe Y (de 0 à Angle et retour), le sous-Model « Crochet » (dans la flèche)
+	                 descend et remonte le long de son −Y à chaque bout de la course (Descente1, puis Descente2)
 	Les lumières d'une pièce sont ses enfants Light, et ceux de ses Attachments.
 	Rien n'est animé à plus de 250 studs de la caméra. Les morceaux qui arrivent ou repartent
 	avec le streaming sont pris et lâchés automatiquement.
@@ -40,9 +43,12 @@ local DISTANCE_MAX = 250
 local FONDU = 1.2
 local TAGS = {
 	"NexusTourne", "NexusFlotte", "NexusPulse", "NexusGresille", "NexusTapis", "NexusBalance",
-	"NexusVaVient", "NexusFrappe", "NexusFeu", "NexusClignote", "NexusChaine",
+	"NexusVaVient", "NexusFrappe", "NexusFeu", "NexusClignote", "NexusChaine", "NexusGrue",
 }
-local MOUVEMENT = { "NexusTourne", "NexusFlotte", "NexusTapis", "NexusBalance", "NexusGresille", "NexusVaVient", "NexusFrappe", "NexusChaine" }
+local MOUVEMENT = {
+	"NexusTourne", "NexusFlotte", "NexusTapis", "NexusBalance", "NexusGresille", "NexusVaVient", "NexusFrappe",
+	"NexusChaine", "NexusGrue",
+}
 
 -- Animation du décor ------------------------------------------------------------------
 
@@ -72,6 +78,7 @@ type Entree = {
 	frappeAvant: number, -- position dans le cycle de NexusFrappe à l'image précédente
 	etincelles: { ParticleEmitter },
 	joints: { Joint },
+	grue: boolean, -- NexusGrue : joints[1] = flèche (rotation), joints[2] = crochet (translation)
 }
 
 type Joint = {
@@ -122,7 +129,19 @@ local function lire(inst: Instance): Entree?
 	-- articulations de NexusChaine (dans l'ordre) : une pièce appartient à la plus profonde qui la contient
 	local joints: { Joint } = {}
 	local modelesJoint: { Instance } = {}
-	if inst:HasTag("NexusChaine") then
+	if inst:HasTag("NexusGrue") then
+		for _, nom in { "Fleche", "Crochet" } do
+			local j = inst:FindFirstChild(nom, true)
+			if j and j:IsA("Model") then
+				table.insert(modelesJoint, j)
+				table.insert(joints, { pivot = j:GetPivot(), axe = Vector3.yAxis, angle = 0, decalage = 0 })
+			end
+		end
+		if #joints < 2 then
+			table.clear(joints)
+			table.clear(modelesJoint)
+		end
+	elseif inst:HasTag("NexusChaine") then
 		for _, nom in string.split(attr(inst, "Articulations", ""), ",") do
 			local j = inst:FindFirstChild(nom, true)
 			if j and j:IsA("Model") then
@@ -200,6 +219,7 @@ local function lire(inst: Instance): Entree?
 		frappeAvant = 0,
 		etincelles = etincelles,
 		joints = joints,
+		grue = inst:HasTag("NexusGrue") and #joints == 2,
 	}
 end
 
@@ -305,6 +325,18 @@ local function mouvement(e: Entree, t: number): CFrame
 	return cf
 end
 
+-- Cycle de la grue (u de 0 à 1) -> rotation de la flèche (0 à 1 de l'angle) et descente du crochet (studs).
+-- Prend au bout 1, remonte, tourne, pose au bout 2, remonte, revient ; temps morts en haut et en bas.
+local function lisse(a: number, b: number, u: number): number
+	local s = math.clamp((u - a) / (b - a), 0, 1)
+	return s * s * (3 - 2 * s)
+end
+local function cycleGrue(u: number, d1: number, d2: number): (number, number)
+	local rot = lisse(0.24, 0.48, u) - lisse(0.72, 0.96, u)
+	local h = d1 * (lisse(0.0, 0.1, u) - lisse(0.14, 0.24, u)) + d2 * (lisse(0.48, 0.58, u) - lisse(0.62, 0.72, u))
+	return rot, h
+end
+
 local partsAMouvoir: { BasePart } = {}
 local cfAMouvoir: { CFrame } = {}
 
@@ -323,7 +355,18 @@ local function pas()
 		end
 		if e.bouge then
 			local cf = mouvement(e, t)
-			if #e.joints > 0 then
+			if e.grue then
+				local u = (t / attr(inst, "Periode", 26) + e.phase) % 1
+				local rot, h = cycleGrue(u, attr(inst, "Descente1", 4), attr(inst, "Descente2", 4))
+				local f, c = e.joints[1], e.joints[2]
+				local w = { [0] = cf * e.pivot:Inverse() }
+				w[1] = w[0] * f.pivot * CFrame.fromAxisAngle(Vector3.yAxis, math.rad(attr(inst, "Angle", 0)) * rot) * f.pivot:Inverse()
+				w[2] = w[1] * c.pivot * CFrame.new(0, -h, 0) * c.pivot:Inverse()
+				for _, pc in e.pieces do
+					table.insert(partsAMouvoir, pc.part)
+					table.insert(cfAMouvoir, w[pc.joint] * e.pivot * pc.offset)
+				end
+			elseif #e.joints > 0 then
 				-- cinématique directe : W[k] = W[k-1] * (pivot_k * rotation_k * pivot_k⁻¹), dans le repère du monde
 				local periode = attr(inst, "Periode", 6)
 				local w = { [0] = cf * e.pivot:Inverse() }
