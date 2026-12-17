@@ -47,7 +47,7 @@ local GRAINE = 11
 --   depart : { spawn, regard, cible = Vector3, orbitRayon, orbitHauteur }
 -- Repère d'un îlot ou d'un lieu : CFrame.new(C + centre) * CFrame.Angles(0, angle, 0) (voir PLAN.repere) :
 -- son −Z est la façade principale (angle 0 = façade au nord, π/2 = à l'ouest, −π/2 = à l'est, π = au sud).
--- Personne ne construit dans l'emprise d'un lieu ni sur une rue (largeur comprise, trottoirs inclus).
+-- Personne ne construit dans l'emprise d'un lieu ni sur une rue (largeur de chaussée plus trottoirs).
 local PLAN = {}
 -- PLAN:DEBUT (données générées par tools/map/plan_nexus.py : modifier le script, pas ce bloc)
 PLAN.rues = {
@@ -449,7 +449,7 @@ PLAN.depart = {
 	orbitRayon = 84,
 	orbitHauteur = 56,
 }
-PLAN.trottoir = 2.5 -- de chaque côté des rues de genre "rue" (compris dans leur emprise)
+PLAN.trottoir = 2.5 -- de chaque côté des rues de genre "rue" (en plus de la chaussée)
 PLAN.limite = { min = Vector2.new(-202, -198), max = Vector2.new(182, 198) } -- ville jouable
 -- PLAN:FIN
 function PLAN.repere(e): CFrame
@@ -849,8 +849,8 @@ end
 
 -- Brasero : fût rouillé avec un feu, seule lumière chaude de la rue.
 local function brasero(parent, x: number, z: number)
-	cylindre(parent, 3, 2.2, P(x, 1.5, z), hex("3A2A24"), M.Metal)
-	local foyer = part(parent, Vector3.new(1.6, 0.4, 1.6), P(x, 3.1, z), C.orange, M.Neon)
+	cylindre(parent, 3.84, 2.816, P(x, 1.92, z), hex("3A2A24"), M.Metal)
+	local foyer = part(parent, Vector3.new(1.6, 0.4, 1.6), P(x, 3.94, z), C.orange, M.Neon)
 	deco(foyer)
 	local feu = Instance.new("Fire")
 	feu.Size = 4
@@ -1174,6 +1174,8 @@ local function morceau(nom: string, construire: (Folder) -> ())
 end
 -- 1. Les décors et leurs repères de jeu partagent la même transformation.
 -- Les pivots source des ensembles Blender sont exprimés relativement à CENTRE_POS.
+-- Référence de taille de la maquette. Les coordonnées du plan sont déjà en studs finaux.
+local ECHELLE_KIT = 1.28
 local placements = {
 	Place = { PLAN.lieux.Fontaine, P(0,0,0), math.pi, 1 },
 	Portes = { PLAN.lieux.Portes, P(0,0,-117), math.pi, .8 },
@@ -1255,7 +1257,7 @@ end)
 morceau("Rues", function(f)
 	local a,b = PLAN.limite.min, PLAN.limite.max
 	local centre = (a+b)/2
-	part(f, Vector3.new(b.X-a.X+4,4,b.Y-a.Y+4),P(centre.X,-2,centre.Y),hex("47444A"),M.Concrete).Name = "Sol"
+	part(f, Vector3.new(b.X-a.X+4,4,b.Y-a.Y+4),P(centre.X,-2,centre.Y),hex("423E40"), M.Concrete).Name = "Sol"
 	-- Les venelles entre deux pignons se terminent contre un soubassement visible.
 	-- Le retour dépasse d'un stud dans les angles, à l'extérieur des îlots.
 	for _, signe in {-1, 1} do
@@ -1272,23 +1274,23 @@ morceau("Rues", function(f)
 			local milieu = (u+v)/2
 			local longueur = (v-u).Magnitude
 			local cf = CFrame.lookAt(V(milieu.X,0,milieu.Y), V(v.X,0,v.Y))
-			local largeur = rue.largeur - 2*bord
-			local route = part(f,Vector3.new(largeur,.12,longueur+.5),cf*CFrame.new(0,-.025+index*.0005+i*.00006,0),hex("2E2D32"),M.Asphalt)
+			local largeur = rue.largeur
+			local route = part(f,Vector3.new(largeur,.12,longueur+.5),cf*CFrame.new(0,-.025+index*.0005+i*.00006,0),hex("313036"),M.Asphalt)
 			route.Name = rue.nom
 			if bord == 0 then continue end
 			for _,s in {-1,1} do
 				local trottoir = cf*CFrame.new(s*(largeur+bord)/2,.05+index*.0005+i*.00006,0)
-				part(f,Vector3.new(bord,.28,longueur),trottoir,hex("585458"),M.Concrete)
+				part(f,Vector3.new(bord,.28,longueur),trottoir,hex("524D4B"),M.Concrete)
 			end
 			if longueur > 23 then
 				local s = if (index+i)%2 == 0 then 1 else -1
-				local cote = rue.largeur/2 - 1
+				local cote = (largeur + bord)/2
 				local pos = cf:PointToWorldSpace(Vector3.new(cote*s,.2,0))-CENTRE_POS
 				if i%2 == 0 then
 					lampadaire(f,pos,9)
 				else
 					sac(f,pos.X,pos.Z)
-					caisseBois(f,cf*CFrame.new(cote*s,.84,2),1.5)
+					caisseBois(f,cf*CFrame.new(cote*s,1,2),2)
 				end
 			end
 		end
@@ -1296,7 +1298,7 @@ morceau("Rues", function(f)
 	-- Fourgon abandonné sur la cour au nord de l'accès à la forge.
 	local fourgon = modele(f, "Fourgon")
 	local chassis = P(-114, 0, -28) * CFrame.Angles(0, .13, 0)
-	part(fourgon, Vector3.new(6.2, 3.2, 9), chassis*CFrame.new(0, 3.6, -2.5), hex("51433E"), M.CorrodedMetal)
+	part(fourgon, Vector3.new(6.2, 3.2, 9), chassis*CFrame.new(0, 3.6, -2.5), hex("51433E"), M.Metal)
 	part(fourgon, Vector3.new(6.2, 2.2, 14), chassis*CFrame.new(0, 2, 0), hex("493332"), M.Metal)
 	part(fourgon, Vector3.new(5.9, 2.1, 4), chassis*CFrame.new(0, 4, 3.8), C.vitre, M.Glass)
 	part(fourgon, Vector3.new(6.2, .24, 4.5), chassis*CFrame.new(0, 5.12, 3.8), C.metalUse, M.Metal)
@@ -1306,10 +1308,13 @@ morceau("Rues", function(f)
 			roue.Shape = Enum.PartType.Cylinder
 		end
 	end
-	brasero(f, -114, -18)
+	fourgon.WorldPivot = chassis
+	fourgon:ScaleTo(ECHELLE_KIT)
+	assert(fourgon:GetExtentsSize().Y >= 6.5, "Fourgon trop bas pour le gabarit R6")
+	brasero(f, -114, -16)
 	brasero(f, 111, 21)
 	brasero(f, 12, 117)
-	for _, cf in {P(-119, 0, -31), P(110, 0, 26), P(14, 0, 113), P(-33, 0, -119)} do
+	for _, cf in {P(-124, 0, -35), P(110, 0, 26), P(14, 0, 113), P(-33, 0, -119)} do
 		caisseBois(f, cf*CFrame.new(0, 1, 0), 2.5)
 		caisseBois(f, cf*CFrame.new(0, 2.72, 0)*CFrame.Angles(0, .24, 0), 1.8)
 		caisseBois(f, cf*CFrame.new(2.4, .72, .6), 1.8)
@@ -1502,7 +1507,7 @@ end)
 morceau("Forge", function(f)
 	-- Quai de chargement côté est. Le passage central reste libre jusqu'au guichet.
 	local emprise = PLAN.lieux.Forge.emprise
-	part(f, Vector3.new(emprise.Y, 4, emprise.X), P(-104, -1.98, 0), hex("645651"), M.Slate).Name = "Sol"
+	part(f, Vector3.new(emprise.Y, 4, emprise.X), P(-104, -1.98, 0), hex("423E40"), M.Concrete).Name = "Sol"
 	for _, z in {-18, 15} do
 		lampadaire(f, Vector3.new(-76, 0, z), 8)
 		for i = 0, 3 do
@@ -1948,7 +1953,7 @@ end
 morceau("Boutique", function(f)
 	bruler(15) -- tirages des anciens câbles de l'échoppe en conteneurs : le reste du décor ne bouge pas
 	local emprise = PLAN.lieux.Boutique.emprise
-	part(f, Vector3.new(emprise.Y, 4, emprise.X), P(104, -1.98, 2), hex("585862"), M.Pavement).Name = "Sol"
+	part(f, Vector3.new(emprise.Y, 4, emprise.X), P(104, -1.98, 2), hex("423E40"), M.Concrete).Name = "Sol"
 	-- Bordure lumineuse interrompue devant le comptoir de nuit.
 	for _, z in {-12, 16} do
 		deco(part(f, Vector3.new(1.2, .22, 16), P(87, .1, z), C.metalUse, M.DiamondPlate))
@@ -2007,7 +2012,7 @@ morceau("Boutique", function(f)
 			p.CanTouch = false
 		end
 	end
-	konbini.Konbini_Beton.MaterialVariant = "NexusBeton"
+	konbini.Konbini_Beton.MaterialVariant = ""
 
 	-- collisions : un seul bloc invisible (vitrines, portes et murs fermés ; on n'entre pas)
 	local bloc = part(f, Vector3.new(36, 23, 18.4), L(0, 11.5, 8.8), C.metal, M.SmoothPlastic)
@@ -2259,7 +2264,7 @@ morceau("Dechetterie", function(f)
 	local function W(x: number, z: number): CFrame
 		return CFrame.new(base + Vector3.new(x, 0, z))
 	end
-	part(f, Vector3.new(64, 4, 54), W(24, 21) * CFrame.new(0, -1.98, 0), hex("726D64"), M.Concrete).Name = "Sol"
+	part(f, Vector3.new(64, 4, 54), W(24, 21) * CFrame.new(0, -1.98, 0), hex("423E40"), M.Concrete).Name = "Sol"
 	-- Le guichet est au pan coupé nord-ouest, décalé par rapport à la rue.
 	-- Guider les arrivants vers la gauche sans traverser la clôture.
 	for i = 0, 3 do
@@ -2553,8 +2558,11 @@ local VARIANTES_ETAGE = { "Details_Etage1", "Details_Etage2", "Details_Etage3", 
 local FACADES_NUIT = game:GetService("ServerStorage").DecorModels.Nexus.FacadesNuit:GetChildren()
 local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 	local x,z = ilot.centre.X,ilot.centre.Y
-	local w,d = ilot.taille.X,ilot.taille.Y
-	local h = dr(ilot.hauteur[1],ilot.hauteur[2])
+	-- Construire dans le repère du kit, puis dilater autour du pied. La parcelle,
+	-- le plafond de l'orbite et le nombre de studs entre les façades restent fixes.
+	local kBatiment = if ilot.genre == "Coeur" then 1 else ECHELLE_KIT
+	local w,d = ilot.taille.X/kBatiment,ilot.taille.Y/kBatiment
+	local h = dr(ilot.hauteur[1],ilot.hauteur[2])/kBatiment
 	local repere = PLAN.repere(ilot)
 	local m = modele(f,"Immeuble")
 	local base = 0
@@ -2580,7 +2588,7 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 		local fcf = CFrame.lookAt(origine.Position,origine.Position+normale)
 		local versRue = false
 		for _, direction in ilot.facades do
-			if detail and normale:Dot(direction) > .98 and largeur >= 7 then
+			if normale:Dot(direction) > .98 and largeur*kBatiment >= 7 and h >= 6 then
 				versRue = true
 				break
 			end
@@ -2607,6 +2615,12 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 			-- (2026-12-09) les commerces du marché sont passés dans les immeubles : plus de boutiques ouvertes
 			-- (vitrine éclairée qui jette sa lumière sur le trottoir), moins de rideaux de fer.
 			-- Les nouvelles boutiques tirent dans rngP : le reste du décor ne bouge pas.
+			-- Les rues secondaires conservent le même gabarit au niveau du joueur.
+			if not detail then
+				module("Mur_Rdc", o, teinte)
+				module("Details_RdcRideau", o)
+				continue
+			end
 			local echoppe = dchance(0.55)
 			local boutique = echoppe or rngP:NextNumber() < 0.45
 			module("Mur_Rdc", o, teinte)
@@ -2729,7 +2743,8 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 			-- (un câble qui partirait de derrière la pub part de devant)
 			local ax, ay = dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24))
 			local az = if pubE0 and ay > pubE0 * 6 - 1 and ay < (pubE1 + 1) * 6 + 1 then -2.8 else -1.3
-			table.insert(ancres, (fcf * CFrame.new(ax, ay, az)).Position)
+			local point = (fcf * CFrame.new(ax, ay, az)).Position
+			table.insert(ancres, repere.Position + (point - repere.Position)*kBatiment)
 			if pubNom then
 				local yc = (pubE0 + pubE1 + 1) * 3
 				local largeurEcran = if pubNom == "Pub_Banniere" then nil else math.min(largeur - 3.6, 10)
@@ -2783,6 +2798,8 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 		local feu = neon(m, Vector3.new(0.8, 0.8, 0.8), P(x, toit + 0.6, z), C.alerte)
 		tag(feu, "NexusPulse", { Periode = 2, Min = 0.1, Phase = dr(0, 1) })
 	end
+	m.WorldPivot = repere
+	m:ScaleTo(kBatiment)
 end
 
 morceau("Ville", function(f)
@@ -3003,46 +3020,26 @@ do
 	ambiance.Parent = nexus
 end
 
--- 11. Matières sur mesure (MaterialVariant de MaterialService, générées le 2026-12-09) -------
--- Les grandes surfaces nues de la ville : murs en béton ou en enduit, tours du lointain, rues.
-do
-	local MS = game:GetService("MaterialService")
-	local variantes = {}
-	for _, v in MS:GetDescendants() do
-		if v:IsA("MaterialVariant") then variantes[v.Name] = true end
-	end
-	local function variante(nom: string): boolean
-		return variantes[nom] == true
-	end
-	local decor = nexus:FindFirstChild("Decor")
-	for _, nomSection in { "Ville", "Rues", "Place" } do
-		local section = decor and decor:FindFirstChild(nomSection)
-		if not section then
-			continue
-		end
-		for _, p in section:GetDescendants() do
-			if not p:IsA("BasePart") or p:IsA("MeshPart") then
-				continue
-			end
-			local s = p.Size
-			local grand = math.max(s.X, s.Y, s.Z) >= 6
-			if p.Material == M.Concrete and grand and variante("NexusBeton") then
-				p.MaterialVariant = "NexusBeton"
-			elseif p.Material == M.Plaster and grand and variante("NexusEnduit") then
-				p.MaterialVariant = "NexusEnduit"
-			elseif p.Material == M.Asphalt and variante("NexusAsphalte") then
-				p.MaterialVariant = "NexusAsphalte"
-			elseif nomSection == "Ville" and p.Material == M.SmoothPlastic and s.Y >= 30 and variante("NexusTour") then
-				p.Material = M.Concrete
-				p.MaterialVariant = "NexusTour"
-			end
-		end
-	end
-end
-
+-- 11. Matériaux de la maquette. Garder les cartes des façades et les
+-- matériaux Roblox des sols, sans substitution globale par MaterialService.
+local texturesEtage = {
+	Details_Etage2 = "rbxassetid://136150635009225",
+	Details_Etage4 = "rbxassetid://71215346827976",
+}
+local facadesVerifiees = 0
 for _, p in nexus:GetDescendants() do
-	if p:IsA("BasePart") and p.CanCollide then p.CanQuery = true end
+	if p:IsA("BasePart") then
+		if p.Name == "Mur_Rdc" and p:IsDescendantOf(decor.Ville) then
+			assert(math.abs(p.Size.Y - 7.68) < .02, "Échelle des façades différente de la maquette")
+			facadesVerifiees += 1
+		end
+		if p.CanCollide then p.CanQuery = true end
+		if p:IsA("MeshPart") and texturesEtage[p.Name] then
+			p.TextureID = texturesEtage[p.Name]
+		end
+	end
 end
+assert(facadesVerifiees > 0, "Aucune façade de rue à vérifier")
 if ancien then ancien:Destroy() end
 nexus.Parent = workspace
 

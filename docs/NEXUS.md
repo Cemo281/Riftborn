@@ -67,7 +67,15 @@ Le sol reste lisible : quelques `PointLight` bleus (portée 20, luminosité 1,5)
 
 ## 4. Le plan
 
-Le 17 décembre 2026, le tour 8 a été enregistré dans « Né de la faille » en version 63, sans publication. Le générateur utilise les modèles de ServerStorage.DecorModels.Nexus. La maquette reste une référence visuelle indépendante.
+Le 17 décembre 2026, la version 64 de « Né de la faille » corrige les proportions et les matériaux du tour 8. Le générateur utilise les modèles de ServerStorage.DecorModels.Nexus. La place est sauvegardée sans publication.
+
+![Échelle R6 au départ](NexusEchellePlace.jpg)
+
+[Fourgon](NexusEchelleFourgon.jpg) · [Devantures](NexusEchelleVitrine.jpg) · [Rue](NexusEchelleRue.jpg) · [Forge](NexusEchelleForge.jpg) · [Marché](NexusEchelleMarche.jpg)
+
+Les positions du plan sont en studs finaux. Appliquer le facteur 1,28 aux modules de façade et au fourgon, en conservant les emprises des bâtiments. Vérifier les dimensions avec le personnage R6 visible, au même niveau que le décor. Les 258 murs de rez-de-chaussée mesurent 7,68 studs de haut et le fourgon 6,71. Les matériaux de sol sont ceux de la maquette. Les variantes personnalisées de MaterialService ne sont plus appliquées. Les 11 008 descendants de la version 64 incluent les façades des rues secondaires. Les six chemins et les trois invites F ont été revérifiés.
+
+### Référence historique de la version 63
 
 ![Vue depuis le départ](NexusDepart.jpg)
 
@@ -100,7 +108,7 @@ Le [plan du tour 8](NEXUS_PLAN.png) utilise les coordonnées locales en studs pa
 | KUZU YARD | −78, 149 | Place Basse puis rue de la Casse |
 | Entraînement | 72, 152 | Rue des Docks, cour de plain-pied |
 
-Les rues mesurent 9 à 12 studs, dont deux trottoirs de 2,5 studs. Les venelles de 5 studs restent de plain-pied. Un soubassement en béton ferme les interstices derrière les derniers immeubles.
+Les chaussées mesurent 9 à 12 studs, avec deux trottoirs de 2,5 studs en plus. Les venelles de 5 studs restent de plain-pied. Un soubassement en béton ferme les interstices derrière les derniers immeubles.
 
 Modifier `tools/map/plan_nexus.py` puis lancer `python tools/map/plan_nexus.py` pour vérifier les accès, régénérer le dessin et réécrire les données de la section 0 du générateur. L’option `--sans-luau` préserve cette section. Les distances du plan ne tiennent pas compte des obstacles décoratifs. Pour les positions actuelles, cette section et le PLAN priment sur les descriptions historiques suivantes.
 

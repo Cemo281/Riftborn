@@ -518,7 +518,7 @@ L.append(f'\tcible = {v3(cible)},')
 L.append(f'\torbitRayon = {ORBIT_RAYON},')
 L.append(f'\torbitHauteur = {f(ORBIT_HAUTEUR)},')
 L.append('}')
-L.append(f'PLAN.trottoir = {f(TROTTOIR)} -- de chaque côté des rues de genre "rue" (compris dans leur emprise)')
+L.append(f'PLAN.trottoir = {f(TROTTOIR)} -- de chaque côté des rues de genre "rue" (en plus de la chaussée)')
 L.append(f'PLAN.limite = {{ min = Vector2.new({f(LIMITE.bounds[0])}, {f(LIMITE.bounds[1])}), max = Vector2.new({f(LIMITE.bounds[2])}, {f(LIMITE.bounds[3])}) }} -- ville jouable')
 DONNEES = '\n'.join(L)
 
