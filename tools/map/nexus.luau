@@ -35,6 +35,62 @@
 local CENTRE_POS = Vector3.new(-2000, 100, 0)
 local GRAINE = 11
 
+-- 0. PLAN (tour 8, lot P) ------------------------------------------------------------------
+-- Le plan du Nexus reconstruit de zéro (docs/NEXUS.md § 4, dessin : tools/map/plan_nexus.py).
+-- Coordonnées relatives au centre C, déjà à l'échelle finale (×1,28 compris), X est, Z sud, sol en y = 0.
+-- Les autres sections ne font que lire PLAN.
+--   rues   : { nom, points = { Vector2 (x, z) }, largeur, genre = "rue" | "venelle" | "escalier" | "place" }
+--            (une place : points = son contour, ou 1 point + rayon)
+--   ilots  : { centre = Vector2, taille = Vector2 (X, Z locaux), angle, genre, hauteur = { min, max }, facades = { Vector3 } }
+--   lieux  : { centre = Vector3, angle, emprise = Vector2 (X, Z locaux) }
+--   depart : { spawn, regard, cible = Vector3, orbitRayon, orbitHauteur }
+-- Repère d'un îlot ou d'un lieu : CFrame.new(C + centre) * CFrame.Angles(0, angle, 0) (voir PLAN.repere) :
+-- son −Z est la façade principale (angle 0 = façade au nord, π/2 = à l'ouest, −π/2 = à l'est, π = au sud).
+-- Personne ne construit dans l'emprise d'un lieu ni sur une rue (largeur comprise, trottoirs inclus).
+-- PROVISOIRE (2026-12-17) : mêmes noms que le plan final, positions approximatives.
+local PLAN = {}
+PLAN.rues = {
+	{ nom = "Grand-Rue", genre = "rue", largeur = 12, points = { Vector2.new(-8, -122), Vector2.new(-4, -80), Vector2.new(12, -40), Vector2.new(18, 20), Vector2.new(8, 70), Vector2.new(0, 112) } },
+	{ nom = "Rue de la Forge", genre = "rue", largeur = 10, points = { Vector2.new(0, -6), Vector2.new(-40, -14), Vector2.new(-76, -2), Vector2.new(-110, -6) } },
+	{ nom = "Rue du Marché", genre = "rue", largeur = 10, points = { Vector2.new(38, 2), Vector2.new(72, 10), Vector2.new(116, 8) } },
+	{ nom = "Rue de la Casse", genre = "rue", largeur = 10, points = { Vector2.new(-10, 114), Vector2.new(-45, 100), Vector2.new(-75, 98) } },
+	{ nom = "Rue des Docks", genre = "rue", largeur = 10, points = { Vector2.new(10, 114), Vector2.new(45, 106), Vector2.new(75, 112) } },
+	{ nom = "Venelle des Bains", genre = "venelle", largeur = 5, points = { Vector2.new(-48, -12), Vector2.new(-52, -60), Vector2.new(-46, -104) } },
+	{ nom = "Escalier du Marché", genre = "escalier", largeur = 5, points = { Vector2.new(78, 6), Vector2.new(70, -50), Vector2.new(56, -104) } },
+	{ nom = "Venelle des Cours", genre = "venelle", largeur = 5, points = { Vector2.new(-92, -4), Vector2.new(-96, 50), Vector2.new(-80, 96) } },
+	{ nom = "Impasse du Linge", genre = "venelle", largeur = 5, points = { Vector2.new(12, 62), Vector2.new(48, 56) } },
+	{ nom = "Place de la Fontaine", genre = "place", largeur = 44, points = { Vector2.new(20, -2) } },
+	{ nom = "Parvis du Départ", genre = "place", largeur = 20, points = { Vector2.new(16, 38) } },
+	{ nom = "Place Basse", genre = "place", largeur = 30, points = { Vector2.new(0, 114) } },
+}
+PLAN.lieux = {
+	Fontaine = { centre = Vector3.new(20, 0, -2), angle = math.pi, emprise = Vector2.new(18, 18) },
+	Portes = { centre = Vector3.new(-6, 0, -150), angle = math.pi, emprise = Vector2.new(150, 50) },
+	Forge = { centre = Vector3.new(-150, 0, -8), angle = -math.pi / 2, emprise = Vector2.new(80, 70) },
+	Boutique = { centre = Vector3.new(136, 0, 8), angle = math.pi / 2, emprise = Vector2.new(36, 40) },
+	Casse = { centre = Vector3.new(-75, 0, 140), angle = 0, emprise = Vector2.new(82, 70) },
+	Entrainement = { centre = Vector3.new(75, 0, 150), angle = 0, emprise = Vector2.new(64, 64) },
+}
+PLAN.ilots = {
+	{ centre = Vector2.new(-30, -60), taille = Vector2.new(30, 40), angle = 0, genre = "Habitat", hauteur = { 24, 46 }, facades = { Vector3.new(1, 0, 0) } },
+	{ centre = Vector2.new(45, -60), taille = Vector2.new(30, 40), angle = 0, genre = "Commerce", hauteur = { 20, 40 }, facades = { Vector3.new(-1, 0, 0) } },
+	{ centre = Vector2.new(-40, 50), taille = Vector2.new(40, 50), angle = 0, genre = "Habitat", hauteur = { 24, 46 }, facades = { Vector3.new(1, 0, 0) } },
+	{ centre = Vector2.new(60, 40), taille = Vector2.new(40, 40), angle = 0, genre = "Commerce", hauteur = { 20, 40 }, facades = { Vector3.new(-1, 0, 0) } },
+	{ centre = Vector2.new(0, -220), taille = Vector2.new(300, 40), angle = 0, genre = "Lointain", hauteur = { 50, 90 }, facades = { Vector3.new(0, 0, 1) } },
+}
+PLAN.depart = {
+	spawn = Vector3.new(16, 0, 38),
+	regard = Vector3.new(16, 0, 0),
+	cible = Vector3.new(20, 8, -2),
+	orbitRayon = 90,
+	orbitHauteur = 60,
+}
+function PLAN.repere(e): CFrame
+	local c = e.centre
+	local pos = if typeof(c) == "Vector2" then Vector3.new(c.X, 0, c.Y) else c
+	return CFrame.new(CENTRE_POS + pos) * CFrame.Angles(0, e.angle, 0)
+end
+
 -- Plan : tirage principal. Détails : tirage à part, pour que le plan reste le même
 -- quand on ajoute ou change un détail.
 local rng = Random.new(GRAINE)
