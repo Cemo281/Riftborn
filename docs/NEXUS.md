@@ -67,36 +67,42 @@ Le sol reste lisible : quelques `PointLight` bleus (portée 20, luminosité 1,5)
 
 ## 4. Le plan
 
-Repère : **centre C = (−2000, 100, 0)**. Nord = −Z. Coordonnées ci-dessous **relatives à C** (x, z). Sol des zones en y = 100 sauf indication.
+Le 17 décembre 2026, le tour 8 a été enregistré dans « Né de la faille » en version 63, sans publication. Le générateur utilise les modèles de ServerStorage.DecorModels.Nexus. La maquette reste une référence visuelle indépendante.
 
-```
-                          N (−Z)
-        ┌───────────────────────────────────────────┐
-        │   PORTES DES FAILLES  (terrasse +6)        │  z −95 à −135
-        │   [Temple]  [Ville]  [Néo]  [Cœur]         │  x −66, −22, +22, +66
-        └──────────────────┬────────────────────────┘
-                           │ grand escalier (z −50 à −95)
-  ┌──────────┐      ┌──────┴──────┐      ┌──────────┐
-  │  FORGE   │══════│  PLACE DU   │══════│ BOUTIQUE │
-  │ x −100   │ pont │  CŒUR (r45) │ pont │ x +100   │
-  └──────────┘      │  ◆ cristal  │      └──────────┘
-                    │  ▲ spawn    │
-  ┌──────────┐      └──┬───────┬──┘      ┌──────────┐
-  │ENTRAÎNE- │═════════╯       ╰═════════│DÉCHETTE- │
-  │MENT      │                           │RIE       │
-  │x −90 z+85│        balcon sur le vide │x +90 z+85│
-  └──────────┘          (z +60 à +75)    └──────────┘
-                          S (+Z)
-```
+![Vue depuis le départ](NexusDepart.jpg)
 
-- **Place du Cœur** : disque de rayon 45, au centre. Arrivée et lieu de rencontre.
-- **4 avenues** (16 de large) partent de la place vers chaque zone. Sur chacune, **une brèche** de 10 à 14 studs enjambée par un **pont de lumière** (verre bleuté, bords néon, garde-corps bas). On voit le vide à travers.
-- **Portes des Failles** au nord, sur une terrasse surélevée de 6, à laquelle on monte par un grand escalier large de 30.
-- **Forge** à l'ouest, **Boutique** à l'est, **Entraînement** au sud-ouest, **Déchetterie** au sud-est.
-- **Balcon sud** : avancée en demi-lune sur le vide, avec garde-corps néon. C'est la vue « carte postale » vers les îles de débris.
-- **Autour** : 8 à 12 tours en ruine (40 à 90 de haut) sur le pourtour et des **îlots de débris** qui flottent dans le vide, jusqu'à 300 studs du centre. On ne peut pas les atteindre : c'est le décor.
-- Limites : murets et garde-corps là où l'on pourrait tomber facilement. Le reste est ouvert. Une chute renvoie au spawn (lot L).
-- Taille totale jouable : environ 260 × 260. Du spawn à la zone la plus loin : moins de 10 s de marche.
+[Terminal](NexusPortes.jpg) · [KUZU YARD](NexusKuzu.jpg) · [Entraînement](NexusCour.jpg)
+
+### Contrôles dans Studio
+
+Le Nexus compte 11 599 descendants. Les six destinations passent la recherche de chemin sans saut depuis le spawn. Le test R6 en solo confirme les trois invites F et leur occultation derrière un mur. Le passage par VilleEnvahie puis le retour après défaite ont été vérifiés avant le dernier ajout de lampes.
+
+Mesures ponctuelles côté client avec caméra fixe pendant environ 1,3 seconde par vue, interface masquée. Les colonnes indiquent les images/s, triangles et appels de dessin. Les liens ouvrent les captures. Les performances dépendent de la machine et de la qualité graphique.
+
+| Vue | Qualité 1 | Qualité 21 |
+|---|---|---|
+| Départ | 47 / 110 228 / 522 | 42 / 1 563 663 / 1 076 |
+| Grand-Rue | [53 / 48 518 / 354](NexusRue.jpg) | [46 / 1 095 419 / 906](NexusRueHQ.jpg) |
+| Forge | [59 / 26 617 / 240](NexusForge.jpg) | [51 / 394 724 / 782](NexusForgeHQ.jpg) |
+| Marché | [60 / 50 068 / 214](NexusMarche.jpg) | [39 / 1 690 931 / 1 082](NexusMarcheHQ.jpg) |
+| Survol | [53 / 350 462 / 1 062](NexusHaut.jpg) | [42 / 1 723 508 / 1 820](NexusHautHQ.jpg) |
+
+### Implantation
+
+Le [plan du tour 8](NEXUS_PLAN.png) utilise les coordonnées locales en studs par rapport à C = (−2000, 100, 0). Le nord correspond à −Z. La zone jouable mesure 384 × 396 studs à l’échelle finale.
+
+| Lieu | Centre X, Z | Accès |
+|---|---|---|
+| Fontaine | 22, −4 | Depuis le départ en (18, 44), en regardant vers la statue |
+| Terminal des failles | −6, −157 | Grand-Rue puis parvis et escalier de 12 marches |
+| TETSU FORGE | −158, −10 | Rue de la Forge, cour à l’ouest |
+| RIFT-MART | 139, 6 | Rue du Marché, façade à l’est de la place |
+| KUZU YARD | −78, 149 | Place Basse puis rue de la Casse |
+| Entraînement | 72, 152 | Rue des Docks, cour de plain-pied |
+
+Les rues mesurent 9 à 12 studs, dont deux trottoirs de 2,5 studs. Les venelles de 5 studs restent de plain-pied. Un soubassement en béton ferme les interstices derrière les derniers immeubles.
+
+Modifier `tools/map/plan_nexus.py` puis lancer `python tools/map/plan_nexus.py` pour vérifier les accès, régénérer le dessin et réécrire les données de la section 0 du générateur. L’option `--sans-luau` préserve cette section. Les distances du plan ne tiennent pas compte des obstacles décoratifs. Pour les positions actuelles, cette section et le PLAN priment sur les descriptions historiques suivantes.
 
 ## 5. Les zones
 

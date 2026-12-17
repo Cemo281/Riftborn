@@ -398,7 +398,7 @@ La maquette (étude 04, échelle 1,28, crépuscule à 17 h 43) devient le vrai N
   - Test : en Play, sur le Nexus actuel avec un `CibleCamera` posé pour le test (non sauvegardé), puis sur le nouveau quand T2c.21 est dans `main` : orbite dégagée, invite F absente derrière un mur et présente devant, retour de mission au bon endroit ; aucune erreur.
   - Fait (2026-12-17), testé sur le Nexus actuel : orbite forcée trop basse (rayon 120, hauteur 8) → la caméra se rapproche devant les immeubles, jamais dedans ; sans `CibleCamera`, ancien cadrage identique. Invites : 7 cas sur 7 (mur de la Déchetterie, mur provisoire devant la Forge, devant les 3 comptoirs). Spawn : 20 apparitions avec un mur et un bloc provisoires, aucune dans le décor ; retour de mission par défaite au bon endroit. Corrigé au passage : le `PrimaryPart` du personnage est la tête, la racine est désormais placée directement.
   - Règle pour la map : un mur ne cache une invite et n'arrête la caméra que si sa collision a `CanCollide` **et** `CanQuery` (elle peut rester invisible).
-  - **Test final sur le nouveau Nexus à refaire** (reconstruit de zéro) : orbite, invites derrière les murs, retour de mission.
+  - Tour 8, version 63. Écran titre observé en Play. Les trois invites sont actives devant le comptoir et bloquées par un mur de test. Retour au Nexus après défaite vérifié.
 - [x] **T2c.23 : Crépuscule en jeu**
   - Scripts : `tools/map/nexus.luau` (**section 10 seulement**), `Controllers/NexusDecor`, `tools/map/ambiance.luau` (si besoin)
   - Dépend de : –
@@ -407,23 +407,23 @@ La maquette (étude 04, échelle 1,28, crépuscule à 17 h 43) devient le vrai N
   - Fait (2026-12-17), testé sur le Nexus actuel : `Nexus.Ambiance` reprend le crépuscule de la maquette (ClockTime 17,72, Brightness 2,3, ExposureCompensation −0,32, ColorShift_Top `#FF8844`, Bloom 0,33 / 26 / 1, ciel par défaut). **Brume rendue par le brouillard (`FogColor` `#AC716B`, 55 → 530), sans `Atmosphere`** : 5 réglages d'Atmosphere comparés à la maquette, aucun ne donne le ciel sarcelle avec les façades lointaines saumon (sans haze, la brume prend la couleur du ciel ; avec, elle grise ou rosit tout le ciel). Le brouillard reproduit la maquette (qui n'a pas d'Atmosphere non plus), en qualité basse comme en haute. Détail dans `docs/NEXUS.md` § 3.
   - `NexusDecor` corrigé : une propriété de Lighting que la zone ne donne pas reprend sa valeur par défaut (avant, la teinte orangée et le brouillard du Nexus restaient en mission) ; il ne gère plus que les effets de la place et ses copies (avant, il pouvait détruire ou reprendre `ImpactFlash` d'`EffectsController`). Aller-retour Nexus → VilleEnvahie → Nexus : chaque lieu retrouve toute sa lumière.
   - FPS en Play dans Studio (2 Studio ouverts) : qualité haute 32 (mini 18), basse 42 (mini 22). Captures basse et haute : `Riftborn-references/visuels/basfonds/V/`.
-  - **Captures finales sur le nouveau Nexus à refaire** (reconstruit de zéro) : 4 cadrages des *Soir.jpg, qualité basse et haute. Sur le Nexus actuel, les lampadaires bleus éclairent encore trop le sol par rapport à la maquette (décor, pas l'éclairage global).
+  - [Captures et mesures finales du tour 8](NEXUS.md#4-le-plan) en qualités 1 et 21.
 
 ### Reconstruction du Nexus de zéro (tour 8, d'après la maquette Bas-Fonds, sans reprendre son code)
 
 On garde l'esprit validé de la maquette (`maquette/docs/*Soir.jpg`, échelle 1,28, rues étroites, façades décalées, tôle, densité, crépuscule) et on corrige ses défauts (liste dans `docs/PARALLELE.md`, tour 8). `bas_fonds.luau` et `nexus_blockout.luau` servent de **lecture**, pas de source à recopier. Budget : `Workspace.Nexus` ≤ 12 000 instances, au moins les i/s d'aujourd'hui (39,7 à l'écran titre, 38,1 au spawn), viser 55.
 
-- [ ] **T2c.24 : Plan, rues et contrat**
+- [x] **T2c.24 : Plan, rues et contrat**
   - Scripts : `tools/map/nexus.luau` (**section 0 PLAN (nouvelle), section 2, section 9**), `tools/map/plan_nexus.py` (nouveau, dessin du plan), `docs/NEXUS.md` § 4
   - Dépend de : –
   - Contenu : dessiner un nouveau plan dans la table `PLAN` (format dans PARALLELE, tour 8) : tracé qui n'est plus en damier, îlots irréguliers, bords de carte fermés, terminal des portes visible de loin, spawn dégagé, vue de départ composée. Puis le sol, les rues, trottoirs, venelles et la vie de la rue (section 2), et les repères de jeu (section 9) avec `Jeu.CibleCamera`.
   - Test : plan PNG validé par le cerveau puis poussé dans `main` en premier ; en Play R6 : trajets vers les 5 lieux, pas de mur invisible ni de trou, spawn dégagé, invites F, portail et retour.
-- [ ] **T2c.25 : Immeubles et ville en profondeur**
+- [x] **T2c.25 : Immeubles et ville en profondeur**
   - Scripts : `tools/map/nexus.luau` (**sections 8 et 11**)
   - Dépend de : format `PLAN` (peut commencer avec un plan provisoire)
   - Contenu : construire les immeubles sur les îlots de `PLAN`, façades et pubs orientées par les normales de rue, façades décalées, ajouts en tôle, fouillis, câbles ; fenêtres crédibles au crépuscule et la nuit (pas d'aplats blancs ni de bandes de couleur unie) ; toits habillés (pas de dalles brunes) ; silhouettes simples au loin ; horizon visible ; MaterialVariants du jeu.
   - Test : captures aux cadrages des *Soir.jpg ; instances, triangles et i/s relevés.
-- [ ] **T2c.26 : Lieux à leur nouvelle place**
+- [x] **T2c.26 : Lieux à leur nouvelle place**
   - Scripts : `tools/map/nexus.luau` (**sections 1, 3, 4, 5, 6, 7**)
   - Dépend de : format `PLAN` (emplacements `PLAN.lieux`)
   - Contenu : poser fontaine et statue, terminal des portes, forge TETSU FORGE, konbini, casse KUZU YARD, cour d'entraînement aux emplacements de `PLAN.lieux`, avec leurs abords, leurs animations et leurs collisions (CanCollide ⇒ CanQuery) ; attributs d'animation en studs remis à l'échelle ; pas de toit plein au-dessus des portails ; cour d'entraînement au niveau du sol ; casse sans rotation et sans raccourci qui la traverse.
