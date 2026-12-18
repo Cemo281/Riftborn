@@ -8,7 +8,7 @@
 	  ou « Vague suivante dans 4 » ;
 	- défaite : grand MISSION ÉCHOUÉE en rouge, la vague atteinte et « Retour au Nexus… » ;
 	- barre de PV au-dessus des ennemis ;
-	- en bas au centre (partout, Nexus compris) : niveau en police FAILLE, barre d'XP et or,
+	- en bas au centre, au-dessus de l'esquive (partout, Nexus compris) : niveau en police FAILLE, barre d'XP et or,
 	  mis à jour par `PlayerDataChanged` ; le niveau qui monte fait gonfler le chiffre et
 	  annonce « NIVEAU SUPÉRIEUR ».
 
@@ -309,12 +309,13 @@ local function createProgressionHud()
 		Enabled = false, -- montré quand l'écran titre est fermé et les données arrivées
 	})
 
-	-- Sous la barre d'esquive (MovementController, à 90 px du bas).
+	-- Au-dessus de la barre d'outils de Roblox (bas de l'écran) et de la barre d'esquive
+	-- (MovementController, entre 90 et 108 px du bas).
 	local root = new("Frame", {
 		Name = "Progression",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -16),
+		Position = UDim2.new(0.5, 0, 1, -116),
 		Size = UDim2.fromOffset(400, 58),
 	}, screen)
 
@@ -399,7 +400,7 @@ local function createProgressionHud()
 	local banner = UiStyle.title(screen, "Niveau supérieur", {
 		Name = "NiveauSuperieur",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -122),
+		Position = UDim2.new(0.5, 0, 1, -184),
 		Size = UDim2.fromOffset(360, 34),
 		Visible = false,
 	}, { gradient = UiStyle.Gradients.Sunset, glow = Colors.Pink })
@@ -424,7 +425,7 @@ local function createProgressionHud()
 		end
 		bannerToken += 1
 		local token = bannerToken
-		banner.Position = UDim2.new(0.5, 0, 1, -122)
+		banner.Position = UDim2.new(0.5, 0, 1, -184)
 		banner.TextTransparency = 0
 		banner.Visible = true
 		UiStyle.slideIn(banner, Vector2.new(0, 18), 0.35)

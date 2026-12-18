@@ -461,7 +461,7 @@ On garde l'esprit validé de la maquette (`maquette/docs/*Soir.jpg`, échelle 1,
 
 Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.PlayerData` ; Remotes `PlayerDataChanged`, `AllocateStat`, `ResetStats` déjà déclarés.
 
-- [ ] **T3.1 : DataService (charger, sauvegarder, migrer)**
+- [x] **T3.1 : DataService (charger, sauvegarder, migrer)**
   - Scripts : `ServerScriptService.Services.DataService`, `ServerScriptService.Main` (une ligne d'init)
   - Contenu : clé `Player_<UserId>` dans le DataStore `Riftborn_v1` ; chargement au `PlayerAdded` avec `pcall` et 3 essais ; sauvegarde par `UpdateAsync` au départ du joueur, toutes les 60 s si modifié, et dans `BindToClose` ; champ `version` et fonction de migration ; données par défaut si le DataStore est inaccessible (Studio sans accès aux API) **sans jamais écraser** une sauvegarde qu'on n'a pas pu lire. API du contrat (voir PARALLELE) ; chaque `update` renvoie une copie au client par `PlayerDataChanged`.
   - Test : en Play avec l'accès aux API, changer l'or, quitter, relancer : l'or revient ; sans accès : partie jouable, avertissement unique dans l'Output.
