@@ -1063,9 +1063,9 @@ local placements = {
 	Portes = { PLAN.lieux.Portes, P(0,0,-117), math.pi, .8 },
 	-- échelle des lieux : modèles Blender agrandis pour tenir le gabarit R6 (PLAN.gabarit)
 	Forge = { PLAN.lieux.Forge, P(-104,0,0), -math.pi/2, 1.5 },
-	Boutique = { PLAN.lieux.Boutique, P(104,0,2), math.pi/2, 1 },
-	Dechetterie = { PLAN.lieux.Casse, P(90,0,85), 0, 1 },
-	Entrainement = { PLAN.lieux.Entrainement, P(ENT.X,0,ENT.Z), 0, .83 },
+	Boutique = { PLAN.lieux.Boutique, P(104,0,2), math.pi/2, 1.5 },
+	Dechetterie = { PLAN.lieux.Casse, P(90,0,85), 0, 1.1 },
+	Entrainement = { PLAN.lieux.Entrainement, P(ENT.X,0,ENT.Z), 0, 1 },
 }
 local function placer(nom: string, f: Instance)
 	local spec = placements[nom]
@@ -1286,8 +1286,8 @@ local function reverbere(parent: Instance, pied: Vector2, versRue: Vector2, coul
 	spot.Face = Enum.NormalId.Bottom
 	spot.Color = c
 	spot.Angle = 120
-	spot.Range = 26
-	spot.Brightness = 1.6
+	spot.Range = 30
+	spot.Brightness = 2.4
 	spot.Shadows = false
 	spot.Parent = verre
 	return m
@@ -1324,6 +1324,17 @@ morceau("Rues", function(f)
 				pts[1] += dir * 0.5
 			end
 			bande(ruesFaites, pts, -rue.largeur / 2, rue.largeur / 2, Y_VENELLE, 1, SOL.venelle, M.Cobblestone, rue.nom)
+			-- fond de l'impasse éclairé (on voit tout de suite qu'elle se termine) : applique ambrée contre la façade du fond
+			local fin, avant = pts[#pts], pts[#pts - 1]
+			local d = (fin - avant).Unit
+			if not TEMOIN or PLAN.dansTemoin(fin.X, fin.Y) then
+				local pied = fin + d * 5.2
+				local applique = modele(lampes, "Applique")
+				local cf = CFrame.lookAt(V(pied.X, 0, pied.Y), V(avant.X, 0, avant.Y))
+				deco(part(applique, Vector3.new(0.3, 0.3, 1.4), cf * CFrame.new(0, 8.6, -0.7), C.metal, M.Metal), true)
+				local verre = neon(applique, Vector3.new(0.9, 1.2, 0.9), cf * CFrame.new(0, 8, -1.4), C.chaud)
+				lumiere(verre, C.chaud, 26, 2)
+			end
 			continue
 		end
 		local l, t = rue.largeur / 2, rue.trottoir
@@ -1413,10 +1424,10 @@ end)
 
 -- 3. Portes des Failles (terrasse nord) --------------------------------------------
 local PORTAILS = {
-	{ id = "TempleGele", x = -66, ouvert = false },
-	{ id = "VilleEnvahie", x = -22, ouvert = true },
-	{ id = "NeoShibuya", x = 22, ouvert = false },
-	{ id = "CoeurDeLaFaille", x = 66, ouvert = false },
+	{ id = "TempleGele", x = -60, ouvert = false },
+	{ id = "VilleEnvahie", x = -20, ouvert = true },
+	{ id = "NeoShibuya", x = 20, ouvert = false },
+	{ id = "CoeurDeLaFaille", x = 60, ouvert = false },
 }
 local Z_PORTAIL = -115
 local Y_TERRASSE = 6
@@ -1425,20 +1436,21 @@ local Y_ANNEAU = Y_ESTRADE + 10.5 -- centre de l'anneau (diamètre 20)
 
 morceau("Portes", function(f)
 	-- terrasse (+6) en dalles de métal
-	part(f, Vector3.new(184, 10, 46), P(0, Y_TERRASSE - 5, -117), hex("8A919C"), M.DiamondPlate).Name = "Terrasse"
-	-- garde-corps avant (sauf l'escalier) et côtés
-	gardeCorps(f, Vector3.new(-92, Y_TERRASSE, -94.5), Vector3.new(-15, Y_TERRASSE, -94.5), C.neon)
-	gardeCorps(f, Vector3.new(15, Y_TERRASSE, -94.5), Vector3.new(92, Y_TERRASSE, -94.5), C.neon)
-	gardeCorps(f, Vector3.new(-91.5, Y_TERRASSE, -94.5), Vector3.new(-91.5, Y_TERRASSE, -140), C.neon)
-	gardeCorps(f, Vector3.new(91.5, Y_TERRASSE, -94.5), Vector3.new(91.5, Y_TERRASSE, -140), C.neon)
+	-- (l'Éclair : terrasse de 150 × 46 avant l'échelle 0,8 du lieu, pour tenir dans l'emprise de 124)
+	part(f, Vector3.new(150, 10, 46), P(0, Y_TERRASSE - 5, -117), hex("8A919C"), M.DiamondPlate).Name = "Terrasse"
+	-- garde-corps avant (sauf l'escalier, au milieu) et côtés
+	gardeCorps(f, Vector3.new(-75, Y_TERRASSE, -94.5), Vector3.new(-20, Y_TERRASSE, -94.5), C.neon)
+	gardeCorps(f, Vector3.new(20, Y_TERRASSE, -94.5), Vector3.new(75, Y_TERRASSE, -94.5), C.neon)
+	gardeCorps(f, Vector3.new(-74.5, Y_TERRASSE, -94.5), Vector3.new(-74.5, Y_TERRASSE, -140), C.neon)
+	gardeCorps(f, Vector3.new(74.5, Y_TERRASSE, -94.5), Vector3.new(74.5, Y_TERRASSE, -140), C.neon)
 	-- mur du fond en ruine, percé d'arches (piliers de hauteurs cassées, linteaux, néon dans les arches)
-	for i = -4, 4 do
+	for i = -3, 3 do
 		local x = i * 20
 		local h = 26 + ((i * 7) % 5) * 3
 		part(f, Vector3.new(6, h, 4), P(x, Y_TERRASSE + h / 2, -139), C.pierre, M.Slate)
 		deco(part(f, Vector3.new(4, 3, 3), P(x + dr(-1, 1), Y_TERRASSE + h + 1, -139) * CFrame.Angles(dr(-0.4, 0.4), 0, dr(-0.5, 0.5)), C.pierreClaire, M.Slate))
 	end
-	for i = -4, 3 do
+	for i = -3, 2 do
 		local x = i * 20 + 10
 		if i ~= -2 then -- un linteau tombé
 			part(f, Vector3.new(14, 4, 4), P(x, Y_TERRASSE + 24, -139), C.pierre, M.Slate)
@@ -1563,10 +1575,31 @@ morceau("Portes", function(f)
 		end
 	end
 	-- lampadaires sur la terrasse, entre les portails
-	for _, x in { -88, -44, 0, 44, 88 } do
-		lampadaire(f, Vector3.new(x, Y_TERRASSE, -98), 8)
+	for _, x in { -72, -40, 0, 40, 72 } do
+		lampadaire(f, Vector3.new(x, Y_TERRASSE, -98), 18)
 	end
 	enseigne(f, "PORTES DES FAILLES", Vector3.new(0, 44, -132), Vector3.new(0, 44, 0), 64, 8)
+	-- tour du Terminal (l'Éclair) : le repère qu'on voit de toute la ville, au-dessus des toits, derrière les arches.
+	-- Lumière par l'écran géant, les fenêtres et la balise (pas de traits de néon décoratifs).
+	local tour = modele(f, "TourTerminal")
+	local hT, zT = 118, -152
+	part(tour, Vector3.new(20, hT, 18), P(0, Y_TERRASSE + hT / 2, zT), hex("23222E"), M.Concrete).Name = "Corps"
+	part(tour, Vector3.new(24, 6, 22), P(0, Y_TERRASSE + hT + 3, zT), hex("2C2B38"), M.Metal)
+	for k = 0, 9 do -- fenêtres éclairées, quelques-unes par niveau, sur la face sud
+		for c = -1, 1 do
+			if (k * 3 + c) % 4 ~= 0 then
+				local fen = neon(tour, Vector3.new(3.4, 2.4, 0.1), P(c * 6, Y_TERRASSE + 14 + k * 7, zT + 9.05), if (k + c) % 3 == 0 then C.cyan else hex("DCEBFF"))
+				fen.Transparency = 0.35
+			end
+		end
+	end
+	posePub(tour, "Pub_Geant", CFrame.lookAt(V(0, Y_TERRASSE + hT - 18, zT + 9.6), V(0, Y_TERRASSE + hT - 18, 0)), nil, 0.95, true)
+	enseigneVerticale(tour, "ターミナル", CFrame.lookAt(V(-11.5, Y_TERRASSE + 62, zT + 6), V(-11.5, Y_TERRASSE + 62, 100)), 22, C.cyan)
+	part(tour, Vector3.new(1.4, 28, 1.4), P(0, Y_TERRASSE + hT + 20, zT), C.metal, M.Metal)
+	local balise = neon(tour, Vector3.new(3.2, 3.2, 3.2), P(0, Y_TERRASSE + hT + 35, zT), C.failleIntense)
+	balise.Name = "Balise"
+	lumiere(balise, C.faille, 60, 3)
+	tag(balise, "NexusPulse", { Periode = 2.4, Min = 0.3 })
 end)
 
 -- 4. Forge (ouest) : la fonderie TETSU FORGE (docs/NEXUS.md § 5.3, tour 6) -----------------------------------
@@ -1577,9 +1610,10 @@ end)
 morceau("Forge", function(f)
 	-- Quai de chargement côté est. Le passage central reste libre jusqu'au guichet.
 	local emprise = PLAN.lieux.Forge.emprise
-	part(f, Vector3.new(emprise.Y, 4, emprise.X), P(-104, -1.98, 0), hex("423E40"), M.Concrete).Name = "Sol"
+	local kForge = placements.Forge[4]
+	part(f, Vector3.new(emprise.Y / kForge, 4, emprise.X / kForge), P(-104, -1.98, 0), hex("423E40"), M.Concrete).Name = "Sol"
 	for _, z in {-18, 15} do
-		lampadaire(f, Vector3.new(-76, 0, z), 8)
+		lampadaire(f, Vector3.new(-76, 0, z), 10)
 		for i = 0, 3 do
 			deco(part(f, Vector3.new(4, .04, .52), P(-78, .06, z + i * 1.4) * CFrame.Angles(0, .52, 0), hex("CA9049"), M.Metal))
 		end
@@ -1876,10 +1910,12 @@ end)
 local VARIANTES_MURS = game:GetService("ServerStorage").DecorModels.Nexus.Kit:FindFirstChild("Variantes")
 -- Gabarit R6 (tour 10) : les immeubles sont construits dans les unités du kit (étage de 6), puis agrandis de K_KIT
 -- (étage de 9,5 en jeu). Le rez-de-chaussée fait PLAN.gabarit.rdc en jeu : mur et rideau étirés en hauteur de 1,8
--- (porte ≈ 7, tôle du rideau à 9,3), échoppe de 2,16 (bord de l'auvent à 9,1), bandeau de béton jusqu'à 12.
+-- (porte ≈ 7, tôle du rideau à 9,3), bandeau de béton jusqu'à 12 ; étals en pièces (comptoir à 3, auvent à 9,2).
 local K_KIT = PLAN.gabarit.etage / 6
 local RDC_KIT = PLAN.gabarit.rdc / K_KIT
-local Y_RDC, Z_RDC, Y_ECHOPPE = 1.8 / K_KIT, 1.8 / K_KIT, 2.16 / K_KIT
+local Y_RDC, Z_RDC = 1.8 / K_KIT, 1.8 / K_KIT
+-- ouverture de boutique dans Mur_Rdc (unités du kit avant étirement) : largeur × hauteur, centre en x, bas
+local VITRINE, VITRINE_X, VITRINE_Y0 = Vector2.new(7.4, 4.2), 0.4, 0.2
 local function yEtage(e: number): number -- bas de l'étage e (1 = premier étage), unités du kit
 	return RDC_KIT + (e - 1) * 6
 end
@@ -2636,6 +2672,46 @@ end)
 local KIT = game:GetService("ServerStorage"):WaitForChild("DecorModels"):WaitForChild("Nexus"):WaitForChild("Kit")
 local VARIANTES_ETAGE = { "Details_Etage1", "Details_Etage2", "Details_Etage3", "Details_Etage4" }
 local FACADES_NUIT = game:GetService("ServerStorage").DecorModels.Nexus.FacadesNuit:GetChildren()
+-- Étal devant une boutique ouverte (unités du kit, repère du module de rez-de-chaussée) : le module d'échoppe du kit
+-- ne tient pas à la fois le comptoir à 3 et l'auvent à 9 ; l'étal est donc fait de pièces au gabarit.
+-- `prof` = place sur le trottoir (kit) ; comptoir seulement pour une échoppe ; flaque qui reprend la lumière.
+local function etal(m: Instance, ot: CFrame, s: number, prof: number, echoppe: boolean, lumiereC: Color3)
+	local yC, yA = PLAN.gabarit.comptoir / K_KIT, 9.2 / K_KIT
+	local L = 10 * s
+	local avant = -0.6 - prof
+	local a0, a1 = Vector3.new(0, yA + 0.5, -0.6), Vector3.new(0, yA, avant)
+	local bache = dchance(0.6)
+	local couleurA = if bache then au(BACHES) else au(TOLES)
+	local auvent = part(m, Vector3.new(L, 0.08, (a1 - a0).Magnitude), ot * CFrame.lookAt((a0 + a1) / 2, a1), couleurA, if bache then M.Fabric else M.CorrodedMetal)
+	auvent.Name = "Auvent"
+	deco(auvent, true)
+	if bache then
+		deco(part(m, Vector3.new(L, 0.35, 0.05), ot * CFrame.new(0, yA - 0.17, avant), couleurA, M.Fabric))
+	end
+	for _, sx in { -1, 1 } do
+		part(m, Vector3.new(0.16, yA, 0.16), ot * CFrame.new(sx * (L / 2 - 0.3), yA / 2, avant + 0.2), C.metal, M.Metal).Name = "Poteau"
+	end
+	if echoppe then
+		local comptoir = part(m, Vector3.new(L * 0.78, yC, 0.7), ot * CFrame.new(0, yC / 2, avant + 0.7), C.bois, M.WoodPlanks)
+		comptoir.Name = "ComptoirEtal"
+		for k = 1, 3 do
+			local t = dr(0.35, 0.6)
+			deco(part(m, Vector3.new(t * 1.4, t, t), ot * CFrame.new((k - 2) * L * 0.25 + dr(-0.3, 0.3), yC + t / 2, avant + 0.7), au(BACHES), M.SmoothPlastic))
+		end
+	end
+	local lanterne = neon(m, Vector3.new(0.4, 0.55, 0.4), ot * CFrame.new(dr(-L / 3, L / 3), yA - 0.5, avant + 0.5), C.chaud)
+	if dchance(0.5) then
+		lumiere(lanterne, C.chaud, 14, 1.2)
+	end
+	-- flaque sur le trottoir : un disque presque transparent qui reprend la couleur de la vitrine
+	if dchance(0.45) then
+		local flaque = cylindre(m, 0.02, dr(1.6, 2.6), ot * CFrame.new(dr(-L / 3, L / 3), 0.015, avant - 0.3), lumiereC, M.Neon)
+		flaque.Name = "Flaque"
+		flaque.Transparency = 0.86
+		deco(flaque)
+	end
+end
+
 local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 	local x,z = ilot.centre.X,ilot.centre.Y
 	-- Construire dans le repère du kit, puis dilater autour du pied. La parcelle,
@@ -2751,7 +2827,21 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 				else
 					local echoppe = dchance(0.55)
 					local boutique = echoppe or rngP:NextNumber() < 0.45
-					module(boutique and "Details_RdcEchoppe" or "Details_RdcRideau", ot, nil, if boutique then Y_ECHOPPE else Y_RDC, Z_RDC)
+					-- place sur le trottoir devant la travée (unités du kit) : pas d'étal s'il n'y a pas la place
+					local qf = repere.Position - CENTRE_POS + (ot.Position - repere.Position) * kBatiment
+					local dispo = math.huge
+					for _, rue in PLAN.rues do
+						if rue.genre ~= "place" then
+							dispo = math.min(dispo, distanceRue(Vector2.new(qf.X, qf.Z), rue) - rue.largeur / 2)
+						end
+					end
+					local prof = math.min(2.8, dispo / K_KIT - 0.5)
+					if prof < 1.6 then
+						boutique = false
+					end
+					if not boutique then
+						module("Details_RdcRideau", ot, nil, Y_RDC, Z_RDC)
+					end
 					if boutique then
 						local couleurVitrine
 						if echoppe then
@@ -2759,15 +2849,17 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 						else
 							couleurVitrine = pau({ C.chaud, C.chaud, C.cyan, C.rose, hex("DCEBFF") })
 						end
-						local vitrine = neon(m, Vector3.new(7.4 * s, 3.2 * Y_ECHOPPE, 0.05), ot * CFrame.new(0.4 * s, 2.3 * Y_ECHOPPE, 0.74 * Z_RDC), couleurVitrine)
+						-- boutique ouverte : le mur du rez-de-chaussée sans rideau, intérieur éclairé, étal devant
+						local vitrine = neon(m, Vector3.new(VITRINE.X * s, VITRINE.Y * Y_RDC, 0.05), ot * CFrame.new(VITRINE_X * s, VITRINE.Y * Y_RDC / 2 + VITRINE_Y0 * Y_RDC, 0.74 * Z_RDC), couleurVitrine)
 						vitrine.Color = couleurVitrine:Lerp(hex("302A33"), .35)
-						vitrine.Transparency = 0.66
-						if rngP:NextNumber() < 0.5 then
+						vitrine.Transparency = 0.6
+						etal(m, ot, s, prof, echoppe, couleurVitrine)
+						if rngP:NextNumber() < 0.7 then
 							local lum = Instance.new("SurfaceLight")
 							lum.Face = Enum.NormalId.Front
 							lum.Color = couleurVitrine
-							lum.Range = 14
-							lum.Brightness = 1.6
+							lum.Range = 18
+							lum.Brightness = 2
 							lum.Angle = 80
 							lum.Shadows = false
 							lum.Parent = vitrine
@@ -3070,12 +3162,16 @@ if not TEMOIN then
 		m.PrimaryPart = comptoir
 	end
 	-- établi devant la halle, face à la place (est)
-	station("Forge", Vector3.new(3, 3.4, 10), P(-80, 1.7, 0))
+	-- hauteur des comptoirs : PLAN.gabarit.comptoir une fois le lieu mis à l'échelle (section 1)
+	local function hc(nom: string): number
+		return PLAN.gabarit.comptoir / placements[nom][4]
+	end
+	station("Forge", Vector3.new(3, hc("Forge"), 10), P(-80, hc("Forge") / 2, 0))
 	-- comptoir sous l'auvent, face à la place (ouest)
-	station("Boutique", Vector3.new(3, 3.4, 10), P(96, 1.7, 2))
+	station("Boutique", Vector3.new(3, hc("Boutique"), 10), P(96, hc("Boutique") / 2, 2))
 	stations.Boutique.Comptoir.Transparency = 1 -- habillé par le guichet du konbini (section 5)
 	-- cabine de la balance, face à l'allée (vers la place)
-	station("Dechetterie", Vector3.new(10, 3.4, 3), COMPTOIR_DECHETTERIE) -- guérite de la casse derrière (section 6)
+	station("Dechetterie", Vector3.new(10, hc("Dechetterie"), 3), COMPTOIR_DECHETTERIE - Vector3.new(0, 1.7 - hc("Dechetterie") / 2, 0)) -- guérite de la casse derrière (section 6)
 
 	local ent = dossier("Entrainement", jeu)
 	local mannequins = dossier("Mannequins", ent)
