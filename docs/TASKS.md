@@ -429,10 +429,11 @@ On garde l'esprit validé de la maquette (`maquette/docs/*Soir.jpg`, échelle 1,
   - Contenu : poser fontaine et statue, terminal des portes, forge TETSU FORGE, konbini, casse KUZU YARD, cour d'entraînement aux emplacements de `PLAN.lieux`, avec leurs abords, leurs animations et leurs collisions (CanCollide ⇒ CanQuery) ; attributs d'animation en studs remis à l'échelle ; pas de toit plein au-dessus des portails ; cour d'entraînement au niveau du sol ; casse sans rotation et sans raccourci qui la traverse.
   - Test : en Play, chaque lieu vu de près et depuis la rue, animations, invites F ; captures.
 
-- [ ] **T2c.27 : Plan « l'Éclair » (remplace le plan Bas-Fonds du tour 8)**
+- [x] **T2c.27 : Plan « l'Éclair » (remplace le plan Bas-Fonds du tour 8)**
   - Scripts : `tools/map/plan_nexus.py`, `tools/map/nexus.luau` **section 0** (`PLAN`), `docs/NEXUS.md` § 4
   - Contenu : choisi le 2026-12-18 (page « Nexus : plans de ville »). Une grande rue en zigzag du nord au sud, statue au centre d'une place ronde (r ≈ 34) sur le coude central, **sans fissure lumineuse au sol**. Coordonnées de départ (studs, centre = statue, nord = −Z) : rue A(15,−140) B(−45,−78) C(0,0) D(52,72) E(−12,138) ; fêlure C → (−55,4) → (−75,22) → (−115,22). Lieux : Terminal (28,−166), Forge (−88,−130), RIFT-MART (90,122), KUZU YARD (−34,170), Entraînement (−144,22). **Resserrer le zigzag nord** : Terminal à ≈ 160 studs de marche de la statue (≈ 10 s en marchant) ; KUZU YARD peut rester loin. Départ au sud de la place, face à la statue. Taille ≈ 380 studs. Même format `PLAN` qu'au tour 8.
   - Test : PNG du plan validé par le cerveau ; trajets statue → chaque lieu mesurés.
+  - Fait (2026-12-18) : plan v1 validé par le cerveau (`docs/NEXUS_PLAN.png`). Zigzag nord resserré : A(1, −106) B(−38, −66) ; à pied depuis la statue : Terminal 168 (10,5 s), Forge 134, RIFT-MART 118, Entraînement 156, KUZU YARD 181. Zone jouable 324 × 436.
 - **Gabarit à l'échelle du joueur (règle du développeur, 2026-12-18, vaut pour T2c.27 à T2c.29)** : le joueur R6 mesure 5 studs (≈ 1,75 m), donc **1 m ≈ 3 studs**. L'ancien essai était trop petit : rez-de-chaussée de 7,68 studs (2,6 m), dessous des auvents à 5,2 (1,8 m), le joueur paraissait trop grand. Cotes à respecter (en studs) :
   | Élément | Cote |
   |---|---|

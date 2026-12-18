@@ -95,22 +95,28 @@ Mesures ponctuelles côté client avec caméra fixe pendant environ 1,3 seconde 
 | Marché | [60 / 50 068 / 214](NexusMarche.jpg) | [39 / 1 690 931 / 1 082](NexusMarcheHQ.jpg) |
 | Survol | [53 / 350 462 / 1 062](NexusHaut.jpg) | [42 / 1 723 508 / 1 820](NexusHautHQ.jpg) |
 
-### Implantation
+### Implantation : plan « l'Éclair » (tour 10, 2026-12-18)
 
-Le [plan du tour 8](NEXUS_PLAN.png) utilise les coordonnées locales en studs par rapport à C = (−2000, 100, 0). Le nord correspond à −Z. La zone jouable mesure 384 × 396 studs à l’échelle finale.
+Le [plan l'Éclair](NEXUS_PLAN.png) remplace le plan Bas-Fonds du tour 8. Coordonnées locales en studs par rapport à C = (−2000, 100, 0), statue en (0, 0), nord = −Z. **Échelle du joueur** : le R6 fait 5 studs ≈ 1,75 m, donc 1 m ≈ 3 studs ; cotes dans `PLAN.gabarit` et dans TASKS (T2c.27).
 
-| Lieu | Centre X, Z | Accès |
-|---|---|---|
-| Fontaine | 22, −4 | Depuis le départ en (18, 44), en regardant vers la statue |
-| Terminal des failles | −6, −157 | Grand-Rue puis parvis et escalier de 12 marches |
-| TETSU FORGE | −158, −10 | Rue de la Forge, cour à l’ouest |
-| RIFT-MART | 139, 6 | Rue du Marché, façade à l’est de la place |
-| KUZU YARD | −78, 149 | Place Basse puis rue de la Casse |
-| Entraînement | 72, 152 | Rue des Docks, cour de plain-pied |
+- **Grand-Rue en zigzag** du nord au sud, coudes A(1, −106), B(−38, −66), C(0, 0), D(52, 72), E(−12, 138) : chaussée de 22 et deux trottoirs de 7. Pas de fissure lumineuse au sol.
+- **Place ronde** de rayon 38 autour de la statue, sur le coude central.
+- **Rue de la Fêlure** vers l'ouest, C → (−55, 4) → (−75, 22) → (−118, 22) : chaussée de 14 et deux trottoirs de 4.
+- **4 impasses** de 10 (Lanternes, Linge, Cuves, Bouilleur), courtes, qui finissent contre une façade éclairée.
+- **Chaque lieu ferme l'axe d'un segment** : on le voit au bout de la rue, l'angle du coude en cache une partie ; l'enseigne du lieu suivant dépasse des toits dans l'axe de chaque coude.
 
-Les chaussées mesurent 9 à 12 studs, avec deux trottoirs de 2,5 studs en plus. Les venelles de 5 studs restent de plain-pied. Un soubassement en béton ferme les interstices derrière les derniers immeubles.
+| Lieu | Centre X, Z | Emprise | Au bout de | À pied depuis la statue |
+|---|---|---|---|---|
+| Statue (fontaine) | 0, 0 | 22 × 22 | place ronde | – |
+| Terminal des failles | 37, −143 | 124 × 56 | B → A | 168 (10,5 s) |
+| TETSU FORGE | −82, −113 | 72 × 66 | C → B (décalée vers l'extérieur du coude) | 134 (8,4 s) |
+| RIFT-MART | 86, 103 | 60 × 34 | C → D (décalé vers l'extérieur du coude) | 118 (7,4 s) |
+| KUZU YARD | −50, 177 | 84 × 64 | D → E | 181 (11,3 s) |
+| Entraînement | −171, 22 | 64 × 64 | Rue de la Fêlure | 156 (9,8 s) |
 
-Modifier `tools/map/plan_nexus.py` puis lancer `python tools/map/plan_nexus.py` pour vérifier les accès, régénérer le dessin et réécrire les données de la section 0 du générateur. L’option `--sans-luau` préserve cette section. Les distances du plan ne tiennent pas compte des obstacles décoratifs. Pour les positions actuelles, cette section et le PLAN priment sur les descriptions historiques suivantes.
+Les emprises tiennent compte des modèles Blender agrandis d'environ ×1,5 pour le gabarit. Départ en (−6,8 ; 26), au sud de la place, dans l'alignement statue → Terminal. Zone jouable 324 × 436 ; la ville jouable (`PLAN.contour`) est bordée par une épaisseur d'immeubles qui suit le tracé, puis la ville lointaine.
+
+Modifier `tools/map/plan_nexus.py` puis lancer `python tools/map/plan_nexus.py` pour vérifier le plan (spawn dégagé, rien sur les rues, lieux reliés, gabarit des rues, Terminal à ≈ 160 de marche), régénérer le dessin et réécrire la section 0 du générateur. L'option `--sans-luau` préserve cette section. Les distances sont des plus courts chemins sur une grille de 2 studs, sans les obstacles décoratifs. Pour les positions actuelles, cette section et le PLAN priment sur les descriptions historiques qui suivent.
 
 ## 5. Les zones
 
