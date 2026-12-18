@@ -33,7 +33,12 @@
 	docs/NEXUS.md § 8), sans toucher aux repères de Nexus.Jeu.
 ]]
 
-local CENTRE_POS = Vector3.new(-2000, 100, 0)
+-- Options (attributs de Workspace, posés avant le lancement) :
+--   NexusTemoin = true  -> seulement le tronçon témoin (place, segment C→B, Forge), construit dans
+--                          Workspace.NexusTemoin à 3 000 studs au sud du Nexus, qui n'est pas touché.
+local TEMOIN = workspace:GetAttribute("NexusTemoin") == true
+local NOM_MODELE = if TEMOIN then "NexusTemoin" else "Nexus"
+local CENTRE_POS = Vector3.new(-2000, 100, if TEMOIN then 3000 else 0)
 local GRAINE = 11
 
 -- 0. PLAN (tour 10, lot N : l'Éclair) ----------------------------------------------------------
@@ -313,6 +318,18 @@ PLAN.gabarit = { rdc = 12, etage = 9.5, porte = Vector2.new(3, 7), auvent = 9, c
 PLAN.limite = { min = Vector2.new(-255, -258.63), max = Vector2.new(172.11, 281) } -- ville jouable
 PLAN.contour = { Vector2.new(-153.54, -62), Vector2.new(-203, -62), Vector2.new(-222.9, -58.04), Vector2.new(-239.77, -46.77), Vector2.new(-251.04, -29.9), Vector2.new(-255, -10), Vector2.new(-255, 54), Vector2.new(-251.04, 73.9), Vector2.new(-239.77, 90.77), Vector2.new(-222.9, 102.04), Vector2.new(-203, 106), Vector2.new(-139, 106), Vector2.new(-119.1, 102.04), Vector2.new(-102.23, 90.77), Vector2.new(-98.38, 85), Vector2.new(-89.9, 85), Vector2.new(-139.36, 134.34), Vector2.new(-150.37, 151.38), Vector2.new(-154.02, 171.33), Vector2.new(-149.76, 191.17), Vector2.new(-138.23, 207.87), Vector2.new(-77.92, 266.34), Vector2.new(-60.88, 277.35), Vector2.new(-40.92, 281), Vector2.new(-21.09, 276.74), Vector2.new(-4.39, 265.21), Vector2.new(40.16, 219.26), Vector2.new(62.92, 189.03), Vector2.new(84.13, 184.54), Vector2.new(102.58, 176.1), Vector2.new(151.22, 140.97), Vector2.new(165.03, 126.11), Vector2.new(172.11, 107.1), Vector2.new(171.37, 86.82), Vector2.new(162.93, 68.37), Vector2.new(143.02, 40.81), Vector2.new(122.77, 24.99), Vector2.new(121.84, 2.29), Vector2.new(112.34, -18.03), Vector2.new(89.45, -36.46), Vector2.new(138.49, -84.24), Vector2.new(149.49, -101.3), Vector2.new(153.12, -121.26), Vector2.new(148.83, -141.09), Vector2.new(137.29, -157.77), Vector2.new(48.18, -244), Vector2.new(31.13, -255), Vector2.new(11.17, -258.63), Vector2.new(-8.67, -254.35), Vector2.new(-25.35, -242.8), Vector2.new(-56.69, -210.41), Vector2.new(-73.68, -211.53), Vector2.new(-92.89, -205.02), Vector2.new(-155.26, -169.04), Vector2.new(-170.52, -155.66), Vector2.new(-179.5, -137.47), Vector2.new(-180.83, -117.22), Vector2.new(-174.32, -98.01) } -- contour de la ville jouable (au-delà : ville lointaine)
 -- PLAN:FIN
+-- Tronçon témoin : la place, le segment C→B et la Forge (et ce qui les borde).
+function PLAN.dansTemoin(x: number, z: number): boolean
+	if not TEMOIN then
+		return true
+	end
+	if x * x + z * z < 80 * 80 then
+		return true
+	end
+	local p, b = Vector2.new(x, z), Vector2.new(PLAN.lieux.Forge.centre.X, PLAN.lieux.Forge.centre.Z)
+	local t = math.clamp(p:Dot(b) / b:Dot(b), 0, 1)
+	return (p - b * t).Magnitude < 72
+end
 function PLAN.repere(e): CFrame
 	local c = e.centre
 	local pos = if typeof(c) == "Vector2" then Vector3.new(c.X, 0, c.Y) else c
@@ -1021,13 +1038,17 @@ local function posePub(parent: Instance, nom: string, cf: CFrame, largeur: numbe
 end
 
 -- Chaque morceau est construit hors du DataModel puis rangé, pour ne pas bloquer Studio.
-local ancien = workspace:FindFirstChild("Nexus")
+local ancien = workspace:FindFirstChild(NOM_MODELE)
 local nexus = Instance.new("Model")
-nexus.Name = "Nexus"
+nexus.Name = NOM_MODELE
 nexus:SetAttribute("Centre", CENTRE_POS)
 
 local decor = dossier("Decor", nexus)
+local MORCEAUX_TEMOIN = { Place = true, Rues = true, Forge = true, Ville = true }
 local function morceau(nom: string, construire: (Folder) -> ())
+	if TEMOIN and not MORCEAUX_TEMOIN[nom] then
+		return
+	end
 	local f = dossier(nom)
 	construire(f)
 	f.Parent = decor
@@ -1040,7 +1061,8 @@ local ECHELLE_KIT = 1.28
 local placements = {
 	Place = { PLAN.lieux.Fontaine, P(0,0,0), math.pi, 1 },
 	Portes = { PLAN.lieux.Portes, P(0,0,-117), math.pi, .8 },
-	Forge = { PLAN.lieux.Forge, P(-104,0,0), -math.pi/2, 1 },
+	-- échelle des lieux : modèles Blender agrandis pour tenir le gabarit R6 (PLAN.gabarit)
+	Forge = { PLAN.lieux.Forge, P(-104,0,0), -math.pi/2, 1.5 },
 	Boutique = { PLAN.lieux.Boutique, P(104,0,2), math.pi/2, 1 },
 	Dechetterie = { PLAN.lieux.Casse, P(90,0,85), 0, 1 },
 	Entrainement = { PLAN.lieux.Entrainement, P(ENT.X,0,ENT.Z), 0, .83 },
@@ -1114,91 +1136,278 @@ morceau("Place", function(f)
 	end
 end)
 
--- 2. Sol continu sous les raccords, sans marche dans les venelles.
-morceau("Rues", function(f)
-	local a,b = PLAN.limite.min, PLAN.limite.max
-	local centre = (a+b)/2
-	part(f, Vector3.new(b.X-a.X+4,4,b.Y-a.Y+4),P(centre.X,-2,centre.Y),hex("423E40"), M.Concrete).Name = "Sol"
-	-- Les venelles entre deux pignons se terminent contre un soubassement visible.
-	-- Le retour dépasse d'un stud dans les angles, à l'extérieur des îlots.
-	for _, signe in {-1, 1} do
-		local x = centre.X + signe * ((b.X-a.X)/2 + 1)
-		local z = centre.Y + signe * ((b.Y-a.Y)/2 + 1)
-		part(f, Vector3.new(2, 14, b.Y-a.Y+4), P(x, 7, centre.Y), hex("39383F"), M.Concrete)
-		part(f, Vector3.new(b.X-a.X, 14, 2), P(centre.X, 7, z), hex("39383F"), M.Concrete)
+-- 2. Sol, Grand-Rue, Fêlure, impasses, place ronde et parvis (tour 10, gabarit R6 : PLAN.gabarit).
+-- Chaque bande (chaussée, bordure, trottoir) suit la polyligne de sa rue avec des coins en onglet : un rectangle
+-- par segment, plus un triangle droit (WedgePart) à chaque bout biseauté, sans recouvrement. Les rues s'arrêtent
+-- au bord de la place ronde. Hauts des surfaces : chaussée −0,3 (bordure de trottoir), trottoirs et places 0.
+local Y_CHAUSSEE, Y_TROTTOIR, Y_PLACE, Y_PARVIS, Y_VENELLE = -0.3, 0, 0.02, 0.04, 0.03
+local SOL = {
+	chaussee = hex("252934"), bordure = hex("6A6E76"), trottoir = hex("4A4E58"), place = hex("3C3F4A"),
+	parvis = hex("44464F"), venelle = hex("34363F"), base = hex("3A3D46"),
+}
+-- triangle droit horizontal : R = angle droit, A et B les autres sommets ; haut de la dalle à y (repère Nexus)
+local function triangleDroit(parent: Instance, R: Vector2, A: Vector2, B: Vector2, y: number, ep: number, couleur: Color3, mat: Enum.Material)
+	local z, h = R - A, B - R
+	if z.Magnitude < 0.05 or h.Magnitude < 0.05 then
+		return
 	end
-	for index, rue in PLAN.rues do
-		if rue.genre == "place" then continue end
-		local bord = if rue.genre == "rue" then PLAN.trottoir else 0
-		for i=2,#rue.points do
-			local u,v = rue.points[i-1],rue.points[i]
-			local milieu = (u+v)/2
-			local longueur = (v-u).Magnitude
-			local cf = CFrame.lookAt(V(milieu.X,0,milieu.Y), V(v.X,0,v.Y))
-			local largeur = rue.largeur
-			local route = part(f,Vector3.new(largeur,.12,longueur+.5),cf*CFrame.new(0,-.025+index*.0005+i*.00006,0),hex("313036"),M.Asphalt)
-			route.Name = rue.nom
-			if bord == 0 then continue end
-			for _,s in {-1,1} do
-				local trottoir = cf*CFrame.new(s*(largeur+bord)/2,.05+index*.0005+i*.00006,0)
-				part(f,Vector3.new(bord,.28,longueur),trottoir,hex("524D4B"),M.Concrete)
+	local Z, Y = Vector3.new(z.Unit.X, 0, z.Unit.Y), Vector3.new(h.Unit.X, 0, h.Unit.Y)
+	local centre = R + (A - R) / 2 + (B - R) / 2
+	local w = Instance.new("WedgePart")
+	w.Anchored = true
+	w.Size = Vector3.new(ep, h.Magnitude, z.Magnitude)
+	w.CFrame = CFrame.fromMatrix(V(centre.X, y - ep / 2, centre.Y), Y:Cross(Z), Y, Z)
+	w.Color = couleur
+	w.Material = mat
+	w.TopSurface, w.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	w.Parent = parent
+end
+local function normale(a: Vector2, b: Vector2): Vector2
+	local t = (b - a).Unit
+	return Vector2.new(-t.Y, t.X)
+end
+-- point de la bordure décalée de d au sommet i (onglet aux sommets intérieurs)
+local function decale(pts: { Vector2 }, i: number, d: number): Vector2
+	local n = #pts
+	if i == 1 then
+		return pts[1] + normale(pts[1], pts[2]) * d
+	elseif i == n then
+		return pts[n] + normale(pts[n - 1], pts[n]) * d
+	end
+	local n1, n2 = normale(pts[i - 1], pts[i]), normale(pts[i], pts[i + 1])
+	local m = (n1 + n2).Unit
+	return pts[i] + m * (d / m:Dot(n1))
+end
+-- bande entre les décalages d1 < d2 le long de pts, haut à y
+local function bande(parent: Instance, pts: { Vector2 }, d1: number, d2: number, y: number, ep: number, couleur: Color3, mat: Enum.Material, nom: string)
+	for i = 1, #pts - 1 do
+		local a = pts[i]
+		local t = (pts[i + 1] - a).Unit
+		local nr = normale(a, pts[i + 1])
+		local function pos(u, v)
+			return a + t * u + nr * v
+		end
+		local s1, s2 = decale(pts, i, d1), decale(pts, i, d2)
+		local e1, e2 = decale(pts, i + 1, d1), decale(pts, i + 1, d2)
+		local ua1, ua2 = (s1 - a):Dot(t), (s2 - a):Dot(t)
+		local ub1, ub2 = (e1 - a):Dot(t), (e2 - a):Dot(t)
+		local ua, ub = math.max(ua1, ua2), math.min(ub1, ub2)
+		if ub > ua then
+			local c = pos((ua + ub) / 2, (d1 + d2) / 2)
+			local cf = CFrame.lookAt(V(c.X, y - ep / 2, c.Y), V(c.X + t.X, y - ep / 2, c.Y + t.Y))
+			local p = part(parent, Vector3.new(d2 - d1, ep, ub - ua), cf, couleur, mat)
+			p.Name = nom
+		end
+		if math.abs(ua1 - ua2) > 0.05 then
+			if ua1 < ua2 then
+				triangleDroit(parent, pos(ua2, d1), s1, s2, y, ep, couleur, mat)
+			else
+				triangleDroit(parent, pos(ua1, d2), s2, s1, y, ep, couleur, mat)
 			end
-			if longueur > 23 then
-				local s = if (index+i)%2 == 0 then 1 else -1
-				local cote = (largeur + bord)/2
-				local pos = cf:PointToWorldSpace(Vector3.new(cote*s,.2,0))-CENTRE_POS
-				if i%2 == 0 then
-					lampadaire(f,pos,9)
-				else
-					sac(f,pos.X,pos.Z)
-					caisseBois(f,cf*CFrame.new(cote*s,1,2),2)
-				end
+		end
+		if math.abs(ub1 - ub2) > 0.05 then
+			if ub1 > ub2 then
+				triangleDroit(parent, pos(ub2, d1), e1, e2, y, ep, couleur, mat)
+			else
+				triangleDroit(parent, pos(ub1, d2), e2, e1, y, ep, couleur, mat)
 			end
 		end
 	end
-	-- Fourgon abandonné sur la cour au nord de l'accès à la forge.
+end
+-- coupe une polyligne par un disque : renvoie les morceaux hors du disque (bouts enfoncés de `marge` dans le disque)
+local function horsDisque(pts: { Vector2 }, centre: Vector2, rayon: number, marge: number): { { Vector2 } }
+	local morceaux, courant = {}, {}
+	local function dedans(p)
+		return (p - centre).Magnitude < rayon
+	end
+	local function bord(a, b) -- point de [a, b] sur le cercle de rayon (rayon − marge)
+		local r = rayon - marge
+		local d = b - a
+		local f = a - centre
+		local A, B, Cc = d:Dot(d), 2 * f:Dot(d), f:Dot(f) - r * r
+		local disc = math.sqrt(math.max(0, B * B - 4 * A * Cc))
+		local t1, t2 = (-B - disc) / (2 * A), (-B + disc) / (2 * A)
+		local t = if dedans(a) then t2 else t1
+		return a + d * math.clamp(t, 0, 1)
+	end
+	for i, p in pts do
+		if i > 1 then
+			local a = pts[i - 1]
+			if dedans(a) and not dedans(p) then
+				table.insert(courant, bord(a, p))
+			elseif not dedans(a) and dedans(p) then
+				table.insert(courant, bord(a, p))
+				if #courant >= 2 then
+					table.insert(morceaux, courant)
+				end
+				courant = {}
+			end
+		end
+		if not dedans(p) then
+			table.insert(courant, p)
+		end
+	end
+	if #courant >= 2 then
+		table.insert(morceaux, courant)
+	end
+	return morceaux
+end
+-- distance d'un point à l'axe d'une rue
+local function distanceRue(q: Vector2, rue): number
+	local d = math.huge
+	for j = 2, #rue.points do
+		local a, b = rue.points[j - 1], rue.points[j]
+		local ab = b - a
+		local t = math.clamp((q - a):Dot(ab) / ab:Dot(ab), 0, 1)
+		d = math.min(d, (q - a - ab * t).Magnitude)
+	end
+	return d
+end
+local PLACE_RONDE
+for _, rue in PLAN.rues do
+	if rue.genre == "place" and rue.rayon then
+		PLACE_RONDE = rue
+	end
+end
+-- lampadaire du gabarit (15 de haut), bras et tête tournés vers la chaussée
+local function reverbere(parent: Instance, pied: Vector2, versRue: Vector2, couleur: Color3?)
+	local m = modele(parent, "Lampadaire")
+	local haut = PLAN.gabarit.lampadaire + 0.4
+	local base = V(pied.X, Y_TROTTOIR, pied.Y)
+	local dir = Vector3.new(versRue.X, 0, versRue.Y).Unit
+	local cf = CFrame.lookAt(base, base + dir)
+	part(m, Vector3.new(0.7, haut - 0.6, 0.7), cf * CFrame.new(0, (haut - 0.6) / 2, 0), C.metal, M.Metal)
+	deco(part(m, Vector3.new(1.4, 0.8, 1.4), cf * CFrame.new(0, 0.4, 0), C.metal, M.Metal))
+	deco(part(m, Vector3.new(0.35, 0.35, 3.4), cf * CFrame.new(0, haut - 0.8, -1.5), C.metal, M.Metal), true)
+	deco(part(m, Vector3.new(1.3, 0.5, 2.2), cf * CFrame.new(0, haut - 0.65, -3.2), C.metalUse, M.Metal), true)
+	local c = couleur or hex("FFC890")
+	local verre = neon(m, Vector3.new(1.0, 0.12, 1.8), cf * CFrame.new(0, haut - 0.95, -3.2), c)
+	local spot = Instance.new("SpotLight")
+	spot.Face = Enum.NormalId.Bottom
+	spot.Color = c
+	spot.Angle = 120
+	spot.Range = 26
+	spot.Brightness = 1.6
+	spot.Shadows = false
+	spot.Parent = verre
+	return m
+end
+
+morceau("Rues", function(f)
+	local a, b = PLAN.limite.min, PLAN.limite.max
+	local centre = (a + b) / 2
+	part(f, Vector3.new(b.X - a.X + 40, 4, b.Y - a.Y + 40), P(centre.X, Y_CHAUSSEE - 0.05 - 2, centre.Y), SOL.base, M.Concrete).Name = "Sol"
+	local ruesFaites = modele(f, "Chaussees")
+	local lampes = modele(f, "Lampadaires")
+	for _, rue in PLAN.rues do
+		if rue.genre == "place" then
+			continue
+		end
+		local morceaux = { rue.points }
+		if PLACE_RONDE then
+			morceaux = horsDisque(rue.points, PLACE_RONDE.points[1], PLACE_RONDE.rayon, 1.5)
+		end
+		if rue.genre == "venelle" then
+			-- l'impasse commence au bord de la chaussée de la rue qu'elle quitte (pas de bande sur la chaussée)
+			local pts = table.clone(rue.points)
+			local dir = (pts[2] - pts[1]).Unit
+			for _ = 1, 80 do
+				local proche = false
+				for _, autre in PLAN.rues do
+					if autre.genre == "rue" and distanceRue(pts[1], autre) < autre.largeur / 2 + 0.6 then
+						proche = true
+					end
+				end
+				if not proche then
+					break
+				end
+				pts[1] += dir * 0.5
+			end
+			bande(ruesFaites, pts, -rue.largeur / 2, rue.largeur / 2, Y_VENELLE, 1, SOL.venelle, M.Cobblestone, rue.nom)
+			continue
+		end
+		local l, t = rue.largeur / 2, rue.trottoir
+		for _, pts in morceaux do
+			if TEMOIN and not PLAN.dansTemoin(((pts[1] + pts[#pts]) / 2).X, ((pts[1] + pts[#pts]) / 2).Y) then
+				continue
+			end
+			bande(ruesFaites, pts, -l, l, Y_CHAUSSEE, 1, SOL.chaussee, M.Asphalt, rue.nom)
+			for _, s in { -1, 1 } do
+				local d0, d1 = s * l, s * (l + 0.6)
+				bande(ruesFaites, pts, math.min(d0, d1), math.max(d0, d1), Y_TROTTOIR + 0.04, 1.34, SOL.bordure, M.Concrete, "Bordure")
+				local t0, t1 = s * (l + 0.6), s * (l + t)
+				bande(ruesFaites, pts, math.min(t0, t1), math.max(t0, t1), Y_TROTTOIR, 1.3, SOL.trottoir, M.Pavement, "Trottoir")
+			end
+			-- lampadaires tous les 34 studs environ, en quinconce, sur le trottoir près de la bordure
+			local cumul, cote = 10, 1
+			for j = 2, #pts do
+				local u, v = pts[j - 1], pts[j]
+				local L = (v - u).Magnitude
+				local dir = (v - u).Unit
+				local nr = normale(u, v)
+				while cumul < L - 6 do
+					local pied = u + dir * cumul + nr * cote * (l + 1.4)
+					local libre = true
+					for _, autre in PLAN.rues do
+						if autre ~= rue and autre.genre ~= "place" and distanceRue(pied, autre) < autre.largeur / 2 + 3 then
+							libre = false
+						end
+					end
+					if libre and (not TEMOIN or PLAN.dansTemoin(pied.X, pied.Y)) then
+						reverbere(lampes, pied, -nr * cote)
+					end
+					cumul += 34
+					cote = -cote
+				end
+				cumul -= L
+			end
+		end
+	end
+	-- place ronde (dallage sombre, anneau de bordure) et parvis devant les lieux
+	if PLACE_RONDE then
+		local c = PLACE_RONDE.points[1]
+		local r = PLACE_RONDE.rayon
+		cylindre(f, 1.3, 2 * r, P(c.X, Y_PLACE - 0.65, c.Y), SOL.place, M.Pavement).Name = "Place"
+		couronne(f, P(c.X, 0, c.Y), r - 0.6, r, Y_PLACE + 0.04, 1.3, 48, SOL.bordure, M.Concrete)
+	end
+	for _, rue in PLAN.rues do
+		if rue.genre ~= "place" or rue.rayon then
+			continue
+		end
+		local q = rue.points
+		local mil = (q[1] + q[2] + q[3] + q[4]) / 4
+		if TEMOIN and not PLAN.dansTemoin(mil.X, mil.Y) then
+			continue
+		end
+		local lx, lz = (q[4] - q[1]).Magnitude, (q[2] - q[1]).Magnitude
+		local dir = (q[2] - q[1]).Unit
+		local cf = CFrame.lookAt(V(mil.X, Y_PARVIS - 0.65, mil.Y), V(mil.X + dir.X, Y_PARVIS - 0.65, mil.Y + dir.Y))
+		part(f, Vector3.new(lx, 1.3, lz), cf, SOL.parvis, M.Concrete).Name = rue.nom
+	end
+	-- fourgon abandonné (gabarit : 15 de long, 7 de haut), sur le parvis de la forge
 	local fourgon = modele(f, "Fourgon")
-	local chassis = P(-114, 0, -28) * CFrame.Angles(0, .13, 0)
-	part(fourgon, Vector3.new(6.2, 3.2, 9), chassis*CFrame.new(0, 3.6, -2.5), hex("51433E"), M.Metal)
-	part(fourgon, Vector3.new(6.2, 2.2, 14), chassis*CFrame.new(0, 2, 0), hex("493332"), M.Metal)
-	part(fourgon, Vector3.new(5.9, 2.1, 4), chassis*CFrame.new(0, 4, 3.8), C.vitre, M.Glass)
-	part(fourgon, Vector3.new(6.2, .24, 4.5), chassis*CFrame.new(0, 5.12, 3.8), C.metalUse, M.Metal)
-	for _, s in {-1, 1} do
-		for _, z in {-4.6, 4.6} do
-			local roue = part(fourgon, Vector3.new(1, 2.4, 2.4), chassis*CFrame.new(2.85*s, 1.2, z), hex("201D20"), M.Rubber)
+	local chassis = PLAN.repere(PLAN.lieux.Forge) * CFrame.new(-24, 0, -PLAN.lieux.Forge.emprise.Y / 2 - 9) * CFrame.Angles(0, 1.25, 0)
+	part(fourgon, Vector3.new(6.6, 5.6, 10.4), chassis * CFrame.new(0, 1.4 + 2.8, 2.3), hex("51433E"), M.Metal)
+	part(fourgon, Vector3.new(6.6, 4.2, 4.6), chassis * CFrame.new(0, 1.4 + 2.1, -5.2), hex("493332"), M.Metal)
+	part(fourgon, Vector3.new(6.3, 1.9, 0.2), chassis * CFrame.new(0, 4.6, -7.4) * CFrame.Angles(math.rad(-18), 0, 0), C.vitre, M.Glass)
+	fourgon.PrimaryPart = part(fourgon, Vector3.new(6.7, 0.5, 15), chassis * CFrame.new(0, 1.6, 0), hex("2A2426"), M.Metal)
+	for _, s in { -1, 1 } do
+		for _, z in { -4.6, 4.4 } do
+			local roue = part(fourgon, Vector3.new(1, 2.8, 2.8), chassis * CFrame.new(3.05 * s, 1.4, z), hex("201D20"), M.Rubber)
 			roue.Shape = Enum.PartType.Cylinder
 		end
 	end
 	fourgon.WorldPivot = chassis
-	fourgon:ScaleTo(ECHELLE_KIT)
-	assert(fourgon:GetExtentsSize().Y >= 6.5, "Fourgon trop bas pour le gabarit R6")
-	brasero(f, -114, -16)
-	brasero(f, 111, 21)
-	brasero(f, 12, 117)
-	for _, cf in {P(-124, 0, -35), P(110, 0, 26), P(14, 0, 113), P(-33, 0, -119)} do
-		caisseBois(f, cf*CFrame.new(0, 1, 0), 2.5)
-		caisseBois(f, cf*CFrame.new(0, 2.72, 0)*CFrame.Angles(0, .24, 0), 1.8)
-		caisseBois(f, cf*CFrame.new(2.4, .72, .6), 1.8)
-	end
-	-- Éclairage de proximité. Pas de collision dans le corridor de retour au spawn.
-	local eclairage = modele(f, "EclairagePlace")
-	for i, pos in {
-		Vector3.new(10,0,45), Vector3.new(29,0,27), Vector3.new(7,0,12),
-		Vector3.new(36,0,6), Vector3.new(11,0,-18), Vector3.new(-114,0,-18),
-		Vector3.new(112,0,15), Vector3.new(-86,0,114),
-	} do
-		local pied = CFrame.new(CENTRE_POS + pos)
-		local couleur = if i%3 == 1 then hex("72D5E3") else hex("FFB376")
-		deco(part(eclairage, Vector3.new(.45,8,.45), pied*CFrame.new(0,4,0), C.metalUse, M.Metal))
-		deco(part(eclairage, Vector3.new(1.8,.25,1.8), pied*CFrame.new(0,8.2,0), C.metal, M.Metal))
-		local ampoule = neon(eclairage, Vector3.new(.8,.95,.8), pied*CFrame.new(0,7.6,0), couleur)
-		lumiere(ampoule, couleur, 23, 2.1)
-	end
-	-- Accès sur toute la largeur utile entre les garde-corps du terminal.
-	local portes = PLAN.repere(PLAN.lieux.Portes)
-	for i=1,12 do
-		local h = i*.4
-		part(f,Vector3.new(24,h,1.25),portes*CFrame.new(0,h/2,-(18.4+(12.5-i)*1.25)),C.metalUse,M.DiamondPlate)
+	local taille = fourgon:GetExtentsSize()
+	assert(math.abs(taille.Z - PLAN.gabarit.fourgon.X) < 0.6 and math.abs(taille.Y - PLAN.gabarit.fourgon.Y) < 0.3, "Fourgon hors gabarit")
+	if not TEMOIN then
+		-- accès au terminal : escalier du gabarit (marches de 0,6 × 1) devant la terrasse
+		local portes = PLAN.repere(PLAN.lieux.Portes)
+		local n = 10
+		for i = 1, n do
+			local h = i * PLAN.gabarit.marche.X
+			part(f, Vector3.new(30, h, PLAN.gabarit.marche.Y), portes * CFrame.new(0, h / 2, -(PLAN.lieux.Portes.emprise.Y / 2 - (n - i + 0.5) * PLAN.gabarit.marche.Y)), C.metalUse, M.DiamondPlate)
+		end
 	end
 end)
 
@@ -1665,6 +1874,15 @@ end)
 -- brillance, tools/blender_temoin.py), rangées dans DecorModels.Nexus.Kit.Variantes.<Module>.Variante_<n>. La version
 -- de chaque mur posé est tirée de sa position (même façade à chaque reconstruction) ; la teinte de l'immeuble est gardée.
 local VARIANTES_MURS = game:GetService("ServerStorage").DecorModels.Nexus.Kit:FindFirstChild("Variantes")
+-- Gabarit R6 (tour 10) : les immeubles sont construits dans les unités du kit (étage de 6), puis agrandis de K_KIT
+-- (étage de 9,5 en jeu). Le rez-de-chaussée fait PLAN.gabarit.rdc en jeu : mur et rideau étirés en hauteur de 1,8
+-- (porte ≈ 7, tôle du rideau à 9,3), échoppe de 2,16 (bord de l'auvent à 9,1), bandeau de béton jusqu'à 12.
+local K_KIT = PLAN.gabarit.etage / 6
+local RDC_KIT = PLAN.gabarit.rdc / K_KIT
+local Y_RDC, Z_RDC, Y_ECHOPPE = 1.8 / K_KIT, 1.8 / K_KIT, 2.16 / K_KIT
+local function yEtage(e: number): number -- bas de l'étage e (1 = premier étage), unités du kit
+	return RDC_KIT + (e - 1) * 6
+end
 local function habillerMur(p: MeshPart)
 	local dossier = VARIANTES_MURS and VARIANTES_MURS:FindFirstChild(p.Name)
 	local actuelle = p:FindFirstChildOfClass("SurfaceAppearance")
@@ -1702,25 +1920,26 @@ local function fouillisFacade(m: Instance, o: CFrame, s: number, etages: number,
 		c:PivotTo(cf)
 		c.Parent = m
 	end
-	local haut = 6 * (etages + 1) + 1.9 -- haut de la corniche
+	local haut = yEtage(etages + 1) + 1.9 -- haut de la corniche
 	-- tuyau de descente sur toute la hauteur, entre deux fenêtres ou au bord du module
 	if r:NextNumber() < 0.8 then
 		local x = ({ 2, -2, 5.6, -5.6 })[r:NextInteger(1, 4)] * s
+		piece("Tuyau", o * CFrame.new(x, RDC_KIT - 6, 0))
 		for e = 0, etages do
 			if not sousPub(e) then
-				piece("Tuyau", o * CFrame.new(x, e * 6, 0))
+				piece("Tuyau", o * CFrame.new(x, if e == 0 then 0 else yEtage(e), 0))
 			end
 		end
 	end
 	-- climatiseurs sous les fenêtres
 	for e = 1, etages do
 		if not sousPub(e) and r:NextNumber() < 0.3 then
-			piece("Clim", o * CFrame.new(({ 4, 0, -4 })[r:NextInteger(1, 3)] * s, e * 6 + 0.6, 0))
+			piece("Clim", o * CFrame.new(({ 4, 0, -4 })[r:NextInteger(1, 3)] * s, yEtage(e) + 0.6, 0))
 		end
 	end
 	-- rez-de-chaussée, pan de mur large (x = 4,9) : grille d'aération en haut, boîtier ou affiche en bas
 	if r:NextNumber() < 0.5 then
-		piece("Grille", o * CFrame.new(4.9 * s, 4.5, 0))
+		piece("Grille", o * CFrame.new(4.9 * s, 4.5 * Y_RDC, 0))
 	end
 	if r:NextNumber() < 0.45 then
 		piece("Boitier", o * CFrame.new(4.9 * s, 2.6, 0))
@@ -1749,7 +1968,7 @@ local function fouillisFacade(m: Instance, o: CFrame, s: number, etages: number,
 			b.Material = Enum.Material.SmoothPlastic
 			b.Color = Color3.fromRGB(14, 10, 22)
 			b.Size = Vector3.new(1, 3, 0.32)
-			b.CFrame = o * CFrame.new(x, e * 6 + 3.0, -0.17)
+			b.CFrame = o * CFrame.new(x, yEtage(e) + 3.0, -0.17)
 			local g = Instance.new("SurfaceGui")
 			g.Face = Enum.NormalId.Front
 			g.LightInfluence = 0
@@ -1779,7 +1998,7 @@ local function fouillisFacade(m: Instance, o: CFrame, s: number, etages: number,
 		ancre.CFrame = o
 		for _ = 1, nb do
 			local e = r:NextInteger(1, etages)
-			local y = e * 6 + 5.6
+			local y = yEtage(e) + 5.6
 			local fleche = r:NextNumber(0.5, 1.1)
 			for k = 0, r:NextInteger(1, 2) do
 				local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
@@ -2421,14 +2640,14 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 	local x,z = ilot.centre.X,ilot.centre.Y
 	-- Construire dans le repère du kit, puis dilater autour du pied. La parcelle,
 	-- le plafond de l'orbite et le nombre de studs entre les façades restent fixes.
-	local kBatiment = if ilot.genre == "Coeur" then 1 else ECHELLE_KIT
+	local kBatiment = if ilot.genre == "Coeur" then 1 else K_KIT
 	local w,d = ilot.taille.X/kBatiment,ilot.taille.Y/kBatiment
 	local h = dr(ilot.hauteur[1],ilot.hauteur[2])/kBatiment
 	local repere = PLAN.repere(ilot)
 	local m = modele(f,"Immeuble")
 	local base = 0
 	if detail then
-		h = 7.9 + 6 * math.max(1,math.floor((h-7.9)/6))
+		h = RDC_KIT + 6 * math.max(1, math.floor((h - RDC_KIT) / 6))
 	end
 	local couleur = au(BETONS)
 	part(m, Vector3.new(w, h, d), repere * CFrame.new(0,base+h/2,0), couleur, dchance(0.35) and M.Plaster or M.Concrete)
@@ -2454,14 +2673,39 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 				break
 			end
 		end
-		local etages = math.floor((h - 5) / 6)
+		-- pignon vu depuis une rue ou la place (immeubles décalés) : façade détaillée aussi, pas un panneau de nuit
+		if not versRue and detail and largeur * kBatiment >= 7 and h >= 6 then
+			local centreFace = repere.Position - CENTRE_POS + (origine.Position - repere.Position) * kBatiment
+			local q = Vector2.new(centreFace.X + normale.X * 10, centreFace.Z + normale.Z * 10)
+			for _, rue in PLAN.rues do
+				if rue.genre == "place" then
+					if rue.rayon and (q - rue.points[1]).Magnitude < rue.rayon + 4 then
+						versRue = true
+					end
+				elseif distanceRue(q, rue) < rue.largeur / 2 + rue.trottoir + 4 then
+					versRue = true
+				end
+			end
+		end
+		local etages = math.floor((h - RDC_KIT + 0.5) / 6)
 		if versRue then
-			-- façade en modules du kit Blender (ServerStorage.DecorModels.Nexus.Kit), posés 1 stud devant le mur.
+			-- façade en travées du kit Blender (ServerStorage.DecorModels.Nexus.Kit), posées 1 stud devant le mur.
 			-- Repère d'un module : pivot en bas, au milieu, devant ; −Z vers la rue ; x = −x de Blender.
-			local s = largeur / 12
-			local function module(nom: string, cf: CFrame, teinte: Color3?): MeshPart
+			-- Unités du kit (×K_KIT en jeu) : rez-de-chaussée RDC_KIT (mur et rideau étirés en hauteur, échoppe un peu
+			-- plus pour que son auvent passe 9, bandeau de béton au-dessus), étages de 6 (9,5 en jeu).
+			-- nombre de travées : celui qui garde le module le plus près de sa largeur d'origine (12)
+			local travees = math.max(1, math.floor(largeur / 12))
+			if math.abs(largeur / (12 * (travees + 1)) - 1) < math.abs(largeur / (12 * travees) - 1) then
+				travees += 1
+			end
+			local lt = largeur / travees
+			local s = lt / 12
+			local function module(nom: string, cf: CFrame, teinte: Color3?, sy: number?, sz: number?): MeshPart
 				local p = KIT[nom]:Clone()
-				p.Size = Vector3.new(p.Size.X * s, p.Size.Y, p.Size.Z)
+				local ky, kz = sy or 1, sz or 1
+				local c = p.PivotOffset:Inverse().Position
+				p.Size = Vector3.new(p.Size.X * s, p.Size.Y * ky, p.Size.Z * kz)
+				p.PivotOffset = CFrame.new(-c.X * s, -c.Y * ky, -c.Z * kz)
 				p:PivotTo(cf)
 				if teinte then
 					p.SurfaceAppearance.Color = teinte
@@ -2472,49 +2716,11 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 			end
 			local teinte = Color3.new(math.min(1, couleur.R * 1.6), math.min(1, couleur.G * 1.6), math.min(1, couleur.B * 1.6))
 			local o = fcf * CFrame.new(0, 0, -1)
-			-- rez-de-chaussée : échoppe éclairée ou rideau de fer, enseigne sur le caisson
-			-- (2026-12-09) les commerces du marché sont passés dans les immeubles : plus de boutiques ouvertes
-			-- (vitrine éclairée qui jette sa lumière sur le trottoir), moins de rideaux de fer.
-			-- Les nouvelles boutiques tirent dans rngP : le reste du décor ne bouge pas.
-			-- Les rues secondaires conservent le même gabarit au niveau du joueur.
-			if not detail then
-				module("Mur_Rdc", o, teinte)
-				module("Details_RdcRideau", o)
-				continue
-			end
-			local echoppe = dchance(0.55)
-			local boutique = echoppe or rngP:NextNumber() < 0.45
-			module("Mur_Rdc", o, teinte)
-			module(boutique and "Details_RdcEchoppe" or "Details_RdcRideau", o)
-			if boutique then
-				local couleurVitrine
-				if echoppe then
-					couleurVitrine = dchance(0.6) and C.chaud or C.cyan
-				else
-					couleurVitrine = pau({ C.chaud, C.chaud, C.cyan, C.rose, hex("DCEBFF") })
-				end
-				local vitrine = neon(m, Vector3.new(7.4 * s, 3.2, 0.05), o * CFrame.new(0.4 * s, 2.3, 0.74), couleurVitrine)
-				vitrine.Color = couleurVitrine:Lerp(hex("302A33"), .35)
-				vitrine.Transparency = 0.66
-				if rngP:NextNumber() < 0.5 then
-					local lum = Instance.new("SurfaceLight")
-					lum.Face = Enum.NormalId.Front
-					lum.Color = couleurVitrine
-					lum.Range = 14
-					lum.Brightness = 1.6
-					lum.Angle = 80
-					lum.Shadows = false
-					lum.Parent = vitrine
-				end
-			end
-			panneau(m, au(MOTS), o * CFrame.new(0.4 * s, boutique and 5.45 or 5.4, -0.55), 5.2 * s, 0.95, au(NEONS), dchance(0.3))
-			-- étages : mur teinté + une variante de détails ; la nuit, la plupart des fenêtres sont allumées,
-			-- dans la teinte de l'immeuble (parfois une autre), et quelques étages restent tout éteints
 			local teinteFen = teinteFenImm
 			-- pub de façade (support Blender Pub_Facade1/2 ou Pub_Banniere), décidée avant les étages : sur ses étages,
-			-- ni détails ni fenêtres ni cabane ni balcon (les tirages sont gardés pour que le reste ne bouge pas)
+			-- ni détails ni fenêtres ni cabane ni balcon
 			local pubNom, pubE0, pubE1
-			if etages >= 2 and rngP:NextNumber() < 0.14 then
+			if detail and etages >= 2 and rngP:NextNumber() < 0.14 then
 				local choix = { "Pub_Facade1" }
 				if etages >= 3 then
 					table.insert(choix, "Pub_Facade2")
@@ -2530,36 +2736,90 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 			local function sousPub(e: number): boolean
 				return pubE0 ~= nil and e >= pubE0 and e <= pubE1
 			end
+			local variantes, eteints = {}, {}
 			for e = 1, etages do
-				local oe = o * CFrame.new(0, e * 6, 0)
-				module("Mur_Etage", oe, teinte)
-				local variante = au(VARIANTES_ETAGE)
-				if not sousPub(e) then
-					module(variante, oe)
+				variantes[e] = au(VARIANTES_ETAGE)
+				eteints[e] = dchance(0.15)
+			end
+			local yBandeau = 6 * Y_RDC
+			for tv = 1, travees do
+				local ot = o * CFrame.new((tv - (travees + 1) / 2) * lt, 0, 0)
+				module("Mur_Rdc", ot, teinte, Y_RDC, Z_RDC)
+				part(m, Vector3.new(12 * s, RDC_KIT - yBandeau, 1.5), ot * CFrame.new(0, (yBandeau + RDC_KIT) / 2, 0.15), couleur, M.Concrete).Name = "Bandeau"
+				if not detail then
+					module("Details_RdcRideau", ot, nil, Y_RDC, Z_RDC)
+				else
+					local echoppe = dchance(0.55)
+					local boutique = echoppe or rngP:NextNumber() < 0.45
+					module(boutique and "Details_RdcEchoppe" or "Details_RdcRideau", ot, nil, if boutique then Y_ECHOPPE else Y_RDC, Z_RDC)
+					if boutique then
+						local couleurVitrine
+						if echoppe then
+							couleurVitrine = dchance(0.6) and C.chaud or C.cyan
+						else
+							couleurVitrine = pau({ C.chaud, C.chaud, C.cyan, C.rose, hex("DCEBFF") })
+						end
+						local vitrine = neon(m, Vector3.new(7.4 * s, 3.2 * Y_ECHOPPE, 0.05), ot * CFrame.new(0.4 * s, 2.3 * Y_ECHOPPE, 0.74 * Z_RDC), couleurVitrine)
+						vitrine.Color = couleurVitrine:Lerp(hex("302A33"), .35)
+						vitrine.Transparency = 0.66
+						if rngP:NextNumber() < 0.5 then
+							local lum = Instance.new("SurfaceLight")
+							lum.Face = Enum.NormalId.Front
+							lum.Color = couleurVitrine
+							lum.Range = 14
+							lum.Brightness = 1.6
+							lum.Angle = 80
+							lum.Shadows = false
+							lum.Parent = vitrine
+						end
+					end
+					panneau(m, au(MOTS), ot * CFrame.new(0.4 * s, (yBandeau + RDC_KIT) / 2, -0.75), 5.2 * s, 0.95, au(NEONS), dchance(0.3))
 				end
-				local eteint = dchance(0.15)
-				for _, bx in { -4, 0, 4 } do
-					if not eteint and dchance(0.65) then
-						local c = if dchance(0.8) then teinteFen else au(FENETRES)
-						-- Les vitres voisines varient en intensité, même avec la même teinte.
-						local tr = dr(.26,.65)
-						c = c:Lerp(hex("382F39"), tr * .64)
-						if not sousPub(e) then
-							neon(m, Vector3.new(math.min(2.4,1.65*s), 1.94, 0.05), oe * CFrame.new(-bx * s, 3.0, 0.66), c).Transparency = tr
+				-- étages : mur teinté + une variante de détails ; la nuit, la plupart des fenêtres sont allumées,
+				-- dans la teinte de l'immeuble (parfois une autre), et quelques étages restent tout éteints
+				for e = 1, if detail then etages else 0 do
+					local oe = ot * CFrame.new(0, yEtage(e), 0)
+					module("Mur_Etage", oe, teinte)
+					if not sousPub(e) then
+						module(variantes[e], oe)
+					end
+					for _, bx in { -4, 0, 4 } do
+						if not eteints[e] and dchance(0.65) then
+							local c = if dchance(0.8) then teinteFen else au(FENETRES)
+							local tr = dr(.26, .65)
+							c = c:Lerp(hex("382F39"), tr * .64)
+							if not sousPub(e) then
+								neon(m, Vector3.new(math.min(2.4, 1.65 * s), 1.94, 0.05), oe * CFrame.new(-bx * s, 3.0, 0.66), c).Transparency = tr
+							end
 						end
 					end
 				end
+				if detail then
+					module("Mur_Corniche", ot * CFrame.new(0, yEtage(etages + 1), 0), teinte)
+				end
 			end
-			module("Mur_Corniche", o * CFrame.new(0, 6 + etages * 6, 0), teinte)
+			if not detail then
+				-- façade de rue secondaire : un panneau de fenêtres de nuit au-dessus du rez-de-chaussée (une pièce)
+				if etages > 0 then
+					local panneauFen = FACADES_NUIT[rngD:NextInteger(1, #FACADES_NUIT)]:Clone()
+					local hf = etages * 6
+					panneauFen.Size = Vector3.new(largeur * 0.9, hf, panneauFen.Size.Z)
+					panneauFen.CFrame = fcf * CFrame.new(0, RDC_KIT + hf / 2 - 0.5, -0.06)
+					panneauFen.Color = teinteFenImm:Lerp(hex("655655"), .44)
+					panneauFen.Transparency = dr(.32, .68)
+					panneauFen.Parent = m
+				end
+				continue
+			end
 			if dchance(.72) then fouillisFacade(m, o, s, etages, sousPub) end
 			if dchance(0.25) then
-				graffiti(m, o * CFrame.new(dchance(0.5) and 2 or -2, 6.9, -0.03), au(TAGS))
+				graffiti(m, o * CFrame.new(dchance(0.5) and 2 or -2, 2.6 * Y_RDC, -0.03), au(TAGS))
 			end
 			-- cabane de tôle accrochée (module), fenêtre parfois allumée
 			if etages >= 2 and largeur >= 9 and dchance(0.45) then
 				local e = rngD:NextInteger(1, etages - 1)
 				local u = dr(-largeur / 2 + 3.3, largeur / 2 - 3.3)
-				local cc = o * CFrame.new(u, e * 6 + 1.2, 0)
+				local cc = o * CFrame.new(u, yEtage(e) + 1.2, 0)
 				local libre = not (sousPub(e) or sousPub(e + 1))
 				if libre then
 					local cab = KIT.Cabane:Clone()
@@ -2577,7 +2837,7 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 			if etages >= 1 and dchance(0.4) then
 				local e = rngD:NextInteger(1, etages)
 				local lb = math.min(largeur - 2, 6)
-				local bcf = fcf * CFrame.new(dr(-largeur / 2 + lb / 2 + 0.5, largeur / 2 - lb / 2 - 0.5), e * 6, -2)
+				local bcf = fcf * CFrame.new(dr(-largeur / 2 + lb / 2 + 0.5, largeur / 2 - lb / 2 - 0.5), yEtage(e), -2)
 				local balcon = modele(m, "Balcon")
 				part(balcon, Vector3.new(lb, 0.3, 2), bcf, C.betonSombre, M.Concrete)
 				deco(part(balcon, Vector3.new(lb, 1.2, 0.15), bcf * CFrame.new(0, 0.75, -0.95), C.metal, M.DiamondPlate))
@@ -2603,11 +2863,11 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 			-- points d'accroche des câbles qui traversent la rue
 			-- (un câble qui partirait de derrière la pub part de devant)
 			local ax, ay = dr(-largeur / 3, largeur / 3), dr(9, math.min(h - 2, 24))
-			local az = if pubE0 and ay > pubE0 * 6 - 1 and ay < (pubE1 + 1) * 6 + 1 then -2.8 else -1.3
+			local az = if pubE0 and ay > yEtage(pubE0) - 1 and ay < yEtage(pubE1 + 1) + 1 then -2.8 else -1.3
 			local point = (fcf * CFrame.new(ax, ay, az)).Position
 			table.insert(ancres, repere.Position + (point - repere.Position)*kBatiment)
 			if pubNom then
-				local yc = (pubE0 + pubE1 + 1) * 3
+				local yc = (yEtage(pubE0) + yEtage(pubE1 + 1)) / 2
 				local largeurEcran = if pubNom == "Pub_Banniere" then nil else math.min(largeur - 3.6, 10)
 				posePub(m, pubNom, o * CFrame.new(0, yc, -ECRANS_PUB[pubNom][3]), largeurEcran, nil, true)
 			end
@@ -2617,7 +2877,7 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 			local panneauFen = FACADES_NUIT[rngD:NextInteger(1, #FACADES_NUIT)]:Clone()
 			local hf = etages * 6
 			panneauFen.Size = Vector3.new(largeur * 0.9, hf, panneauFen.Size.Z)
-			panneauFen.CFrame = fcf * CFrame.new(0, 6 + hf / 2 - 0.5, -0.06)
+			panneauFen.CFrame = fcf * CFrame.new(0, RDC_KIT + hf / 2 - 0.5, -0.06)
 			panneauFen.Color = if dchance(0.8) then teinteFenImm else au(FENETRES_NUIT)
 			panneauFen.Transparency = dr(.32,.68)
 			panneauFen.Color = panneauFen.Color:Lerp(hex("655655"), .44)
@@ -2666,9 +2926,11 @@ end
 morceau("Ville", function(f)
 	local ancres = {}
 	for i, ilot in PLAN.ilots do
-		-- Privilégier les façades vues depuis le parcours central et les commerces.
+		if TEMOIN and not PLAN.dansTemoin(ilot.centre.X, ilot.centre.Y) then
+			continue
+		end
+		-- l'Éclair n'a que des rues principales : toute façade sur rue est détaillée
 		local proche = #ilot.facades > 0 and ilot.genre ~= "Lointain"
-			and (ilot.centre.Magnitude < 118 or ilot.genre == "Commerce" or i%5 == 0)
 		immeuble(f, ilot, proche, ancres)
 		if i%40 == 0 then task.wait() end
 	end
@@ -2676,10 +2938,10 @@ morceau("Ville", function(f)
 	local fils = dossier("Fils", f)
 	local poses = 0
 	for i, a in ancres do
-		local cible, distance = nil, 32
+		local cible, distance = nil, 48
 		for j,b in ancres do
 			local d = (b-a).Magnitude
-			if j > i and d > 11 and d < distance then
+			if j > i and d > 20 and d < distance then
 				cible, distance = b,d
 			end
 		end
@@ -2763,9 +3025,11 @@ morceau("Ville", function(f)
 end)
 
 for nom in placements do
-	placer(nom, decor[nom])
+	if decor:FindFirstChild(nom) then
+		placer(nom, decor[nom])
+	end
 end
-do
+if not TEMOIN then
 	local jeu = dossier("Jeu")
 
 	local spawn = part(jeu, Vector3.new(6, 1, 6), CFrame.lookAt(CENTRE_POS + PLAN.depart.spawn + Vector3.yAxis*.5, CENTRE_POS + PLAN.depart.regard + Vector3.yAxis*.5), Color3.new(1, 1, 1), M.SmoothPlastic)
@@ -2891,7 +3155,7 @@ local facadesVerifiees = 0
 for _, p in nexus:GetDescendants() do
 	if p:IsA("BasePart") then
 		if p.Name == "Mur_Rdc" and p:IsDescendantOf(decor.Ville) then
-			assert(math.abs(p.Size.Y - 7.68) < .02, "Échelle des façades différente de la maquette")
+			assert(math.abs(p.Size.Y - 6 * Y_RDC * K_KIT) < .02, "Rez-de-chaussée hors gabarit")
 			facadesVerifiees += 1
 		end
 		if p.CanCollide then p.CanQuery = true end
