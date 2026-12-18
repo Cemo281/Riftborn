@@ -433,6 +433,21 @@ On garde l'esprit validé de la maquette (`maquette/docs/*Soir.jpg`, échelle 1,
   - Scripts : `tools/map/plan_nexus.py`, `tools/map/nexus.luau` **section 0** (`PLAN`), `docs/NEXUS.md` § 4
   - Contenu : choisi le 2026-12-18 (page « Nexus : plans de ville »). Une grande rue en zigzag du nord au sud, statue au centre d'une place ronde (r ≈ 34) sur le coude central, **sans fissure lumineuse au sol**. Coordonnées de départ (studs, centre = statue, nord = −Z) : rue A(15,−140) B(−45,−78) C(0,0) D(52,72) E(−12,138) ; fêlure C → (−55,4) → (−75,22) → (−115,22). Lieux : Terminal (28,−166), Forge (−88,−130), RIFT-MART (90,122), KUZU YARD (−34,170), Entraînement (−144,22). **Resserrer le zigzag nord** : Terminal à ≈ 160 studs de marche de la statue (≈ 10 s en marchant) ; KUZU YARD peut rester loin. Départ au sud de la place, face à la statue. Taille ≈ 380 studs. Même format `PLAN` qu'au tour 8.
   - Test : PNG du plan validé par le cerveau ; trajets statue → chaque lieu mesurés.
+- **Gabarit à l'échelle du joueur (règle du développeur, 2026-12-18, vaut pour T2c.27 à T2c.29)** : le joueur R6 mesure 5 studs (≈ 1,75 m), donc **1 m ≈ 3 studs**. L'ancien essai était trop petit : rez-de-chaussée de 7,68 studs (2,6 m), dessous des auvents à 5,2 (1,8 m), le joueur paraissait trop grand. Cotes à respecter (en studs) :
+  | Élément | Cote |
+  |---|---|
+  | Porte d'entrée | 3 × 7 (porte de boutique double : 6 × 7) |
+  | Rez-de-chaussée (boutique) | 12 de haut |
+  | Étage courant | 9 à 10 de haut |
+  | Dessous d'un auvent, d'une tôle, d'une passerelle | 9 au moins |
+  | Comptoir | 3 de haut |
+  | Fenêtre | 4 × 5, allège à 3 |
+  | Grand-Rue (chaussée) | 20 à 24, plus 2 trottoirs de 6 à 8 |
+  | Venelle | 9 à 12 |
+  | Marche d'escalier | 0,6 de haut, 1 de profondeur |
+  | Fourgon | 15 de long, 7 de haut |
+  | Lampadaire | 14 à 16 |
+  Les modules du kit et les modèles Blender sont mis à l'échelle pour tenir ces cotes (et non l'inverse). **Contrôle obligatoire** : un mannequin R6 de 5 studs posé dans chaque capture d'échelle (porte, vitrine, auvent, rue, place, comptoir), et chaque cote vérifiée par script avant de montrer le rendu. Si la rue s'élargit, garder les trajets de T2c.27 (≈ 10 s jusqu'au Terminal) en ajustant le plan, pas en rétrécissant le gabarit.
 - [ ] **T2c.28 : Rues, place et immeubles le long de l'Éclair**
   - Scripts : `tools/map/nexus.luau` sections 2, 8, 9, 11
   - Contenu : la rue en zigzag, son contour en éclats, la place ronde, les venelles, les immeubles qui bordent la rue sans jamais déborder sur la chaussée. Reprendre ce qui avait été corrigé dans la passe v65 (branche `archive/nexus-v65-passe-locale` : poteaux sous les tôles mesurés sur `kit-immeuble.blend`, façades en travées, pivots importés, dallage, caniveaux, trottoirs) ; corriger ce que le développeur avait refusé sur la v64 : proportions R6, poteaux, texture du sol, rues, immeubles secondaires. Garder la DA des bâtiments Blender principaux (TETSU FORGE, RIFT-MART).
