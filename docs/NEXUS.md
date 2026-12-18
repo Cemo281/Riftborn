@@ -267,6 +267,17 @@ La maquette en Parts (T2c.1) sert à valider le plan et les repères. Ensuite, c
 
 **Légèreté (demande du développeur, 2026-12-09) :** on est dans Roblox, les modèles doivent rester légers en triangles. Pas de biseaux en géométrie (l'éclat des arêtes est cuit dans la texture), tubes à 6 faces, pas de petits détails invisibles en jeu ; compter les triangles de chaque MeshPart avant l'export.
 
+### Kit Shibuya (T2c.30, 2026-12-18)
+
+Remplace le kit d'immeubles de 2026-12-09 pour le style Shibuya (immeubles modernes aux angles arrondis, lumineux). Script `tools/blender_kit_shibuya.py` (`construire_kit()`, `apercu()`, `scene_nuit(v)`, `scene_vraies_couleurs(v)`, `exporter_kit()`), fichier `Riftborn-modeles\nexus\kit-shibuya\kit-shibuya.blend`, rendus dans `kit-shibuya\rendus\`, asset **98191876790402**, rangé dans `ServerStorage.DecorModels.Nexus.KitShibuya`.
+
+- **Contrat avec `nexus.luau`** : `Riftborn-modeles\nexus\kit-shibuya\modules.json` (types, tailles, centres des pièces et ancres en repère Roblox, rôles et couleurs). Chaque module est un `Model` dont le `WorldPivot` est l'origine : **en bas, au milieu, devant** (plan de façade), façade vers **−Z**, droite vue de la rue = −X. Attributs : `Type`, `Largeur`, `Hauteur`, `Rayon` (angles, tour), `Ancre_<nom>_Centre` (Vector3, repère du module) et `Ancre_<nom>_Taille` (Vector2) pour les écrans et enseignes SurfaceGui.
+- **Gabarit** : rez-de-chaussée 12, étage 9,5, fenêtre 4 × 5 à allège 3, porte 3 × 7 (double 6 × 7), dessous de marquise 9. Largeurs 6 et 8 : toute façade paire de 18 à 34.
+- **Modules (41)** : `Etage_Panneau|Bandeau|Verre|Balcon|Clim_6|8`, `RDC_Vitrine_6|8`, `RDC_Porte_6`, `RDC_Double_8`, `Marquise_6|8` (même CFrame que le rez-de-chaussée), `Acrotere_6|8`, `Terrasse_6|8` (retrait de 3 des étages au-dessus), `Ecran_Cadre_8|12|18x19` (remplace 2 étages ; ses attaches dépassent de 0,6 au-dessus), `Toit_Enseigne_12`, `Toit_Ecran_16`, `Toit_Edicule` ; angles en quart de cercle `Angle_R6|R9|R12_RDC|Verre|Bandeau|Acrotere` (pivot au centre de courbure, de la façade avant à la façade de droite ; tourner de 90° pour l'autre coin) ; tour ronde repère `Tour_RDC|Etage|Couronne` (rayon 10, pivot au centre ; tourner chaque étage d'un multiple de 22,5° pour varier les fenêtres).
+- **Pièces par rôle** (une MeshPart chacune, sans texture) : `Corps` (panneaux clairs, SmoothPlastic `#E6E4DE`), `Alu` (meneaux, nez, appuis, Metal `#AEB6C4`), `Cadre` (menuiseries, socles, fonds d'écran `#2A3040`), `Verre` (bleu nuit, Glass `#1C3166`), `Vitre` (vitrines, portes, garde-corps, Glass transparent 0,6), `Lumiere` (fenêtres allumées et fonds de vitrine, Neon `#DCEBFF`), `LED` (bandes d'arête, Neon `#5CE1FF`, facultatives). Pas de collision : les blocs `Collision` restent dans `nexus.luau`, comme le volume plein derrière les façades.
+- **Couleurs validées par le développeur le 2026-12-18** sur le rendu de nuit `rendus\apercu_3_angle_tour.png` : fenêtres allumées blanc bleuté, verre bleu nuit, LED cyan. `nexus.luau` peut teinter `Lumiere` par immeuble ou l'éteindre (Glass `#1C3166`).
+- **Légèreté** : 356 triangles au plus par module (tour), 4 222 pour tout le kit.
+
 ## 9. Noms et repères
 
 Les repères de `Nexus.Jeu` et les attributs des portails sont dans les contrats du tour 4 (`docs/PARALLELE.md`). Ce document ne les change pas.
