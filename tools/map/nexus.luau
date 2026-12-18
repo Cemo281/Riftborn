@@ -4041,6 +4041,206 @@ do
 	end
 end
 
+-- Usure du refuge : repère de la vitrine à deux studs de la façade.
+do
+	local jardin = Instance.new("Folder")
+	jardin.Name = "Patine"
+	local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+	local M = Enum.Material
+	local feuilles = { "285944", "498049", "729747", "A1B95B", "396F50" }
+	local nb = 0
+	for _, r in nexus.Decor.Ville:GetDescendants() do
+		if r.Name ~= "Reflet" or not r:IsA("BasePart") then
+			continue
+		end
+		local largeur = r.Size.X / 0.65
+		local pos = r.Position - V(-2000, 100, 0)
+		local distance = pos.Magnitude
+		local rng = Random.new(math.floor(20000 + pos.X * 83 + pos.Z * 191))
+		local function rand(a, b)
+			return rng:NextNumber(a, b)
+		end
+		local proche = distance < 57
+		if not proche and rand(0, 1) > 0.43 then
+			continue
+		end
+		local n = math.max(1, math.round(largeur / 8))
+		local pas = largeur / n
+		local signe = if rand(0, 1) > 0.5 then 1 else -1
+		local axe = (largeur - pas) * 0.5 * signe
+		local base = r.CFrame * F(axe, 0, 1.35)
+		local function piece(nom, cf, x, y, z, c, mat, forme)
+			local p = Instance.new(forme or "Part")
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+			p.CastShadow = false
+			p.Name = nom
+			p.Size = V(x, y, z)
+			p.CFrame = base * cf
+			p.Material = mat or M.SmoothPlastic
+			p.Color = Color3.fromHex(c)
+			p.Parent = jardin
+			return p
+		end
+		local function trait(nom, x, y, u, v, z, w, c)
+			return piece(
+				nom,
+				F((x + u) / 2, (y + v) / 2, z) * A(0, 0, math.atan2(v - y, u - x)),
+				math.sqrt((x - u) ^ 2 + (y - v) ^ 2) + 0.025,
+				w,
+				0.035,
+				c
+			)
+		end
+		local ferme = r.Transparency > 0.95
+			or (pos.X > 38 and pos.X < 43 and pos.Z < 20)
+			or (distance > 48 and rand(0, 1) < 0.38)
+		local y = if ferme or (proche and n > 1) then 4.65 else 16.9
+		local ecran = false
+		for _, p in r.Parent:GetChildren() do
+			if p.Name == "Pub" and math.abs(r.CFrame:PointToObjectSpace(p.Position).Z) < 2 then
+				ecran = true
+			end
+		end
+		if ecran then
+			y = 4.65
+		end
+		local w = math.min(pas * 0.84, 6)
+		local z = if n == 1 and y < 10 then -0.28 else 0
+		local brise = ferme or y > 10
+		if brise then
+			if y < 10 then
+				piece("Encadrement", F(0, 4.52, z + 0.1), pas * 0.96, 8.35, 0.15, "23313A", M.Metal)
+				for k = -1, 1, 2 do
+					piece("Montant", F(k * pas * 0.43, 4.55, z - 0.035), 0.32, 8.28, 0.3, "43515D", M.Metal)
+				end
+			end
+			piece("Baie", F(0, y, z + 0.04), w, 6.8, 0.07, "101F29")
+			for k = -1, 1, 2 do
+				piece(
+					"Eclat",
+					F(k * w * 0.31, y + k * 2.03, z - 0.02) * A(0, math.pi / 2, 0) * A(k == 1 and 0 or math.pi, 0, 0),
+					0.045,
+					2.7,
+					w * 0.37,
+					"56788A",
+					M.Glass,
+					"WedgePart"
+				)
+			end
+		end
+		if not brise or y > 10 then
+			local x0 = if brise then w * rand(-0.16, 0.16) else -0.19 * w
+			local rotation = rand(0, 6)
+			for k = 1, 6 do
+				local a = rotation + k * 1.047 + rand(-0.28, 0.28)
+				local x = x0 + math.cos(a) * 0.74
+				local h = y + math.sin(a) * 0.88
+				local u = x0 + math.cos(a + 0.32) * w * rand(0.12, if brise then 0.34 else 0.18)
+				local v = y + math.sin(a + 0.32) * rand(1.45, 3.05)
+				local c = if brise then "94B5C1" else "283644"
+				trait("Fissure", x0, y, x, h, z - 0.065, 0.055, c)
+				trait("Fissure", x, h, u, v, z - 0.065, 0.038, c)
+				if k % 2 == 0 then
+					trait("Fissure", x, h, x + math.cos(a - 0.68) * 0.8, h + math.sin(a - 0.68), z - 0.07, 0.035, c)
+				end
+			end
+		end
+		if brise and y < 10 then
+			if proche then
+				local lampe = piece("Balise", F(0, 8.5, -0.64), 2.3, 0.16, 1.2, "FFD394", M.Neon)
+				local l = Instance.new("PointLight")
+				l.Color = Color3.fromRGB(255, 195, 137)
+				l.Brightness = 1.6
+				l.Range = 11
+				local a = Instance.new("Attachment")
+				a.Position = V(0, -0.3, -1.8)
+				a.Parent = lampe
+				l.Parent = a
+			end
+			for k = -1, 1 do
+				local cf = F(0, 3.8 + k * 1.35, z - 0.23 - k * 0.035) * A(0, 0, rand(-0.26, 0.26))
+				piece("Condamnation", cf, pas * 0.98, 0.82, 0.16, if k == 0 then "745041" else "966D49", M.Wood)
+				if proche then
+					for s = -1, 1, 2 do
+						piece("Boulon", cf * F(s * pas * 0.39, 0, -0.11), 0.13, 0.13, 0.09, "31383F", M.Metal)
+					end
+				end
+			end
+		end
+		local bord = signe * (pas / 2 - 0.28)
+		if not ecran and (proche or ferme) then
+			for j = 1, 4 do
+				local h = rand(0.7, 3.6)
+				piece(
+					"Coulure",
+					F(bord - signe * j * 0.26, 11.9 - h / 2, -0.28),
+					rand(0.12, 0.42),
+					h,
+					0.04,
+					"513832",
+					M.CorrodedMetal
+				).Transparency =
+					0.32
+			end
+		end
+		if proche or rand(0, 1) < 0.29 then
+			local function feuille(x, h, d, s)
+				piece(
+					"Lierre",
+					F(x, h, d) * A(rand(-0.55, 0.55), rand(-0.65, 0.65), rand(-1, 1)),
+					s * 0.73,
+					s,
+					0.22,
+					feuilles[rng:NextInteger(1, #feuilles)],
+					M.Grass,
+					"WedgePart"
+				)
+			end
+			local haut = if ecran then 9.3 elseif proche then 21.65 else 12.35
+			if proche then
+				local h = if ecran then 31.2 else 21.65
+				piece("Corniche", F(0, h, -0.5), pas + 0.4, 0.38, 1.35, "33454A", M.Metal)
+				for i = 1, 13 do
+					feuille(rand(-pas / 2, pas / 2), h + rand(-0.45, 0.65), rand(-1.3, -0.74), rand(0.9, 2.1))
+				end
+				for j = 1, 3 do
+					local x = pas * (j - 2) * 0.33
+					local len = rng:NextInteger(4, 11)
+					if not ecran then
+						trait("Racine", x, h, x - 0.45, h - len, -1.19, 0.18, "493F2B")
+						for i = 0, len do
+							feuille(x - 0.45 * i / len + rand(-0.24, 0.24), h - i, -1.18, 1.98 - i / len * 1.1)
+						end
+					end
+				end
+			end
+			for j = 0, 1 do
+				local len = if j == 0 then rng:NextInteger(7, 11) else rng:NextInteger(3, 7)
+				local x = bord - signe * j * 0.89
+				local d = -1.05 - j * 0.05
+				trait("Tige", x, haut, x, haut - len * 0.66, d, 0.09, "345639")
+				for i = 0, len do
+					local s = (1 - i / (len + 2)) * 1.12 + 0.32
+					feuille(x + (-1) ^ i * 0.27, haut - i * 0.66, d - 0.11, s)
+				end
+			end
+			for j = 1, 6 do
+				feuille(bord + rand(-0.8, 0.8), rand(0.08, 0.27), rand(-1.6, -0.6), rand(0.42, 1))
+			end
+		end
+		nb += 1
+	end
+	jardin:SetAttribute("Facades", nb)
+	local ancien = nexus:FindFirstChild("Patine")
+	if ancien then
+		ancien:Destroy()
+	end
+	jardin.Parent = nexus
+end
+
 -- 11. Matériaux de la maquette. Garder les cartes des façades et les
 -- matériaux Roblox des sols, sans substitution globale par MaterialService.
 local texturesEtage = {

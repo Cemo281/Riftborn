@@ -3,6 +3,8 @@
 
 > T2c.29a — Premier témoin du dernier refuge testé en R6 le 18 décembre. Restent la validation artistique, les parcours complets et la mesure de performance.
 
+> T2c.29b — Première passe de vieillissement des façades vérifiée en R6.
+
 ## Avancement
 
 | Jalon | Nom | Statut | Tâches faites |
