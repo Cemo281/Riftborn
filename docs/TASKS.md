@@ -458,15 +458,18 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
   - Scripts : `ServerScriptService.Enemies.EnemyAI`
   - Contenu : « Attempt to shapecast with distance 2159 (max 1024) » dans `hasClearLine` (appelé par `moveToward` et `chaseStep`). Ne viser que les joueurs dont `Zone == "Mission"`, revérifier la cible à chaque pas, et borner la distance du shapecast.
   - Test : un joueur en mission et un autre au Nexus (deux personnages en Play, ou un faux joueur) : aucun ennemi ne cible celui du Nexus, aucune erreur.
-- [ ] **T3.4 : Récompenses : XP et or à chaque ennemi tué**
+- [x] **T3.4 : Récompenses : XP et or à chaque ennemi tué**
   - Scripts : `Data/Enemies` (+ `Types`, bloc `EnemyConfig`), `Data/Progression`, `EnemyService` (signal de mort), `ProgressionService`
   - Contenu : champs `xp` et `gold` par ennemi (boss bien plus) ; multipliés par `1 + 0,05 × (vague − 1)` ; **partagés : chaque joueur en mission reçoit la récompense entière**. Courbe : `xpPourNiveau(n) = arrondi(50 × n^1,5)` ; 3 points par niveau ; niveau max 100 ; plusieurs niveaux d'un coup possibles.
   - Test : tuer des ennemis (commande de debug) fait monter XP, or et niveau ; les chiffres suivent la config.
-- [ ] **T3.5 : Effets des stats et remise à zéro**
+  - Fait : Pirate 10 XP / 4 or, Mousse 6 / 3, Brute 25 / 10, Brisecoque 150 / 60, Capitaine Vortex 500 / 200. Signal `EnemyService.Died` (modèle, clé, vague d'apparition). Debug Studio : « /xp N », « /tuer ». Testé : 5 ennemis de la vague 3 → 47 XP et 18 or ; boss de la vague 10 → niveau 1 à 4 d'un coup (9 points).
+- [x] **T3.5 : Effets des stats et remise à zéro**
   - Scripts : `ProgressionService`, `Data/Progression`, `CombatService` (calcul des dégâts du joueur, pas `damageHumanoid`), `CharacterService` (PV max), `MovementController` / `MovementService` (vitesse)
   - Contenu : Force +2 % de dégâts par point ; Vitalité +5 PV max par point (base 100) ; Agilité +0,5 % de vitesse par point (plafond +25 %, marche et course) ; Esprit et Énergie gardés pour M5 (sans effet). `AllocateStat(statId, n)` et `ResetStats` validés par le serveur (stat connue, entier > 0, points suffisants, anti-spam). Effets appliqués au spawn et dès qu'on dépense un point.
   - Test : 10 points en Vitalité → 150 PV max ; un client qui envoie trop de points, une stat inconnue ou un nombre négatif est refusé ; la remise à zéro rend tous les points.
-- [ ] **T3.6 : Écran des stats**
+  - Fait : effets recopiés en attributs du joueur par `ProgressionService` (`DamageMultiplier`, `SpeedMultiplier`, `Level`, `Points`, `Stat_<Id>`), PV max posés par `ProgressionService` (CharacterService et MovementService inchangés). Testé : 150 PV, coup d'Épée 10 → 12 avec 10 en Force, vitesse 16 → 16,8 avec 10 en Agilité ; trop de points, stat inconnue, négatif, NaN, décimal, table : refusés.
+- [x] **T3.6 : Écran des stats**
   - Scripts : `StarterPlayerScripts.Controllers.StatsController` (+ `Main` client)
   - Contenu : touche C (et un bouton du HUD) : niveau, points libres, les 5 stats avec leur effet en clair, boutons +1 et +5, bouton « Remettre à zéro » avec confirmation. Style `UiStyle`, DA du skill `da-riftborn`.
   - Test : dépenser des points à l'écran change les PV / la vitesse en jeu ; captures de l'écran.
+  - Fait : bouton « STATS [C] » en bas à gauche avec pastille rose des points libres ; panneau au-dessus de la barre d'objets de Roblox (qui prend sinon les clics du bas du panneau). Captures : `Riftborn-references/visuels/stats/`.

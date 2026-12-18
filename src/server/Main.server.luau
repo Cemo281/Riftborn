@@ -18,11 +18,13 @@ local MovementService = require(ServerScriptService.Services.MovementService)
 local WaveService = require(ServerScriptService.Services.WaveService)
 local HubService = require(ServerScriptService.Services.HubService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
+local ProgressionService = require(ServerScriptService.Services.ProgressionService)
 
 -- Les Remotes d'abord : les services et les clients en ont besoin.
 Remotes.init()
 DataService.init()
 CharacterService.init()
+ProgressionService.init()
 CombatService.init()
 MovementService.init()
 EnemyService.init()

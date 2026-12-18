@@ -63,6 +63,8 @@ export type EnemyConfig = {
 	walkSpeed: number,
 	attackRange: number, -- en studs
 	attackCooldown: number, -- en secondes
+	xp: number, -- XP donnée à chaque joueur en mission quand il meurt (avant le bonus de vague)
+	gold: number, -- or donné à chaque joueur en mission (avant le bonus de vague)
 	-- Ennemis normaux seulement (les boss n'en ont pas) :
 	firstWave: number?, -- première vague où il peut apparaître
 	spawnWeight: number?, -- part des ennemis de la vague (plus c'est grand, plus il y en a)

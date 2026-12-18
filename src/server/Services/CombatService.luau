@@ -173,6 +173,11 @@ local function onAttackRequest(player: Player)
 	local comboIndex = nextComboHit(player, #weapon.combo, weapon.cooldown, weapon.comboWindow)
 	local hit = weapon.combo[comboIndex]
 	local damage = weapon.baseDamage * Rarities[weapon.rarity].damageMultiplier * hit.damage
+	-- Bonus de Force (attribut posé par ProgressionService ; 1 si absent).
+	local strength = player:GetAttribute("DamageMultiplier")
+	if typeof(strength) == "number" and strength > 0 then
+		damage *= strength
+	end
 	for _, target in findTargets(character, root, weapon.range) do
 		CombatService.damageHumanoid(target, damage)
 		applyKnockback(target, root.Position, hit.knockback)

@@ -18,6 +18,11 @@ local CORPSE_DURATION = 2
 
 local EnemyService = {}
 
+-- Émis à la mort d'un ennemi : (modèle, clé de config, vague où il est apparu).
+-- ProgressionService s'en sert pour les récompenses.
+local diedEvent = Instance.new("BindableEvent")
+EnemyService.Died = diedEvent.Event
+
 local enemiesFolder: Folder
 local aliveEnemies: { Model } = {}
 
@@ -48,6 +53,9 @@ function EnemyService.spawn(
 	local model = template:Clone()
 	model.Name = config.displayName -- affiché au-dessus de sa tête
 	model:SetAttribute("EnemyId", enemyId)
+	-- Vague en cours à l'apparition (attribut de WaveService), pour le bonus des récompenses.
+	local wave = ReplicatedStorage:GetAttribute("Wave")
+	local spawnWave = if typeof(wave) == "number" and wave >= 1 then wave else 1
 	if config.behavior then
 		model:SetAttribute("IsBoss", true) -- pour l'affichage (barre de boss, etc.)
 	end
@@ -73,6 +81,7 @@ function EnemyService.spawn(
 		if index then
 			table.remove(aliveEnemies, index)
 		end
+		diedEvent:Fire(model, enemyId, spawnWave)
 		task.delay(CORPSE_DURATION, function()
 			model:Destroy()
 		end)

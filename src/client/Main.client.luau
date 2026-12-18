@@ -16,6 +16,7 @@ local MovementController = require(Controllers:WaitForChild("MovementController"
 local NexusDecor = require(Controllers:WaitForChild("NexusDecor"))
 local PortalController = require(Controllers:WaitForChild("PortalController"))
 local StationController = require(Controllers:WaitForChild("StationController"))
+local StatsController = require(Controllers:WaitForChild("StatsController"))
 local TitleController = require(Controllers:WaitForChild("TitleController"))
 
 -- L'écran titre d'abord : il s'affiche dès la connexion.
@@ -30,6 +31,7 @@ MovementController.init()
 NexusDecor.init()
 PortalController.init()
 StationController.init()
+StatsController.init()
 -- Flou de course (Controllers/RunBlurController) coupé : jugé moche, à retravailler.
 
 print("[Riftborn] Client démarré")

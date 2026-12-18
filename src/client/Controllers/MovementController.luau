@@ -61,7 +61,10 @@ local sprintButton: Instance? = nil
 local function applySprint()
 	local h = humanoid
 	if h then
-		h.WalkSpeed = if sprinting then Movement.runSpeed else Movement.walkSpeed
+		-- Bonus d'Agilité : attribut posé par le serveur (ProgressionService), 1 si absent.
+		local bonus = player:GetAttribute("SpeedMultiplier")
+		local multiplier = if typeof(bonus) == "number" and bonus > 0 then bonus else 1
+		h.WalkSpeed = (if sprinting then Movement.runSpeed else Movement.walkSpeed) * multiplier
 	end
 	local button = sprintButton
 	if button and button:IsA("ImageButton") then
@@ -309,6 +312,7 @@ function MovementController.init()
 	createCooldownGui()
 	RunService.RenderStepped:Connect(updateCooldownGui)
 
+	player:GetAttributeChangedSignal("SpeedMultiplier"):Connect(applySprint)
 	player.CharacterAdded:Connect(onCharacterAdded)
 	if player.Character then
 		task.spawn(onCharacterAdded, player.Character)

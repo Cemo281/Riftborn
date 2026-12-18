@@ -2,7 +2,8 @@
 --[[
 	Enemies
 
-	Config des ennemis et des boss : PV, dégâts, vitesse, portée et table de drops.
+	Config des ennemis et des boss : PV, dégâts, vitesse, portée, récompenses (XP, or) et table de drops.
+	Récompenses : partagées, chaque joueur en mission reçoit tout, × (1 + 0,05 × (vague − 1)).
 	Les PV et les dégâts sont multipliés par ceux de la vague (voir Waves).
 ]]
 
@@ -16,6 +17,8 @@ local Enemies: { [string]: Types.EnemyConfig } = {
 		walkSpeed = 12, -- le joueur court à 16 : on peut le distancer
 		attackRange = 5,
 		attackCooldown = 1.5,
+		xp = 10,
+		gold = 4,
 		firstWave = 1,
 		spawnWeight = 3,
 	},
@@ -28,6 +31,8 @@ local Enemies: { [string]: Types.EnemyConfig } = {
 		walkSpeed = 15,
 		attackRange = 4,
 		attackCooldown = 1,
+		xp = 6,
+		gold = 3,
 		firstWave = 3,
 		spawnWeight = 2,
 	},
@@ -40,6 +45,8 @@ local Enemies: { [string]: Types.EnemyConfig } = {
 		walkSpeed = 8,
 		attackRange = 6.5,
 		attackCooldown = 2.2,
+		xp = 25,
+		gold = 10,
 		firstWave = 6,
 		spawnWeight = 1,
 		knockbackResistance = 0.6,
@@ -53,6 +60,8 @@ local Enemies: { [string]: Types.EnemyConfig } = {
 		walkSpeed = 11,
 		attackRange = 7,
 		attackCooldown = 1.6,
+		xp = 150,
+		gold = 60,
 		knockbackResistance = 0.85,
 		behavior = "Brisecoque",
 		charge = {
@@ -75,6 +84,8 @@ local Enemies: { [string]: Types.EnemyConfig } = {
 		walkSpeed = 10,
 		attackRange = 9,
 		attackCooldown = 1.8,
+		xp = 500,
+		gold = 200,
 		knockbackResistance = 1,
 		behavior = "CapitaineVortex",
 		vortex = {
