@@ -4047,7 +4047,20 @@ do
 	jardin.Name = "Patine"
 	local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 	local M = Enum.Material
-	local feuilles = { "285944", "498049", "729747", "A1B95B", "396F50" }
+	local feuilles = { "34664A", "538C41", "82A849", "ACC65B", "41784B" }
+	-- Les parements clairs du kit partagent une teinte par îlot.
+	for _, m in nexus.Decor.Ville:GetChildren() do
+		if m.Name ~= "Immeuble" then
+			continue
+		end
+		local teint = math.floor(m.Corps.Position.Z * 2) % 3
+		for _, p in m:GetChildren() do
+			if p.Name == "Corps" and p:IsA("MeshPart") and p.Color.R > 0.52 then
+				p.Material = M.Concrete
+				p.Color = Color3.fromRGB(142 + teint * 11, 151 + teint * 9, 150 + teint * 8)
+			end
+		end
+	end
 	local nb = 0
 	for _, r in nexus.Decor.Ville:GetDescendants() do
 		if r.Name ~= "Reflet" or not r:IsA("BasePart") then
@@ -4171,48 +4184,98 @@ do
 			end
 		end
 		local bord = signe * (pas / 2 - 0.28)
-		if not ecran and (proche or ferme) then
-			for j = 1, 4 do
-				local h = rand(0.7, 3.6)
+		if proche or (ferme and distance < 108) then
+			-- Linteau écaillé, fers apparents et ruissellement sous le joint.
+			local ox = math.clamp(bord * 0.5, -1.3, 1.3)
+			local beton = if ferme then "797F77" else "949E9B"
+			piece("Linteau", F(0, 10.43, -0.35), pas - 0.07, 2.88, 0.4, beton, M.Concrete)
+			local art = Random.new(math.floor(1500 + pos.X * 31 + pos.Z * 11))
+			local function defaut(a, b)
+				return art:NextNumber(a, b)
+			end
+			local x = ox
+			for j = 1, 5 do
+				local h = 11.88 - (j - 1) * 0.55
+				local u = x + defaut(-0.59, 0.49)
+				trait("Lezarde", x, h, u, h - 0.56, -0.573, 0.085 - j * 0.01, "323534")
+				if j == 3 then
+					trait("Lezarde", x, h, x - signe * 0.72, h - 0.35, -0.574, 0.04, "353938")
+				end
+				x = u
+			end
+			for j = 1, 3 do
+				local h = defaut(0.32, 2.44)
 				piece(
-					"Coulure",
-					F(bord - signe * j * 0.26, 11.9 - h / 2, -0.28),
-					rand(0.12, 0.42),
+					"Infiltration",
+					F(-ox + (j - 2) * 0.29, 11.86 - h / 2, -0.558),
+					defaut(0.17, 0.41),
 					h,
-					0.04,
-					"513832",
+					0.026,
+					"413C2A",
 					M.CorrodedMetal
 				).Transparency =
-					0.32
+					defaut(0.44, 0.77)
+			end
+			if ferme and (proche or pos.Z > 0) then
+				for j = -1, 1 do
+					piece(
+						"Ecaillure",
+						F(ox + j * 0.63, 10.04, -0.605) * A(0, 0, defaut(-0.4, 0.4)),
+						0.99,
+						defaut(0.62, 1.24),
+						0.05,
+						"414442",
+						M.Rock
+					)
+				end
+				for j = 0, 1 do
+					piece("Fer", F(ox, 9.91 + j * 0.29, -0.65), 2.38, 0.074, 0.08, "9E6143", M.CorrodedMetal)
+				end
 			end
 		end
 		if proche or rand(0, 1) < 0.29 then
 			local function feuille(x, h, d, s)
-				piece(
+				local p = piece(
 					"Lierre",
-					F(x, h, d) * A(rand(-0.55, 0.55), rand(-0.65, 0.65), rand(-1, 1)),
-					s * 0.73,
+					F(x, h, d) * A(rand(-0.6, 0.6), rand(-0.44, 0.44), rand(-1.25, 1.25)),
+					0.16,
 					s,
-					0.22,
+					s,
 					feuilles[rng:NextInteger(1, #feuilles)],
-					M.Grass,
-					"WedgePart"
+					M.Grass
 				)
+				p.Shape = Enum.PartType.Cylinder
+				p.CFrame *= A(0, math.pi / 2 + 0.68, 0)
 			end
 			local haut = if ecran then 9.3 elseif proche then 21.65 else 12.35
 			if proche then
 				local h = if ecran then 31.2 else 21.65
 				piece("Corniche", F(0, h, -0.5), pas + 0.4, 0.38, 1.35, "33454A", M.Metal)
 				for i = 1, 13 do
-					feuille(rand(-pas / 2, pas / 2), h + rand(-0.45, 0.65), rand(-1.3, -0.74), rand(0.9, 2.1))
+					feuille(rand(-pas / 2, pas / 2), h + rand(-0.45, 0.65), rand(-1.3, -0.74), rand(1.05, 2.28))
 				end
 				for j = 1, 3 do
 					local x = pas * (j - 2) * 0.33
-					local len = rng:NextInteger(4, 11)
+					local len = if j == 2 then rng:NextInteger(8, 11) else rng:NextInteger(4, 8)
 					if not ecran then
-						trait("Racine", x, h, x - 0.45, h - len, -1.19, 0.18, "493F2B")
+						local courbe = math.sin(pos.Z * 2 + j * 4) * 1.28
+						local function racine(t)
+							return x + math.sin(t * math.pi) * courbe + t * (j - 2) * 0.75
+						end
+						for k = 0, 2 do
+							trait(
+								"Racine",
+								racine(k / 3),
+								h - k * len / 3,
+								racine((k + 1) / 3),
+								h - (k + 1) * len / 3,
+								-1.19,
+								0.115,
+								"493F2B"
+							)
+						end
 						for i = 0, len do
-							feuille(x - 0.45 * i / len + rand(-0.24, 0.24), h - i, -1.18, 1.98 - i / len * 1.1)
+							feuille(racine(i / len) + (-1) ^ i * rand(0.09, 0.24), h - i, -1.22, 1.82 - i / len * 0.93)
 						end
 					end
 				end
@@ -4221,10 +4284,11 @@ do
 				local len = if j == 0 then rng:NextInteger(7, 11) else rng:NextInteger(3, 7)
 				local x = bord - signe * j * 0.89
 				local d = -1.05 - j * 0.05
-				trait("Tige", x, haut, x, haut - len * 0.66, d, 0.09, "345639")
+				local pente = math.sin(pos.X + j) * 0.17
+				trait("Tige", x, haut, x + len * pente, haut - len * 0.66, d, 0.09, "345639")
 				for i = 0, len do
 					local s = (1 - i / (len + 2)) * 1.12 + 0.32
-					feuille(x + (-1) ^ i * 0.27, haut - i * 0.66, d - 0.11, s)
+					feuille(x + pente * i + (-1) ^ i * 0.22, haut - i * 0.66, d - 0.11, s)
 				end
 			end
 			for j = 1, 6 do

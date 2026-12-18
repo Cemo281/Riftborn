@@ -5,6 +5,8 @@
 
 > T2c.29b — Première passe de vieillissement des façades vérifiée en R6.
 
+> T2c.29c — Essai de béton vieilli et de lierre courbe contrôlé en R6.
+
 ## Avancement
 
 | Jalon | Nom | Statut | Tâches faites |

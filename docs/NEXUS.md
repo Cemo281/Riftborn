@@ -8,6 +8,8 @@
 
 > T2c.29b — Patine regroupe les dégâts visuels et la végétation. Les vitrines éclairées restent en partie intactes. Les baies condamnées reçoivent des panneaux, les corniches du lierre. Les pièces ne participent ni aux collisions ni aux requêtes spatiales.
 
+> T2c.29c — Parements clairs en béton teinté par îlot. Près du marché, les linteaux portent les traces des infiltrations. Le lierre descend en courbes depuis les corniches.
+
 ## 1. L'idée
 
 > **Direction artistique fixe (2026-12-09)** : tout ce qu'on ajoute au Nexus suit la DA Blade Runner / cyberpunk décrite ici. Les maps d'invasion ont chacune la leur (`docs/GDD.md` § 3.7).

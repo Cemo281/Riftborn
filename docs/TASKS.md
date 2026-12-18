@@ -456,6 +456,7 @@ On garde l'esprit validé de la maquette (`maquette/docs/*Soir.jpg`, échelle 1,
   - Contrôle du 18/12 sur copie locale. Six raccords en R6 aller-retour, deux accès au comptoir, virage et fourgon testés. Rappel TETSU visible au départ. 11 269 instances sur 12 000. Sur des échantillons courts, 58 à 61 i/s contre 60 en v64. Parité stricte à revérifier en T2c.29. Captures dans Riftborn-references/visuels/eclair/Eclair*.jpg.
 - [x] **T2c.29a — Premier témoin du dernier refuge**. Rationnement par étage, veille, vivres, abris, écran et enceinte. Entrée R6 contrôlée, 2 066 collisions inchangées. Les six parcours complets restent dans T2c.29.
 - [x] **T2c.29b — Vieillissement du refuge**. Vitres fissurées et condamnées, coulures, lierre. 37 façades, 1 281 pièces sans collision, contact ni requête. En R6 côté marché, 60,3 i/s sur 180 images à caméra fixe.
+- [x] **T2c.29c — Béton et lierre**. 15 linteaux fissurés dont 7 avec fers apparents. Patine totalise 1 494 pièces sans collision, contact ni requête. R6 marché, 60,3 i/s sur 180 images fixes.
 - [ ] **T2c.29 : Lieux à leur place, guidage et passe finale**
   - Scripts : `tools/map/nexus.luau` sections 1, 3 à 7
   - Contenu : chaque lieu à son emplacement de `PLAN.lieux`, dans l'axe du segment qui part de la place (depuis la statue on voit un bout de façade, l'angle cache le reste). Guidage sans fissure : à chaque coude, l'enseigne du lieu suivant dépasse des toits dans l'axe de la rue ; Terminal des Failles en tour visible de partout ; statue repère. Section 10 (crépuscule) inchangée.

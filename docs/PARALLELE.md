@@ -5,6 +5,8 @@
 
 > T2c.29b — Intégration du vieillissement dans tools/map/nexus.luau sur map/refuge.
 
+> T2c.29c — Suite de Patine dans tools/map/nexus.luau sur map/refuge.
+
 ## Tour 10 : le Nexus « l'Éclair » (2026-12-18, en même temps que le tour 9)
 
 Le développeur a choisi un nouveau plan, plus simple, pour qu'on ne se perde plus au Nexus : **l'Éclair** (tâches T2c.27 à T2c.29). Le plan Bas-Fonds du tour 8 est abandonné ; ses lieux et ses bâtiments Blender sont gardés et déplacés. Un seul agent (lot **N**, branche `map/nexus-eclair`, worktree `../Riftborn-eclair`) : il est le seul à toucher `tools/map/`, `docs/NEXUS.md` et la carte dans la place.
