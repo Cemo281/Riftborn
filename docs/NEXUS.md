@@ -304,3 +304,5 @@ Chaque génération a laissé 3 autres propositions (`NexusBeton1` à `3`, etc.)
 
 
 > T2c.29d — Ornieres ajoute les réparations, les fissures et les reflets stylisés. Patine porte cinq collages. Incendies regroupe cinq baies brûlées et treize enseignes verticales avec des pannes fixes. Aucun de ces décors ne bloque le joueur.
+
+> T2c.29e — Les 13 enseignes verticales réutilisent les lettres 3D de NÉON sur les deux faces. 90 immeubles sur 224 en panne, 1 453 bandeaux éteints sur 1 713. TETSU conserve son nom ambre sur un bardage bleu pétrole.

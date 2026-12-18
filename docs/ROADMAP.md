@@ -223,3 +223,5 @@ gantt
 - Multi : état « à terre » avec réanimation par un partenaire (sinon retour à la vague suivante)
 
 > T2c.29d — Chaussée et néons intégrés. Chargement R6 et calcul du chemin sans saut vers la forge vérifiés. Restent les parcours complets et la mesure des performances de T2c.29.
+
+> T2c.29e — Nuit contrastée et TETSU intégrées. Les parcours complets et la mesure des performances restent ouverts.

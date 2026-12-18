@@ -69,3 +69,7 @@
 ## 2026-12-18 — Garder le cyberpunk du Nexus
 
 Le refuge conserve son courant rationné. Des publicités cyan, roses et rouges encore alimentées dominent les façades brûlées et se reflètent sur le bitume abîmé. Garder les services lisibles et le violet intense pour la Faille.
+
+## 2026-12-19 — Nuit du Nexus
+
+Couper des immeubles entiers pour mettre en valeur les commerces actifs. Réutiliser la police NÉON des enseignes 3D sur les caissons de rue. Réserver FAILLE aux titres.

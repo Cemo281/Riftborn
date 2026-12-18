@@ -284,3 +284,5 @@ Ouvre un onglet PowerShell dans le dossier `Riftborn`, lance l’agent, puis col
 ## T2c.29d — Shibuya après les incendies
 
 NEXUS (map/asphalte), HABITANTS (map/affiches) et IMMEUBLES (map/incendie) préparent chacun un fragment local tools/map/refuge_<nom de branche sans préfixe>.luau. Le coordinateur (map/neons) assemble les blocs après Patine dans tools/map/nexus.luau, vérifie Studio et tient les documents à jour.
+
+> T2c.29e — NEXUS (map/asphalte, nuit.luau), HABITANTS (map/affiches, tetsu.luau), IMMEUBLES (map/incendie, lettres_neon.luau). Fragments locaux de tools/map intégrés dans tools/map/nexus.luau et documentation par map/neons.

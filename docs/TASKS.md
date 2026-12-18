@@ -500,3 +500,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
   - Fait : bouton « STATS [C] » en bas à gauche avec pastille rose des points libres ; panneau au-dessus de la barre d'objets de Roblox (qui prend sinon les clics du bas du panneau). Captures : `Riftborn-references/visuels/stats/`.
 
 - [x] **T2c.29d — Shibuya après les incendies**. NEXUS dégrade la chaussée mouillée, HABITANTS superpose des affiches déchirées, IMMEUBLES juxtapose incendies et publicités lumineuses en panne. Contrôler à hauteur R6 et préserver les accès.
+
+- [x] **T2c.29e — Nuit, NÉON et TETSU**. Contrôle des enseignes en Édition, éclairage R6 et chemin sans saut calculé vers le comptoir.

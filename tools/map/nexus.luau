@@ -3640,42 +3640,83 @@ end
 do
 	local rgb = Color3.fromRGB
 	local nuit = nexus.Ambiance
-	nuit:SetAttribute("ExposureCompensation", 0.18)
-	nuit:SetAttribute("Ambient", rgb(49, 61, 75))
-	nuit:SetAttribute("OutdoorAmbient", rgb(76, 97, 119))
+	nuit:SetAttribute("ExposureCompensation", 0.08)
+	nuit:SetAttribute("Ambient", rgb(43, 53, 71))
+	nuit:SetAttribute("OutdoorAmbient", rgb(68, 84, 111))
 	nuit:SetAttribute("ColorShift_Bottom", rgb(17, 34, 41))
-	nuit:SetAttribute("FogColor", rgb(32, 55, 75))
+	nuit:SetAttribute("FogColor", rgb(25, 41, 69))
 	nuit:SetAttribute("FogStart", 54)
 	nuit:SetAttribute("FogEnd", 360)
 	local bloom = nuit:FindFirstChildOfClass("BloomEffect")
 	bloom.Intensity = 0.43
 	bloom.Size = 24
 	local cc = nuit:FindFirstChildOfClass("ColorCorrectionEffect")
-	cc.Saturation = -0.12
-	cc.Contrast = 0.08
+	cc.Saturation = 0.06
+	cc.Contrast = 0.11
 
 	-- Un circuit commun par étage, y compris les angles arrondis.
 	-- Le décalage spatial ne consomme aucun tirage du générateur.
-	local froid, ambre, eteint = rgb(142, 194, 214), rgb(255, 178, 98), rgb(26, 48, 62)
-	local total, coupes = 0, 0
+	local froid, ambre, eteint = rgb(78, 174, 202), rgb(218, 144, 82), rgb(18, 30, 45)
+	local total, coupes, nombre, noirs = 0, 0, 0, 0
+	for _, p in nexus:GetDescendants() do
+		if p:IsA("Light") then
+			p.Brightness = math.min(p.Brightness * 0.78, 1.15)
+		end
+	end
 	for _, m in nexus.Decor.Ville:GetChildren() do
-		if m.Name ~= "Immeuble" then continue end
+		if m.Name ~= "Immeuble" then
+			continue
+		end
 		local centre = m.Corps.Position
 		local circuit = math.floor(centre.X * 1.37 + centre.Z * 2.71)
-		local vitrine = circuit % 3 ~= 0
+		nombre += 1
+		local panne = (nombre - 1) % 5 == 0 or (nombre - 1) % 5 == 2
+		if panne then
+			noirs += 1
+		end
+		m:SetAttribute("Panne", panne)
+		local vitrine = not panne
 		local teinte = if circuit % 2 == 0 then ambre else froid
-		for _, p in m:GetChildren() do
-			if not p:IsA("BasePart") then continue end
-			local etage = 1 + math.floor((p.Position.Y - 112) / 9.5)
-			local actif = if etage <= 0 then vitrine else (etage + circuit) % 4 == 0
+		for _, p in m:GetDescendants() do
+			if p:IsA("Light") and panne then
+				p.Enabled = false
+			end
+			if p:IsA("SurfaceGui") and panne then
+				p.Enabled = false
+			end
+			if not p:IsA("BasePart") then
+				continue
+			end
+			if p.Material ~= M.Neon and math.min(p.Color.R, p.Color.G, p.Color.B) > 0.62 then
+				p.Color = p.Color:Lerp(rgb(65, 84, 108), 0.52)
+			end
+			if panne and p.Name == "Pub" then
+				p.Material = M.SmoothPlastic
+				p.Color = eteint
+			end
+			local etage = 1 + math.floor((p.Position.Y - CENTRE_POS.Y - PLAN.gabarit.rdc) / 9.5)
+			local actif = if etage <= 0 then vitrine else not panne and (etage + circuit) % 4 == 0
 			local couleur = if etage <= 0 then teinte elseif etage <= 3 then ambre else froid
-			if p.Name == "Lumiere" or p.Name == "Fenetres" or p.Name == "LED" then
+			if p.Name == "Verre" and not actif then
+				p.Color = eteint
+				p.Transparency = 0.1
+				p.Material = M.SmoothPlastic
+			elseif
+				p.Name == "Lumiere"
+				or p.Name == "Fenetres"
+				or p.Name == "LED"
+				or (p.Material == M.Neon and p.Name ~= "Pub" and p.Name ~= "Reflet")
+			then
 				p.Material = if actif then Enum.Material.Neon else Enum.Material.SmoothPlastic
 				p.Color = if actif then couleur else eteint
-				if p.Name == "Fenetres" then p.Transparency = if actif then 0.42 else 0 end
+				if p.Name == "Fenetres" then
+					p.Transparency = if actif then 0.42 else 0
+				end
 				if etage > 0 and p.Name ~= "LED" then
 					total += 1
-					if not actif then coupes += 1 end
+					if not actif then
+						coupes += 1
+					end
 				end
 			elseif p.Name == "Reflet" then
 				p.Color = teinte
@@ -3687,22 +3728,27 @@ do
 				end
 			elseif p.Name == "Pub" then
 				local gui = p:FindFirstChildOfClass("SurfaceGui")
-				gui.Brightness = if vitrine then 0.29 else 0.07
+				if not gui then
+					continue
+				end
+				gui.Brightness = if vitrine then 0.52 else 0.07
 				gui.LightInfluence = 0.35
 				local lampe = p:FindFirstChildOfClass("SurfaceLight")
 				if lampe then
 					lampe.Enabled = vitrine
-					lampe.Brightness = 0.45
+					lampe.Brightness = 0.32
 					lampe.Color = froid
 				end
 				for _, label in gui:GetDescendants() do
-					if not vitrine and label:IsA("TextLabel") then
+					if circuit % 3 == 0 and label:IsA("TextLabel") then
 						label.Text = label.Text:gsub("([A-Z])[A-Z]([A-Z])", "%1 %2", 1)
 					end
 				end
 			end
 		end
 	end
+	nexus.Decor.Ville:SetAttribute("BatimentsEteints", noirs)
+	nexus.Decor.Ville:SetAttribute("BatimentsTotal", nombre)
 	nexus.Decor.Ville:SetAttribute("BandeauxEteints", coupes)
 	nexus.Decor.Ville:SetAttribute("BandeauxTotal", total)
 end
@@ -4502,7 +4548,39 @@ do
 	f.Name = "Incendies"
 	local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 	local couleurs = { "29E8FF", "FF408C", "FF473D" }
-	local mots = { "ア\nオ\nイ", "ミ\nラ\nイ", "ヒ\nカ\nリ" }
+	-- Tracés de police_neon.py déjà importés par blender_enseignes.py.
+	-- La colonne リフトマート fournit リフト, マート et フリマ (marché aux puces).
+	local kana = game:GetService("ServerStorage").DecorModels.Nexus.Boutique.Enseigne_Kana
+	local colonnes = { { 1, 2, 3 }, { 4, 5, 6 }, { 2, 1, 4 } }
+	local lettres = {}
+	local hauteur = 0
+	for i = 1, 6 do
+		local p = kana:FindFirstChild("Lettre_" .. i, true)
+		assert(p and p:IsA("MeshPart"), "Tube kana absent : " .. i)
+		lettres[i] = p
+		hauteur = math.max(hauteur, p.Size.Y)
+	end
+	local function poserNeon(cf, k, c, panne)
+		local echelle = 2.88 / hauteur
+		for _, angle in { 0, math.pi } do
+			local face = cf * A(0, angle, 0)
+			for rang, index in colonnes[k] do
+				local source = lettres[index]
+				local p = source:Clone()
+				p:ClearAllChildren()
+				p.Anchored = true
+				deco(p)
+				p.Size = source.Size * echelle
+				local rotation = kana:GetPivot():ToObjectSpace(source.CFrame).Rotation
+				p.CFrame = face * F(0, (2 - rang) * 3.38, -0.31 - p.Size.Z / 2) * rotation
+				local eteint = panne and rang == 2
+				p.Material = if eteint then M.Metal else M.Neon
+				p.Color = if eteint then hex("372F44") else hex(c)
+				p.Transparency = 0
+				p.Parent = f
+			end
+		end
+	end
 	local function bloc(nom, cf, x, y, z, c, mat)
 		local p = deco(part(f, V(x, y, z), cf, hex(c), mat or M.Metal))
 		p.Name = nom
@@ -4557,23 +4635,10 @@ do
 			bloc("Console", o * F(0, h, -0.75), 0.36, 0.34, 2.4, "353542")
 		end
 		local cf = o * F(0, 15, -3.45) * A(0, math.pi / 2, 0)
-		local b = bloc("Caisson", cf, 3.8, 10.8, 0.55, "141326")
+		bloc("Caisson", cf, 3.8, 10.8, 0.55, "141326")
 		bloc("Tube", cf * F(-1.84, 0.85, 0), 0.13, 8.9, 0.61, c, M.Neon)
 		bloc("Tube", cf * F(1.84, -1, 0), 0.13, 8.6, 0.61, c, M.Neon)
-		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			local g = Instance.new("SurfaceGui")
-			g.Face = face
-			g.CanvasSize = Vector2.new(114, 324)
-			g.LightInfluence = 0
-			g.Brightness = 1.6
-			g.MaxDistance = 145
-			local t = texte(g, mots[k], UDim2.new(), UDim2.fromScale(1, 1), hex(c), Enum.Font.GothamBold)
-			t.TextStrokeTransparency = 1
-			if nb % 2 == 1 then
-				cadreCouleur(g, UDim2.fromScale(0, 0.35), UDim2.fromScale(1, 0.29), hex("090919"), 0.1).ZIndex = 12
-			end
-			g.Parent = b
-		end
+		poserNeon(cf, k, c, nb % 2 == 1)
 		local a = o * F(0, 21, 0.2)
 		for i = 1, 4 do
 			local u = i / 4
@@ -4637,6 +4702,84 @@ do
 	f:SetAttribute("BaiesBrulees", feux)
 	f:SetAttribute("Caissons", nb)
 	f.Parent = nexus
+end
+
+-- TETSU : les joints des étages se prolongent en bandeaux de rue.
+do
+	local forge = nexus.Decor:FindFirstChild("Forge")
+	local usine = forge and forge:FindFirstChild("Usine")
+	if usine and usine:IsA("Model") then
+		local tons = {
+			Beton = "626E78",
+			Bardage = "202B36",
+			Bardage2 = "314252",
+			Bardage3 = "21434A",
+			Galva = "536576",
+			Equipement = "414F60",
+			Acier = "304252",
+			Verriere = "142634",
+			Neon_Fenetres = "394F63",
+			Neon_Tiede = "B58258",
+			Neon_LedCyan = "3BBBCB",
+		}
+		for _, p in usine:GetChildren() do
+			local ton = tons[p.Name]
+			if ton and p:IsA("BasePart") then
+				local rev = p:FindFirstChildOfClass("SurfaceAppearance")
+				if rev then
+					rev.Color = hex(ton)
+				else
+					p.Color = hex(ton)
+				end
+			end
+		end
+		for _, p in forge:GetChildren() do
+			if p.Name == "Sol" and p:IsA("BasePart") then
+				p.Material = Enum.Material.Asphalt
+				p.Color = hex("262F39")
+			elseif p.Name == "LumiereAnnexe" or p.Name == "LumiereGuichet" then
+				local l = p:FindFirstChildOfClass("PointLight")
+				if l then
+					l.Range = if p.Name == "LumiereAnnexe" then 9 else 13
+					l.Brightness = if p.Name == "LumiereAnnexe" then 0.35 else 1.2
+				end
+			end
+		end
+		local pivot = usine:GetPivot()
+		local k = placements.Forge[4]
+		local function bande(x, y, z, w, h, d, c, lit)
+			local p = deco(
+				part(
+					forge,
+					Vector3.new(w, h, d) * k,
+					pivot * CFrame.new(x * k, y * k, z * k),
+					hex(c),
+					if lit then Enum.Material.Neon else Enum.Material.Metal
+				)
+			)
+			p.Name = "BandeauTetsu"
+			return p
+		end
+		-- Arrêt avant l'enseigne verticale. Quelques tubes hors service entre les baies.
+		for _, y in { 14, 20 } do
+			bande(-13.55, y, -0.31, 11.3, 0.82, 0.44, "182634", false)
+			bande(-13.55, y + 0.45, -0.39, 11.5, 0.12, 0.68, "536577", false)
+			for i, x in { -17.5, -14, -10.5 } do
+				local on = if y == 14 then i ~= 2 else i == 2
+				local c = if y == 14 then "3ECFEA" else "FE4585"
+				local tube = bande(x, y, -0.56, 3.14, 0.15, 0.08, if on then c else "374657", on)
+				if on and i ~= 1 then
+					local l = Instance.new("SurfaceLight")
+					l.Face = Enum.NormalId.Bottom
+					l.Angle = 110
+					l.Range = 7
+					l.Color = tube.Color
+					l.Brightness = 0.85
+					l.Parent = tube
+				end
+			end
+		end
+	end
 end
 
 -- 11. Matériaux de la maquette. Garder les cartes des façades et les
