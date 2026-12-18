@@ -8,7 +8,7 @@
 | M1 | Combat de base | ✅ | 9 / 9 |
 | M2 | Vagues | 🟨 | 10 / 11 |
 | M2b | Sensations de combat | 🟨 | 11 / 12 |
-| M2c | Le Nexus (hub) | 🟨 | 18 / 23 |
+| M2c | Le Nexus (hub) | 🟨 | 18 / 26 |
 | M3 | Progression | 🟨 | 0 / 6 |
 | M4 | Forge | ⬜ | – |
 | M5 | Pouvoirs | ⬜ | – |

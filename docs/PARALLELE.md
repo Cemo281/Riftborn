@@ -1,8 +1,14 @@
 # RIFTBORN : Travail en parallèle
 
+## Tour 10 : le Nexus « l'Éclair » (2026-12-18, en même temps que le tour 9)
+
+Le développeur a choisi un nouveau plan, plus simple, pour qu'on ne se perde plus au Nexus : **l'Éclair** (tâches T2c.27 à T2c.29). Le plan Bas-Fonds du tour 8 est abandonné ; ses lieux et ses bâtiments Blender sont gardés et déplacés. Un seul agent (lot **N**, branche `map/nexus-eclair`, worktree `../Riftborn-eclair`) : il est le seul à toucher `tools/map/`, `docs/NEXUS.md` et la carte dans la place. Les lots S et X (tour 9) ne touchent qu'au code de `src/`, donc pas de conflit de fichiers ; le verrou Studio est partagé entre les trois.
+
+---
+
 ## Tour 9 : M3 Progression (2026-12-18)
 
-Le Nexus est en pause : le développeur recalcule le plan de la ville dans un troisième terminal (ne pas toucher `tools/map/`, `maquette/` ni `docs/NEXUS.md`). La passe locale v65 du 17/12 est rangée sur la branche `archive/nexus-v65-passe-locale`.
+Le Nexus est reconstruit en même temps par le lot N (tour 10) : ne pas toucher `tools/map/`, `maquette/` ni `docs/NEXUS.md`. La passe locale v65 du 17/12 est rangée sur la branche `archive/nexus-v65-passe-locale`.
 
 | Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
 |---|---|---|---|---|

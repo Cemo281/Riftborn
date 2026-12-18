@@ -429,6 +429,19 @@ On garde l'esprit validé de la maquette (`maquette/docs/*Soir.jpg`, échelle 1,
   - Contenu : poser fontaine et statue, terminal des portes, forge TETSU FORGE, konbini, casse KUZU YARD, cour d'entraînement aux emplacements de `PLAN.lieux`, avec leurs abords, leurs animations et leurs collisions (CanCollide ⇒ CanQuery) ; attributs d'animation en studs remis à l'échelle ; pas de toit plein au-dessus des portails ; cour d'entraînement au niveau du sol ; casse sans rotation et sans raccourci qui la traverse.
   - Test : en Play, chaque lieu vu de près et depuis la rue, animations, invites F ; captures.
 
+- [ ] **T2c.27 : Plan « l'Éclair » (remplace le plan Bas-Fonds du tour 8)**
+  - Scripts : `tools/map/plan_nexus.py`, `tools/map/nexus.luau` **section 0** (`PLAN`), `docs/NEXUS.md` § 4
+  - Contenu : choisi le 2026-12-18 (page « Nexus : plans de ville »). Une grande rue en zigzag du nord au sud, statue au centre d'une place ronde (r ≈ 34) sur le coude central, **sans fissure lumineuse au sol**. Coordonnées de départ (studs, centre = statue, nord = −Z) : rue A(15,−140) B(−45,−78) C(0,0) D(52,72) E(−12,138) ; fêlure C → (−55,4) → (−75,22) → (−115,22). Lieux : Terminal (28,−166), Forge (−88,−130), RIFT-MART (90,122), KUZU YARD (−34,170), Entraînement (−144,22). **Resserrer le zigzag nord** : Terminal à ≈ 160 studs de marche de la statue (≈ 10 s en marchant) ; KUZU YARD peut rester loin. Départ au sud de la place, face à la statue. Taille ≈ 380 studs. Même format `PLAN` qu'au tour 8.
+  - Test : PNG du plan validé par le cerveau ; trajets statue → chaque lieu mesurés.
+- [ ] **T2c.28 : Rues, place et immeubles le long de l'Éclair**
+  - Scripts : `tools/map/nexus.luau` sections 2, 8, 9, 11
+  - Contenu : la rue en zigzag, son contour en éclats, la place ronde, les venelles, les immeubles qui bordent la rue sans jamais déborder sur la chaussée. Reprendre ce qui avait été corrigé dans la passe v65 (branche `archive/nexus-v65-passe-locale` : poteaux sous les tôles mesurés sur `kit-immeuble.blend`, façades en travées, pivots importés, dallage, caniveaux, trottoirs) ; corriger ce que le développeur avait refusé sur la v64 : proportions R6, poteaux, texture du sol, rues, immeubles secondaires. Garder la DA des bâtiments Blender principaux (TETSU FORGE, RIFT-MART).
+  - Test : vues à hauteur de joueur R6 dans chaque segment et à chaque coude ; budget de 12 000 instances au plus, i/s au moins aussi bons qu'en v64.
+- [ ] **T2c.29 : Lieux à leur place, guidage et passe finale**
+  - Scripts : `tools/map/nexus.luau` sections 1, 3 à 7
+  - Contenu : chaque lieu à son emplacement de `PLAN.lieux`, dans l'axe du segment qui part de la place (depuis la statue on voit un bout de façade, l'angle cache le reste). Guidage sans fissure : à chaque coude, l'enseigne du lieu suivant dépasse des toits dans l'axe de la rue ; Terminal des Failles en tour visible de partout ; statue repère. Section 10 (crépuscule) inchangée.
+  - Test : en Play, les 6 trajets depuis le départ, les invites F, les portails, l'écran titre ; captures aux 4 cadrages dans `Riftborn-references/visuels/eclair/` ; **pas de sauvegarde cloud ni de publication sans l'accord du développeur**.
+
 ## M3 : Progression
 
 Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.PlayerData` ; Remotes `PlayerDataChanged`, `AllocateStat`, `ResetStats` déjà déclarés.
