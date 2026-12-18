@@ -3,6 +3,9 @@
 > Référence du jalon M2c. Le lot K construit la map d'après ce document, le lot M l'interface, le lot L s'appuie sur les repères.
 > Les chiffres sont des cibles : on peut les ajuster à l'image, mais on garde le plan, les noms et l'ambiance.
 
+
+> Le dernier refuge, 18 décembre 2026. Conserver les volumes de Shibuya et les rues de l’Éclair. Dans le quartier réquisitionné, 1 311 bandeaux sur 1 713 sont éteints. Brume pétrole, vitrines et foyers ambre, Faille violette. La place accueille les vivres et le mémorial. Le secteur 07 est provisoire. Cette direction prime sur les anciennes consignes lumineuses.
+
 ## 1. L'idée
 
 > **Direction artistique fixe (2026-12-09)** : tout ce qu'on ajoute au Nexus suit la DA Blade Runner / cyberpunk décrite ici. Les maps d'invasion ont chacune la leur (`docs/GDD.md` § 3.7).

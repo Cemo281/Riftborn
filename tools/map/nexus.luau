@@ -3636,6 +3636,411 @@ do
 	ambiance.Parent = nexus
 end
 
+-- DEBUT REFUGE
+do
+	local rgb = Color3.fromRGB
+	local nuit = nexus.Ambiance
+	nuit:SetAttribute("ExposureCompensation", 0.18)
+	nuit:SetAttribute("Ambient", rgb(49, 61, 75))
+	nuit:SetAttribute("OutdoorAmbient", rgb(76, 97, 119))
+	nuit:SetAttribute("ColorShift_Bottom", rgb(17, 34, 41))
+	nuit:SetAttribute("FogColor", rgb(32, 55, 75))
+	nuit:SetAttribute("FogStart", 54)
+	nuit:SetAttribute("FogEnd", 360)
+	local bloom = nuit:FindFirstChildOfClass("BloomEffect")
+	bloom.Intensity = 0.43
+	bloom.Size = 24
+	local cc = nuit:FindFirstChildOfClass("ColorCorrectionEffect")
+	cc.Saturation = -0.12
+	cc.Contrast = 0.08
+
+	-- Un circuit commun par étage, y compris les angles arrondis.
+	-- Le décalage spatial ne consomme aucun tirage du générateur.
+	local froid, ambre, eteint = rgb(142, 194, 214), rgb(255, 178, 98), rgb(26, 48, 62)
+	local total, coupes = 0, 0
+	for _, m in nexus.Decor.Ville:GetChildren() do
+		if m.Name ~= "Immeuble" then continue end
+		local centre = m.Corps.Position
+		local circuit = math.floor(centre.X * 1.37 + centre.Z * 2.71)
+		local vitrine = circuit % 3 ~= 0
+		local teinte = if circuit % 2 == 0 then ambre else froid
+		for _, p in m:GetChildren() do
+			if not p:IsA("BasePart") then continue end
+			local etage = 1 + math.floor((p.Position.Y - 112) / 9.5)
+			local actif = if etage <= 0 then vitrine else (etage + circuit) % 4 == 0
+			local couleur = if etage <= 0 then teinte elseif etage <= 3 then ambre else froid
+			if p.Name == "Lumiere" or p.Name == "Fenetres" or p.Name == "LED" then
+				p.Material = if actif then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				p.Color = if actif then couleur else eteint
+				if p.Name == "Fenetres" then p.Transparency = if actif then 0.42 else 0 end
+				if etage > 0 and p.Name ~= "LED" then
+					total += 1
+					if not actif then coupes += 1 end
+				end
+			elseif p.Name == "Reflet" then
+				p.Color = teinte
+				p.Transparency = if vitrine then 0.86 else 1
+				local lampe = p:FindFirstChildOfClass("PointLight")
+				if lampe then
+					lampe.Enabled = vitrine
+					lampe.Color = teinte
+				end
+			elseif p.Name == "Pub" then
+				local gui = p:FindFirstChildOfClass("SurfaceGui")
+				gui.Brightness = if vitrine then 0.29 else 0.07
+				gui.LightInfluence = 0.35
+				local lampe = p:FindFirstChildOfClass("SurfaceLight")
+				if lampe then
+					lampe.Enabled = vitrine
+					lampe.Brightness = 0.45
+					lampe.Color = froid
+				end
+				for _, label in gui:GetDescendants() do
+					if not vitrine and label:IsA("TextLabel") then
+						label.Text = label.Text:gsub("([A-Z])[A-Z]([A-Z])", "%1 %2", 1)
+					end
+				end
+			end
+		end
+	end
+	nexus.Decor.Ville:SetAttribute("BandeauxEteints", coupes)
+	nexus.Decor.Ville:SetAttribute("BandeauxTotal", total)
+end
+-- FIN REFUGE
+
+-- À exécuter après la construction du modèle nexus, dans le repère du plan Éclair.
+do
+	local ancien = nexus:FindFirstChild("Habitants")
+	local scenes = Instance.new("Folder")
+	scenes.Name = "Habitants"
+	local V, P, A = Vector3.new, CFrame.new, CFrame.Angles
+	local M = Enum.Material
+	local fer, toile, ocre, bois, creme, feu = "283539", "26615D", "BC572E", "935537", "FFE5B3", "FFB756"
+	local function scene(nom, cf)
+		local m = Instance.new("Model")
+		m.Name = nom
+		m.Parent = scenes
+		return function(n, x, y, z, w, h, d, c, mat, rot, forme)
+			local p = Instance.new("Part")
+			p.Name = n
+			p.Size = V(w, h, d)
+			p.CFrame = P(-2000, 100, 0) * cf * P(x, y, z) * (rot or CFrame.identity)
+			p.Color = Color3.fromHex(c)
+			p.Material = mat or M.Metal
+			p.Anchored = true
+			p.CanTouch = false
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CastShadow = false
+			if forme then
+				p.Shape = forme
+			end
+			p.Parent = m
+			return p
+		end
+	end
+	local function halo(p, r, b)
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromHex(feu)
+		l.Range = r
+		l.Brightness = b
+		l.Parent = p
+	end
+	local function inscrit(p, texte, c)
+		local g = Instance.new("SurfaceGui")
+		g.Face = Enum.NormalId.Front
+		g.CanvasSize = Vector2.new(600, 600 * p.Size.Y / p.Size.X)
+		g.LightInfluence = 0.35
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(0.94, 0.88)
+		t.Position = UDim2.fromScale(0.03, 0.06)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.GothamBold
+		t.TextScaled = true
+		t.TextColor3 = Color3.fromHex(c)
+		t.Text = texte
+		t.Parent = g
+		g.Parent = p
+	end
+	-- Les visages sont des silhouettes en deux tons sur des tirages papier.
+	local function portrait(b, x, y, z, i)
+		local c = if i % 3 == 0 then "775C46" else "414D55"
+		b("Tirage", x, y, z, 0.85, 1.12, 0.06, creme, M.SmoothPlastic)
+		b("Visage", x, y + 0.16, z - 0.05, 0.36, 0.45, 0.06, c, M.SmoothPlastic, nil, Enum.PartType.Ball)
+		b("Buste", x, y - 0.21, z - 0.05, 0.63, 0.3, 0.06, c, M.SmoothPlastic)
+		b("Ruban", x, y + 0.53, z - 0.05, 0.38, 0.15, 0.06, "CAAD80", M.Fabric, A(0, 0, 0.17))
+	end
+	for j, a in { 0, 0.63, 1.65, 2.45, 3.55, 4.35, 5.55 } do
+		local b = scene("Veille", A(0, a, 0) * P(0, 0.01, -11.24))
+		portrait(b, 0, 0.65, 0.44, j)
+		for i = -3, 3 do
+			local h = 0.27 + ((i + j) % 4) * 0.11
+			local x, z = i * 0.4, -0.17 * (i % 2)
+			b(
+				"Cire",
+				x,
+				h / 2,
+				z,
+				h,
+				0.28,
+				0.28,
+				if i % 3 == 0 then ocre else creme,
+				M.SmoothPlastic,
+				A(0, 0, math.pi / 2),
+				Enum.PartType.Cylinder
+			)
+			local f = b("Flamme", x, h + 0.11, z, 0.13, 0.26, 0.13, feu, M.Neon, nil, Enum.PartType.Ball)
+			if i == 0 then
+				halo(f, 5, 1.1)
+			end
+		end
+		for i = 1, 3 do
+			local x = 1.42 + i * 0.18
+			b("Tige", x, 0.53, 0.27, 0.07, 1, 0.07, "587349", M.Grass, A(0, 0, (2 - i) * 0.3))
+			b(
+				"Fleurs",
+				x + 0.3 * (i - 2),
+				1,
+				0.27,
+				0.43,
+				0.38,
+				0.4,
+				if i == 2 then creme else "EA5647",
+				M.Fabric,
+				nil,
+				Enum.PartType.Ball
+			)
+		end
+	end
+	local function versCentre(x, z)
+		return CFrame.lookAt(V(x, 0, z), Vector3.zero)
+	end
+	do
+		local b = scene("Recherche", versCentre(-18, 30))
+		for _, x in { -4, 4 } do
+			b("Pied", x, 3.7, 0, 0.25, 7.4, 0.4, fer)
+		end
+		b("Tableau", 0, 4.25, 0, 9, 5, 0.24, bois, M.WoodPlanks)
+		inscrit(b("Appel", 0, 6.65, -0.2, 9, 1.2, 0.15, ocre), "LES AVEZ-VOUS VUS ?", creme)
+		for i = -3, 3 do
+			for k = 0, 2 do
+				if (i + k) % 5 ~= 0 then
+					portrait(b, 1.17 * i, 2.52 + 1.4 * k + 0.07 * (i % 2), -0.17, i + k)
+				end
+			end
+		end
+		halo(b("Lampe", 0, 7.31, -0.85, 4, 0.13, 0.23, feu, M.Neon), 10, 1.4)
+		b("Capot", 0, 7.5, -0.5, 9.3, 0.25, 1.5, fer)
+	end
+	do
+		local b = scene("Ravitaillement", versCentre(33, -10))
+		for _, s in { -1, 1 } do
+			b("Montant", s * 6, 4, 1, 0.24, 8, 0.24, fer)
+			b("Traverse", s * 6, 7.66, 0, 0.19, 0.2, 5, fer, M.Metal, A(-0.14, 0, 0))
+			b("Fil", s * 4, 7, 0, 0.06, 1.3, 0.06, fer)
+			b("AbatJour", s * 4, 6.35, 0, 1.42, 0.26, 1.42, ocre)
+			halo(b("Ampoule", s * 4, 6, 0, 0.58, 0.58, 0.58, feu, M.Neon, nil, Enum.PartType.Ball), 13, 2.1)
+		end
+		b("Bache", 0, 7.85, 0, 13, 0.15, 5.8, toile, M.Fabric, A(-0.14, 0, 0))
+		inscrit(
+			b("Fronton", 0, 6.78, -2.8, 13, 1.45, 0.14, toile, M.Fabric),
+			"✚   DISTRIBUTION DE VIVRES   ✚",
+			creme
+		)
+		b("Reserve", 0, 3.8, 1.8, 12, 7.6, 0.15, "324445", M.Fabric)
+		b("Comptoir", 0, 1.4, -0.76, 11.9, 2.8, 2.45, bois, M.WoodPlanks)
+		b("Table", 0, 2.85, -0.76, 12.4, 0.18, 2.66, "CB995C", M.Wood)
+		inscrit(b("Ticket", 0, 1.55, -2.03, 5.8, 1.3, 0.12, creme), "1 COLIS PAR FOYER", fer)
+		for i = -2, 2 do
+			local x = i * 2.35
+			if i < 0 then
+				b("Cagette", x, 3.21, -0.8, 2.24, 0.55, 2.1, "AB7447", M.Wood)
+				for k = 0, 8 do
+					b(
+						"Fruit",
+						x + (k % 3 - 1) * 0.66,
+						3.54,
+						-1.43 + math.floor(k / 3) * 0.65,
+						0.66,
+						0.65,
+						0.66,
+						if i == -2 then "EB8731" else "A8B955",
+						M.SmoothPlastic,
+						nil,
+						Enum.PartType.Ball
+					)
+				end
+			else
+				for k = 0, i do
+					b("Colis", x, 3.41 + k * 0.96, -0.73, 2, 0.95, 1.83, "BD9259", M.SmoothPlastic)
+					b("Sangle", x, 3.41 + k * 0.96, -0.73, 0.26, 0.96, 1.86, creme, M.Fabric)
+				end
+			end
+		end
+	end
+	-- Au fond de deux impasses, les couchages restent hors des axes de circulation.
+	for i, ab in { { V(16, 0.03, -60), V(-22, 0.03, -38) }, { V(-66, 0.03, -34), V(-60, 0.03, 6) } } do
+		local b = scene("Dortoir", CFrame.lookAt(ab[1], ab[2]) * P(0, 0, -3))
+		for _, s in { -1, 1 } do
+			b("Tube", s * 4, 4, 2, 0.17, 8, 0.17, fer)
+			b("Etai", s * 4, 3, -3, 0.17, 6, 0.17, fer)
+		end
+		b("Tole", 0, 7, -0.5, 8.7, 0.18, 6.8, if i == 1 then ocre else toile, M.CorrodedMetal, A(-0.38, 0, 0))
+		b("Fond", 0, 4, 2, 8, 8, 0.15, toile, M.Fabric)
+		b("Lit", -2, 0.35, -0.73, 3.4, 0.7, 5.4, bois, M.Wood)
+		b("Couette", -2, 0.91, -1.4, 3.5, 0.48, 4.2, ocre, M.Fabric)
+		b("Oreiller", -2, 1, 1.25, 2.7, 0.6, 1.12, creme, M.Fabric)
+		b("Citerne", 2.55, 2, 0, 4, 2.8, 2.8, "568A91", M.Metal, A(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+		for _, y in { 0.45, 3.55 } do
+			b("Cercle", 2.55, y, 0, 0.2, 2.89, 2.89, fer, M.Metal, A(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+		end
+		b("Groupe", 2.6, 0.84, -2.8, 2.9, 1.68, 1.9, "DA943B")
+		for k = 1, 5 do
+			b("Grille", 2.6, k * 0.21, -3.77, 2, 0.1, 0.07, fer)
+		end
+		b("Corde", 0, 5.8, -3, 8, 0.06, 0.06, fer)
+		for k = 1, 3 do
+			b("Linge", k * 1.63 - 5, 4.74, -3, 1.36, 2.16, 0.09, ({ creme, "628E9B", "BE5841" })[k], M.Fabric)
+		end
+		halo(b("Baladeuse", 2, 5.7, -3, 0.39, 0.78, 0.39, feu, M.Neon), 13, 1.7)
+		b("Brasero", -2, 0.9, -6, 1.8, 2, 2, fer, M.CorrodedMetal, A(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+		halo(
+			b("Braises", -2, 1.81, -6, 0.12, 1.85, 1.85, "FF6A16", M.Neon, A(0, 0, math.pi / 2), Enum.PartType.Cylinder),
+			10,
+			2
+		)
+	end
+	if ancien then
+		ancien:Destroy()
+	end
+	scenes.Parent = nexus
+end
+
+-- Exécuter après le placement de l’Éclair et sa passe de lumière.
+do
+	local spawn = assert(nexus:FindFirstChild("PlayerSpawn", true))
+	local origine = spawn.Position - Vector3.new(-6.8, 0.5, 26.1)
+	local repere = CFrame.new(origine + Vector3.new(37.1, 0, -143.4)) * CFrame.Angles(0, 2.3726, 0)
+	local ancien = nexus:FindFirstChild("Enceinte")
+	if ancien then
+		ancien:Destroy()
+	end
+	local groupe = Instance.new("Model")
+	groupe.Name = "Enceinte"
+	groupe.Parent = nexus
+	local beton, acier, ambre, froid = "485262", "1D2934", "FFAE4B", "BDCFE0"
+	local function bloc(n, x, y, z, w, h, d, c, lum, angle)
+		local p = Instance.new("Part")
+		p.Name = n
+		p.Size = Vector3.new(w, h, d)
+		p.CFrame = repere * CFrame.new(x, y, z) * CFrame.Angles(0, 0, angle or 0)
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Material = if lum
+			then Enum.Material.Neon
+			elseif c == beton then Enum.Material.Concrete
+			else Enum.Material.Metal
+		p.Color = Color3.fromHex(c)
+		p.Parent = groupe
+		return p
+	end
+	local terrasse = nexus:FindFirstChild("Terrasse", true)
+	local sol = if terrasse then terrasse.Position.Y + terrasse.Size.Y / 2 - origine.Y else 4.8
+	for _, s in { -1, 1 } do
+		local x = s * 49
+		bloc("Rempart", s * 48, 17, 37, 96, 34, 6, beton)
+		bloc("Coursive", s * 48, 34, 36, 96, 1.5, 10, acier)
+		for i = 1, 7 do
+			bloc("Contrefort", s * i * 12, 18, 33, 2, 36, 3, acier)
+		end
+		bloc("Mirador", x, 26, 29, 9, 52, 10, beton)
+		bloc("Console", x, 50, 28, 16, 2, 15, acier)
+		bloc("Vigie", x, 54, 28, 13, 6, 12, acier)
+		bloc("Vitrage", x, 54, 21.9, 12, 3, 0.2, "AC7344", true)
+		for i = -1, 1 do
+			bloc("Montant", x + i * 3, 54, 21.6, 0.32, 3.2, 0.35, acier)
+		end
+		bloc("Visiere", x, 57.5, 27, 17, 1, 16, beton)
+		bloc("Antenne", x + s * 5, 63, 29, 0.35, 11, 0.35, acier)
+		bloc("Feu", x + s * 5, 68.6, 29, 0.7, 0.9, 0.7, ambre, true)
+		for _, dx in { -5, 5 } do
+			bloc("Optique", x + dx, 50, 20, 3, 1.6, 1, acier)
+			local phare = bloc("Projecteur", x + dx, 50, 19.4, 2.6, 1.2, 0.2, froid, true)
+			phare.CFrame *= CFrame.Angles(-0.88, 0, 0)
+			local spot = Instance.new("SpotLight")
+			spot.Range = 60
+			spot.Angle = 35
+			spot.Brightness = 2
+			spot.Color = phare.Color
+			spot.Parent = phare
+		end
+		for i = 0, 2 do
+			local bx = s * (23 + i * 10)
+			bloc("Barrage", bx, sol + 1.6, -17, 9, 3.2, 1.6, beton)
+			bloc("Bande", bx, sol + 2, -17.85, 9, 1.4, 0.15, acier)
+			for j = -2, 2 do
+				bloc("Chevron", bx + j * 1.6, sol + 2, -17.96, 0.72, 1.45, 0.1, "DB9234", false, s * 0.45)
+			end
+		end
+		-- Dalles ouvertes sur le vide au-dessus des noyaux des tours sinistrées.
+		local h = if s == 1 then 108 else 84
+		bloc("Ruine", x, h / 2, 80, 31, h, 30, acier)
+		for i = 0, 4 do
+			bloc("Dalle", x + s * i * 2, h + i * 7, 80, 32 - i * 4, 1, 30 - i, beton, false, i == 4 and 0.12 or 0)
+			bloc("Pilier", x + s * 12, h + i * 7 + 3, 72, 1.6, 7, 2, beton)
+			bloc("Noyau", x + s * 7, h + i * 7 + 3, 86, 8, 7, 8, acier)
+		end
+	end
+	-- Réquisition de la publicité la plus visible depuis la place.
+	local cible, score = nil, 0
+	for _, p in nexus:GetDescendants() do
+		if p.Name == "Pub" and p:IsA("BasePart") and p:FindFirstChildOfClass("SurfaceGui") then
+			local v = origine + Vector3.new(0, 5, 0) - p.Position
+			local note = p.CFrame.LookVector:Dot(v.Unit) * math.min(p.Size.X, p.Size.Y) / v.Magnitude
+			if note > score and p.Size.X >= 8 then
+				cible, score = p, note
+			end
+		end
+	end
+	if cible then
+		local gui = cible:FindFirstChildOfClass("SurfaceGui")
+		local old = gui:FindFirstChild("Avis")
+		if old then
+			old:Destroy()
+		end
+		local panneau = Instance.new("Frame")
+		panneau.Name = "Avis"
+		panneau.Position = UDim2.fromScale(0, 0.07)
+		panneau.Size = UDim2.fromScale(1, 0.86)
+		panneau.BackgroundColor3 = Color3.fromHex("10212A")
+		panneau.BorderSizePixel = 0
+		panneau.ZIndex = 80
+		panneau.Parent = gui
+		local function ligne(y, h, t, c, fond)
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, h)
+			l.Position = UDim2.fromScale(0, y)
+			l.Font = Enum.Font.GothamBlack
+			l.TextScaled = true
+			l.Text = t
+			l.TextColor3 = Color3.fromHex(c)
+			l.BackgroundTransparency = if fond then 0 else 1
+			l.BackgroundColor3 = Color3.fromHex(ambre)
+			l.BorderSizePixel = 0
+			l.ZIndex = 81
+			l.Parent = panneau
+		end
+		ligne(0, 0.13, "///   ALERTE   ///", acier, true)
+		ligne(0.18, 0.13, "SECTEUR", froid)
+		ligne(0.31, 0.38, "07", ambre)
+		ligne(0.7, 0.12, "CONTACT PERDU", froid)
+		ligne(0.87, 0.13, "RETOUR INTERDIT", acier, true)
+	end
+end
+
 -- 11. Matériaux de la maquette. Garder les cartes des façades et les
 -- matériaux Roblox des sols, sans substitution globale par MaterialService.
 local texturesEtage = {

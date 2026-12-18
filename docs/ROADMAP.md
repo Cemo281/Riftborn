@@ -1,5 +1,8 @@
 # RIFTBORN : Roadmap
 
+
+> T2c.29a — Premier témoin du dernier refuge testé en R6 le 18 décembre. Restent la validation artistique, les parcours complets et la mesure de performance.
+
 ## Avancement
 
 | Jalon | Nom | Statut | Tâches faites |
