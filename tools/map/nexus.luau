@@ -4305,6 +4305,340 @@ do
 	jardin.Parent = nexus
 end
 
+-- Réparations de fortune et eau prise dans les ornières du refuge.
+do
+	local f = Instance.new("Folder")
+	f.Name = "Ornieres"
+	local rng = Random.new(2918)
+	local F, A = CFrame.new, CFrame.Angles
+	local function trace(cf, nom, w, d, c, m)
+		local p = part(f, Vector3.new(w, 0.02, d), cf, hex(c), m or M.Asphalt)
+		p.Name = nom
+		deco(p)
+		return p
+	end
+	for _, p in nexus:GetDescendants() do
+		if p.Name == "Zebre" and p:IsA("Part") and math.abs(p.Position.Y - P(0, Y_CHAUSSEE, 0).Position.Y) < 0.06 then
+			p.Color = BLANC:Lerp(hex("666977"), rng:NextNumber(0.12, 0.65))
+			if rng:NextNumber() < 0.3 then
+				local z = rng:NextNumber(-2.6, 2.6)
+				for i = 0, 1 do
+					trace(
+						p.CFrame * F(i * 0.49 - 0.25, 0.025 + i * 0.004, z + i * 0.23) * A(0, 0.18, 0),
+						"Eclat",
+						0.62,
+						rng:NextNumber(0.3, 1.15),
+						"444A5A",
+						M.SmoothPlastic
+					)
+				end
+			end
+		end
+	end
+	for _, rue in PLAN.rues do
+		if rue.genre ~= "rue" then
+			continue
+		end
+		for i = 2, #rue.points do
+			local a, b = rue.points[i - 1], rue.points[i]
+			local delta = b - a
+			local dir = delta.Unit
+			local function axe(t)
+				local c = a + dir * t
+				return CFrame.lookAt(V(c.X, Y_CHAUSSEE, c.Y), V(c.X + dir.X, Y_CHAUSSEE, c.Y + dir.Y))
+			end
+			local cote = if i % 2 == 0 then 1 else -1
+			local x = cote * rue.largeur * 0.21
+			local centre = delta.Magnitude * 0.5
+			if a.Magnitude == 0 then
+				centre = delta.Magnitude - 14
+			elseif b.Magnitude == 0 then
+				centre = 14
+			end
+			local base = axe(centre)
+			local patch = base * F(-x, 0.044, 0) * A(0, rng:NextNumber(-0.15, 0.15), 0)
+			trace(patch, "Reprise", 4.4, 6.8, "151621")
+			trace(patch * F(0, 0.006, 0), "Bitume", 4, 6.4, "303240")
+			trace(patch * F(1, 0.011, 3), "Raccord", 1.75, 2.1, "292A34")
+			local trou = base * F(x, 0, -2)
+			for j, c in { "62616A", "13151E", "122035" } do
+				local p = deco(
+					part(
+						f,
+						Vector3.new(0.02, 3.8 - j * 0.5, 5.3 - j * 0.6),
+						trou * F(0.08 * j, 0.042 + j * 0.007, 0) * A(0, 0.11 * j, math.pi / 2),
+						hex(c),
+						if j == 3 then M.Glass else M.Asphalt
+					)
+				)
+				p.Name = "Orniere"
+				p.Shape = Enum.PartType.Cylinder
+				if j == 3 then
+					p.Reflectance = 0.28
+				end
+			end
+			for j = 1, 5 do
+				local ref = trace(
+					trou * F(rng:NextNumber(-0.36, 0.36), 0.073, -1.15 + j * 0.36),
+					"Reflet",
+					rng:NextNumber(0.32, 1.26),
+					rng:NextNumber(0.05, 0.19),
+					if cote > 0 then "39DFFF" else "FF4197",
+					M.Neon
+				)
+				ref.Transparency = rng:NextNumber(0.39, 0.77)
+			end
+			for k = 1, 2 do
+				local joint = base * F(x, 0.058, 0) * A(0, if k == 1 then 0.34 * cote else 1.65 * cote, 0)
+				for j = 1, 6 do
+					local len = rng:NextNumber(0.7, 1.45)
+					local angle = joint * A(0, rng:NextNumber(-0.69, 0.69), 0)
+					trace(angle * F(0, 0, len / 2), "Fissure", 0.23 - j * 0.027, len + 0.07, "0B0B12")
+					joint = joint
+						* F(
+							(angle.LookVector:Dot(joint.RightVector)) * -len,
+							0,
+							angle.LookVector:Dot(joint.LookVector) * len
+						)
+				end
+			end
+		end
+	end
+	local old = nexus:FindFirstChild(f.Name)
+	if old then
+		old:Destroy()
+	end
+	f.Parent = nexus
+end
+
+-- Collages sur la traverse centrale des boutiques condamnées.
+do
+	local patine = nexus.Patine
+	local noms = { "MIO", "REN", "YUNA", "AKI" }
+	local pubs = { "NEON//24", "KIRA FM", "TOKYO X", "SONIC 9" }
+	local total = 0
+	for _, baie in patine:GetChildren() do
+		if baie.Name ~= "Baie" or baie.Position.Y > 110 or (baie.Position - CENTRE_POS).Magnitude > 95 then
+			continue
+		end
+		total += 1
+		local i = (total - 1) % 4 + 1
+		local rose = i % 2 == 0
+		local encre = if rose then "FF337F" else "37E9ED"
+		local p = Instance.new("Part")
+		p.Name = "Placards"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Transparency = 1
+		p.Size = Vector3.new(baie.Size.X, 4, 0.02)
+		p.CFrame = baie.CFrame * CFrame.new(0, -0.75, -0.43)
+		p.Parent = patine
+		local gui = Instance.new("SurfaceGui")
+		gui.CanvasSize = Vector2.new(600, 400)
+		gui.MaxDistance = 56
+		gui.LightInfluence = 0.42
+		gui.Parent = p
+		local function papier(parent, x, y, w, h, angle, c)
+			local f = Instance.new("Frame")
+			f.Position = UDim2.fromOffset(x, y)
+			f.Size = UDim2.fromOffset(w, h)
+			f.Rotation = angle
+			f.BackgroundColor3 = hex(c)
+			f.BorderSizePixel = 0
+			f.Parent = parent
+			return f
+		end
+		local function titre(parent, s, x, y, w, h, c, font)
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Position = UDim2.fromOffset(x, y)
+			t.Size = UDim2.fromOffset(w, h)
+			t.Text = s
+			t.TextScaled = true
+			t.TextColor3 = hex(c)
+			t.Font = font or Enum.Font.GothamBlack
+			t.Parent = parent
+			return t
+		end
+		local x = if rose then 284 else 54
+		local vieux = papier(gui, x - 20, 72, 232, 245, 9, "BB9C74")
+		titre(vieux, "///  2077", 0, 180, 215, 48, "542535")
+		local pub = papier(gui, x, 42, 225, 182, -6, encre)
+		titre(pub, pubs[i], 6, 5, 210, 56, "10142A")
+		titre(pub, "ネオン", 0, 56, 222, 102, "19183C")
+		-- Lambeaux irréguliers sur le millésime de la couche précédente.
+		for j, h in { 35, 17, 8, 46, 26 } do
+			papier(pub, (j - 1) * 44, 170, 44, h + 12, 0, encre)
+			papier(pub, (j - 1) * 44, 178 + h, 44, 6, 0, "E4D9BD")
+		end
+		local avis = papier(gui, if rose then 176 else 234, 145, 145, 185, 7, "E3D8BD")
+		titre(avis, "DISPARU", 3, 2, 139, 35, "A62234")
+		local portrait = titre(avis, "?", 28, 39, 89, 98, "ECE1CD")
+		portrait.BackgroundTransparency = 0
+
+		portrait.BackgroundColor3 = hex("34333D")
+		titre(avis, noms[i], 3, 141, 139, 40, "322C30")
+		titre(
+			gui,
+			if rose then "NO SIGNAL" else "VIVRE!",
+			if rose then 5 else 360,
+			110,
+			225,
+			120,
+			if rose then "40FFF6" else "FF438D",
+			Enum.Font.PermanentMarker
+		).Rotation =
+			-14
+	end
+	patine:SetAttribute("Collages", total)
+end
+
+-- Les caissons en drapeau se lisent dans les deux sens de la rue.
+do
+	local f = Instance.new("Folder")
+	f.Name = "Incendies"
+	local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+	local couleurs = { "29E8FF", "FF408C", "FF473D" }
+	local mots = { "ア\nオ\nイ", "ミ\nラ\nイ", "ヒ\nカ\nリ" }
+	local function bloc(nom, cf, x, y, z, c, mat)
+		local p = deco(part(f, V(x, y, z), cf, hex(c), mat or M.Metal))
+		p.Name = nom
+		return p
+	end
+	local nb, feux = 0, 0
+	for _, r in nexus.Decor.Ville:GetDescendants() do
+		if r.Name ~= "Reflet" or not r:IsA("BasePart") then
+			continue
+		end
+		local w = r.Size.X / 0.65
+		local d = (r.Position - CENTRE_POS).Magnitude
+		if d > 100 or w < 6 then
+			continue
+		end
+		local pub
+		for _, p in r.Parent:GetChildren() do
+			if
+				p.Name == "Pub"
+				and p:IsA("BasePart")
+				and (r.CFrame:PointToObjectSpace(p.Position) - V(0, 21.5, 0.8)).Magnitude < 1
+			then
+				pub = p
+				break
+			end
+		end
+		if pub then
+			-- Rangées de pixels mortes et décalage des canaux sur la dalle.
+			local gui = pub:FindFirstChildOfClass("SurfaceGui")
+			if gui then
+				for i, c in { "080916", "28EEFF", "FF1877", "080916" } do
+					local bande = cadreCouleur(
+						gui,
+						UDim2.fromScale(if i == 3 then 0.35 else 0, ({ 0.24, 0.30, 0.31, 0.76 })[i]),
+						UDim2.fromScale(({ 1, 0.52, 0.65, 1 })[i], ({ 0.055, 0.009, 0.012, 0.02 })[i]),
+						hex(c),
+						0.13
+					)
+					bande.ZIndex = 20
+				end
+			end
+		end
+		if d > 62 and not pub then
+			continue
+		end
+		nb += 1
+		local k = (nb - 1) % 3 + 1
+		local x = (w / 2 - 0.45) * (if nb % 2 == 0 then 1 else -1)
+		local o = r.CFrame * F(x, 0, 1.35)
+		local c = couleurs[k]
+		for _, h in { 11, 19 } do
+			bloc("Console", o * F(0, h, -0.75), 0.36, 0.34, 2.4, "353542")
+		end
+		local cf = o * F(0, 15, -3.45) * A(0, math.pi / 2, 0)
+		local b = bloc("Caisson", cf, 3.8, 10.8, 0.55, "141326")
+		bloc("Tube", cf * F(-1.84, 0.85, 0), 0.13, 8.9, 0.61, c, M.Neon)
+		bloc("Tube", cf * F(1.84, -1, 0), 0.13, 8.6, 0.61, c, M.Neon)
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local g = Instance.new("SurfaceGui")
+			g.Face = face
+			g.CanvasSize = Vector2.new(114, 324)
+			g.LightInfluence = 0
+			g.Brightness = 1.6
+			g.MaxDistance = 145
+			local t = texte(g, mots[k], UDim2.new(), UDim2.fromScale(1, 1), hex(c), Enum.Font.GothamBold)
+			t.TextStrokeTransparency = 1
+			if nb % 2 == 1 then
+				cadreCouleur(g, UDim2.fromScale(0, 0.35), UDim2.fromScale(1, 0.29), hex("090919"), 0.1).ZIndex = 12
+			end
+			g.Parent = b
+		end
+		local a = o * F(0, 21, 0.2)
+		for i = 1, 4 do
+			local u = i / 4
+			local bcf = o * F(0, 21 - u - 4 * u * (1 - u), 0.2 - 3.65 * u)
+			local delta = bcf.Position - a.Position
+			bloc(
+				"Cable",
+				CFrame.lookAt(a.Position + delta / 2, bcf.Position),
+				0.08,
+				0.08,
+				delta.Magnitude + 0.03,
+				"131218"
+			)
+			a = bcf
+		end
+		if pub or feux >= 5 or r.Parent.Corps.Size.Y < 21 then
+			continue
+		end
+		feux += 1
+		local rng = Random.new(572 + feux)
+		local base = r.CFrame * F(0, 16.6, 0.91)
+		local l = math.min(w - 0.35, 13)
+		-- Traînées irrégulières entre le linteau et la corniche.
+		for i = 1, 9 do
+			local h = rng:NextNumber(1.1, math.min(8, r.Parent.Corps.Size.Y - 18))
+			local p = bloc(
+				"Suie",
+				base * F((i - 5) * l / 9, 1.65 + h / 2, -0.01 * i) * A(0, 0, 0.065),
+				l / 8,
+				h,
+				0.06,
+				if i % 3 == 0 then "241E20" else "14121A",
+				M.Concrete
+			)
+			p.Transparency = 0.19
+		end
+		bloc("BaieBrulee", base * F(0, 0, -0.16), l, 5.6, 0.16, "080810", M.SmoothPlastic)
+		bloc("SeuilCalcine", base * F(0, -2.83, -0.27), l, 0.36, 0.83, "342A28", M.Concrete)
+		for i = -2, 2 do
+			local h = rng:NextNumber(0.6, 3)
+			bloc(
+				"MontantTordu",
+				base * F(i * l / 5, 2.8 - h / 2, -0.33) * A(0.16, 0, rng:NextNumber(-0.32, 0.32)),
+				0.16,
+				h,
+				0.19,
+				"514544"
+			)
+			local e = bloc(
+				"Eclat",
+				base * F(i * l / 5, -2.18, -0.34) * A(0, math.pi / 2, 0),
+				0.07,
+				rng:NextNumber(0.55, 1.6),
+				l / 6,
+				"3A5869",
+				M.Glass
+			)
+			e.Shape = Enum.PartType.Wedge
+		end
+	end
+	f:SetAttribute("BaiesBrulees", feux)
+	f:SetAttribute("Caissons", nb)
+	f.Parent = nexus
+end
+
 -- 11. Matériaux de la maquette. Garder les cartes des façades et les
 -- matériaux Roblox des sols, sans substitution globale par MaterialService.
 local texturesEtage = {

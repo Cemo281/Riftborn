@@ -280,3 +280,7 @@ Ouvre un onglet PowerShell dans le dossier `Riftborn`, lance l’agent, puis col
 - **C** : `Charge le skill riftborn-dev. Tu es l'agent du lot C de docs/PARALLELE.md : crée ton worktree et ta branche feat/mouvement, puis fais T2b.5 et T2b.6 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`
 - **D** : `Charge le skill riftborn-dev. Tu es l'agent du lot D de docs/PARALLELE.md : crée ton worktree et ta branche feat/frappe, puis fais T2b.1 à T2b.4 d'une traite. Ne modifie que les fichiers de ton lot et respecte les contrats.`
 - **E** : `Charge le skill riftborn-dev. Tu es l'agent du lot E de docs/PARALLELE.md : crée ton worktree et ta branche feat/impacts, puis fais T2b.7. Ne modifie que les fichiers de ton lot et respecte les contrats.`
+
+## T2c.29d — Shibuya après les incendies
+
+NEXUS (map/asphalte), HABITANTS (map/affiches) et IMMEUBLES (map/incendie) préparent chacun un fragment local tools/map/refuge_<nom de branche sans préfixe>.luau. Le coordinateur (map/neons) assemble les blocs après Patine dans tools/map/nexus.luau, vérifie Studio et tient les documents à jour.

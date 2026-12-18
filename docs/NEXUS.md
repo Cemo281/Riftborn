@@ -302,3 +302,5 @@ Générées par l'Assistant de Studio, rangées dans `MaterialService.AssistantM
 
 Chaque génération a laissé 3 autres propositions (`NexusBeton1` à `3`, etc.), gardées pour essayer une autre version.
 
+
+> T2c.29d — Ornieres ajoute les réparations, les fissures et les reflets stylisés. Patine porte cinq collages. Incendies regroupe cinq baies brûlées et treize enseignes verticales avec des pannes fixes. Aucun de ces décors ne bloque le joueur.

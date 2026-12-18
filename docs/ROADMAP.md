@@ -221,3 +221,5 @@ gantt
 - Raids de boss à 4, Défi de la semaine, PvP
 - Autres Fruits et Échos, XP propre aux Échos
 - Multi : état « à terre » avec réanimation par un partenaire (sinon retour à la vague suivante)
+
+> T2c.29d — Chaussée et néons intégrés. Chargement R6 et calcul du chemin sans saut vers la forge vérifiés. Restent les parcours complets et la mesure des performances de T2c.29.
