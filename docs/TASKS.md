@@ -149,6 +149,25 @@ stateDiagram-v2
   - Dépend de : T2.7, T2.8, T2.9 (et idéalement M2b, qui change la puissance du joueur)
   - Contenu : jouer les vagues 1 à 20 (avec la commande de debug) et ajuster les chiffres.
   - Test : vagues 1 à 20 jouables, difficiles à la fin ; aucune erreur dans l'Output.
+  - **En pause (2026-12-18), à reprendre plus tard** (le développeur préfère finir le Nexus d'abord). Le travail est sur la branche `feat/equilibrage`, **pas dans `main`** : les chiffres du jeu n'ont pas changé.
+  - Objectifs (brief du cerveau) : vagues 1-4 faciles, 5 (Brisecoque) premier vrai défi, 10 (Vortex) dur sans stats, 15-20 difficiles même avec les points gagnés ; la Vitalité ne doit pas rendre le jeu trivial ; penser au solo et à 2-4 joueurs.
+  - Simulation (`tools/equilibrage/simulation.py`) : un joueur qui enchaîne les vagues 1 à 20 finit **niveau 10, 27 points** (points au début des vagues 5 / 10 / 15 / 20 : 3, 12, 18, 24). Avec les chiffres de `main`, les dernières vagues sont surtout des sacs à PV : Vortex à la vague 20 = 3 936 PV, soit **316 coups d'Épée** (≈ 2 min 30 sans s'arrêter), vague 20 entière ≈ 8 000 PV, alors que les dégâts ennemis n'y sont que ×2,1. Un point de Vitalité (+5 % de PV) vaut 2,5 fois un point de Force (+2 % de dégâts).
+  - Méthode de mesure (scripts dans `tools/equilibrage/`) : enregistreur côté Server (durée, PV perdus, mort, ennemis restants, qui fait les dégâts) + bot « joueur moyen » côté Client (va vers les sbires, frappe au rythme maximal, recule après chaque combo, sort des zones signalées par les boss, sans courir ni esquiver). Ce bot est **faible** : ≈ 9 dégâts/s réels à la vague 1 au lieu de 25. Hypothèse retenue : un humain fait 1,5 à 2 fois mieux ; à vérifier au test du développeur (T2b.8). Profils : A = sans stats ; B = points attendus, moitié Force / moitié Vitalité ; plus « tout Vitalité » et « tout Force » à la vague 20.
+  - **Avant (chiffres de `main`), bot moyen :**
+
+    | Vague | A (sans stats) | B (points attendus) |
+    |---|---|---|
+    | 1 | gagnée, 15 s, 32 PV perdus sur 100 | – |
+    | 5 | morte à 25 s, 5 ennemis sur 8 restants | 3F/3V : morte à 22 s, 2/8 restants |
+    | 10 | morte à 12 s, 13/13 restants | 6F/6V : morte à 26 s, 7/13 restants |
+    | 15 | – | 9F/9V : morte à 24 s, 14/18 restants |
+    | 20 | – | 12F/12V : morte à 12 s, 23/23 ; tout Vitalité (220 PV) : 14 s ; tout Force : 12 s |
+
+    Ce qui tue : surtout la pression des sbires (Pirates et Mousses, jusqu'à 10 en vie, coups au contact sans préavis), plus que les boss ; puis la mêlée de Brisecoque et du Vortex quand ils arrivent au contact. Les vagues 1-4 enchaînées passent (32 à 64 % des PV perdus par vague) mais on arrive à la 5 avec ~50 PV, car les joueurs vivants ne sont pas soignés entre deux vagues.
+  - **Réglage 1** (mesuré, encore trop dur) : `MAX_ALIVE` 10 → 6 ; PV +7 %/vague ; dégâts +5 %/vague ; Pirate dégâts 8 → 6 et cooldown 1,5 → 1,8 ; Mousse dégâts 5 → 4 ; Brisecoque 400 → 350 PV ; Vortex 1 200 → 900 PV ; Force 2 → 3 % par point. Bot : A meurt vague 5 (4/8 restants) ; B meurt vague 5 (6/8), vague 10 à 40 s (8/13), vague 15 (15/18), vague 20 (20/23) ; tout Vitalité meurt vague 20 en 17 s (sous le Vortex).
+  - **Réglage 2** (dans la branche, mesure **incomplète**) : réglage 1 + PV +5 %/vague ; Brisecoque dégâts 12 → 10 et cooldown 1,6 → 2 ; Vortex dégâts 15 → 12, onde de choc 35 → 30 ; Brute dégâts 18 → 15. Premiers résultats : A meurt vague 5 à 32 s (3/8 restants) ; B meurt vague 15 (16/18) ; vague 20 tout Vitalité (21/23) et tout Force (22/23) meurent. Plusieurs lignes de cette série sont fausses (« Pause en 1-3 s », défaut du lanceur de séries, voir l'en-tête de `bot_client.luau`).
+  - Hors du périmètre de T2.10 (code de service), à confier à une autre tâche : (1) **aucune mise à l'échelle selon le nombre de joueurs** : à 4, les dégâts sont ×4 et les vagues deviennent faciles (piste : PV des ennemis × (1 + 0,5 × (joueurs − 1)) dans `WaveService`) ; (2) **pas de soin entre deux vagues** pour les joueurs vivants (seuls les morts réapparaissent) ; la régénération par défaut de Roblox donne 1 % des PV max par seconde.
+  - Pour reprendre : `git rebase origin/main` dans `..\Riftborn-equilibrage` ; corriger le lanceur de séries ; mesurer de nouveau le réglage 2 ; si le bot meurt encore à la vague 5 sans stats, alléger encore la pression des sbires (dégâts de base ou `MAX_ALIVE` 5) plutôt que les PV ; écrire le tableau final ; faire juger le ressenti au développeur (T2b.8). En Studio, les tests sauvegardent vraiment la progression : noter la sauvegarde avant et la remettre depuis un Play sans y toucher (l'écriture depuis le mode Edit est refusée).
 
 - [x] **T2.11 : Les vagues se jouent dans la Ville envahie**
   - Scripts : `ServerScriptService.Services.WaveService` (et `ServerScriptService.Main` si besoin)

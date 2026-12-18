@@ -17,7 +17,7 @@ export type StatInfo = {
 }
 
 local STATS: { StatInfo } = {
-	{ id = "Force", displayName = "Force", effect = "+%s %% de dégâts des armes", perPoint = 2 },
+	{ id = "Force", displayName = "Force", effect = "+%s %% de dégâts des armes", perPoint = 3 },
 	{ id = "Vitalite", displayName = "Vitalité", effect = "+%s PV max", perPoint = 5 },
 	{ id = "Agilite", displayName = "Agilité", effect = "+%s %% de vitesse", perPoint = 0.5, cap = 25 },
 	{ id = "Esprit", displayName = "Esprit", effect = "Puissance de l'Écho (bientôt)", perPoint = 0 },

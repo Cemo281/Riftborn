@@ -12,7 +12,7 @@ local Waves = {
 	FIRST_WAVE_DELAY = 5, -- secondes avant la vague 1
 	PAUSE_DURATION = 5, -- secondes entre deux vagues
 	SPAWN_INTERVAL = 0.6, -- secondes entre deux apparitions
-	MAX_ALIVE = 10, -- ennemis en vie en même temps (les autres attendent)
+	MAX_ALIVE = 6, -- ennemis en vie en même temps (les autres attendent)
 }
 
 -- Nombre d'ennemis : 3 à la vague 1, +1 par vague, 25 au maximum.
@@ -20,10 +20,10 @@ local BASE_COUNT = 3
 local COUNT_PER_WAVE = 1
 local MAX_COUNT = 25
 
--- Chaque vague ajoute 12 % de PV et 6 % de dégâts (vague 20 : PV x3,3 ; dégâts x2,1).
+-- Chaque vague ajoute 5 % de PV et 5 % de dégâts (vague 20 : x1,95). Réglage en cours (T2.10).
 -- La formule continue après la vague 20 : la difficulté monte sans fin.
-local HEALTH_PER_WAVE = 0.12
-local DAMAGE_PER_WAVE = 0.06
+local HEALTH_PER_WAVE = 0.05
+local DAMAGE_PER_WAVE = 0.05
 
 -- Boss : mini-boss aux vagues 5, 15, 25… et boss aux vagues 10, 20, 30…
 local MINIBOSS = "Brisecoque"
