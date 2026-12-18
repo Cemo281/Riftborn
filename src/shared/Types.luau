@@ -73,6 +73,19 @@ export type EnemyConfig = {
 	vortex: VortexConfig?, -- Capitaine Vortex
 }
 
+-- M3 : données d'un joueur, sauvegardées par DataService (clé "Player_<UserId>").
+-- Ajouter un champ = incrémenter `version` et écrire sa migration dans DataService.
+export type StatId = "Force" | "Esprit" | "Energie" | "Vitalite" | "Agilite"
+
+export type PlayerData = {
+	version: number, -- 1
+	level: number, -- 1 au départ
+	xp: number, -- XP dans le niveau en cours
+	gold: number,
+	points: number, -- points de stats pas encore dépensés
+	stats: { [StatId]: number }, -- points dépensés dans chaque stat (0 au départ)
+}
+
 export type WaveConfig = {
 	wave: number,
 	enemies: { [string]: number }, -- clé de l'ennemi -> nombre

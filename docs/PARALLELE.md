@@ -1,5 +1,29 @@
 # RIFTBORN : Travail en parallèle
 
+## Tour 9 : M3 Progression (2026-12-18)
+
+Le Nexus est en pause : le développeur recalcule le plan de la ville dans un troisième terminal (ne pas toucher `tools/map/`, `maquette/` ni `docs/NEXUS.md`). La passe locale v65 du 17/12 est rangée sur la branche `archive/nexus-v65-passe-locale`.
+
+| Lot | Branche | Tâches | Fichiers du lot (les seuls qu'il modifie) | Studio |
+|---|---|---|---|---|
+| **S : Sauvegarde et HUD** | `feat/sauvegarde` | T3.1 → T3.2 → T3.3 | `DataService`, `HudController`, `EnemyAI`, `Main` serveur (ligne de DataService) | Moyen |
+| **X : XP et stats** | `feat/progression` | T3.4 → T3.5 → T3.6 | `Data/Progression`, `Data/Enemies`, `Types` (bloc `EnemyConfig`), `ProgressionService`, `EnemyService`, `CombatService` (calcul des dégâts du joueur), `CharacterService`, `MovementController`, `MovementService`, `StatsController`, `Main` serveur et client (leurs lignes) | Moyen |
+
+Prérequis déjà dans `main` : `Types.PlayerData` / `StatId` et les Remotes `PlayerDataChanged`, `AllocateStat`, `ResetStats`.
+
+**Contrat `DataService` (S l'écrit, X ne fait que l'appeler)** :
+```lua
+DataService.get(player): PlayerData?            -- nil tant que les données ne sont pas chargées
+DataService.update(player, fn: (PlayerData) -> ())  -- modifie, marque à sauvegarder, envoie PlayerDataChanged
+DataService.Loaded: RBXScriptSignal              -- (player, data) une fois les données chargées
+```
+X code d'abord contre ce contrat (S est le plus court et arrive avant) ; si S n'est pas encore dans `main`, X écrit un faux `DataService` local pour ses tests, **sans le commiter**. `Main` serveur : `DataService.init()` juste après `Remotes.init()`, puis `ProgressionService.init()` après `CharacterService.init()` ; conflit éventuel d'une ligne à régler au rebase.
+
+**Contrat `Zone`** : `EnemyAI` (S) ne cible que les joueurs dont l'attribut `Zone == "Mission"` ; les récompenses (X) vont aux joueurs dont `Zone == "Mission"` au moment de la mort de l'ennemi.
+
+**Messages** : le développeur ne veut être dérangé que pour un vrai choix de jeu ; décide seul le reste selon `docs/GDD.md` et les chiffres de `TASKS.md`. Fin de lot : « Lot S fini » / « Lot X fini » au cerveau. Pas de publication de la place sans l'accord du développeur.
+
+---
 ## Tour 8 : reconstruction du Nexus de zéro (2026-12-17)
 
 Demande du développeur : ne pas importer la maquette, recréer le Nexus de zéro avec ce qu'elle nous apprend, et corriger ses défauts. Les lots U (T2c.22, code de jeu) et V (T2c.23, crépuscule) du tour 7 restent valables et passent dans `main`. Le lot T est remplacé par les 3 lots ci-dessous. DA : skill `da-riftborn`. Lecture : `maquette/README.md`, `maquette/docs/HANDOFF.md`, les 4 `*Soir.jpg`, `maquette/tools/map/*.luau` (pour comprendre, pas pour copier).

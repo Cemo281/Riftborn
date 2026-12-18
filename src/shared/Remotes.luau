@@ -13,6 +13,9 @@ local EVENT_NAMES = {
 	"AttackRequest", -- C -> S : le joueur veut attaquer
 	"DamageDealt", -- S -> C : afficher un nombre de dégâts
 	"DashRequest", -- C -> S : le joueur esquive (le serveur valide et rend invincible)
+	"PlayerDataChanged", -- S -> C : copie des données du joueur (niveau, XP, or, points, stats), envoyée à chaque changement
+	"AllocateStat", -- C -> S : (statId, nombre) dépenser des points de stats
+	"ResetStats", -- C -> S : remettre les stats à zéro (rend tous les points)
 }
 
 local FOLDER_NAME = "Remotes"
