@@ -2,7 +2,9 @@
 
 ## Tour 10 : le Nexus « l'Éclair » (2026-12-18, en même temps que le tour 9)
 
-Le développeur a choisi un nouveau plan, plus simple, pour qu'on ne se perde plus au Nexus : **l'Éclair** (tâches T2c.27 à T2c.29). Le plan Bas-Fonds du tour 8 est abandonné ; ses lieux et ses bâtiments Blender sont gardés et déplacés. Un seul agent (lot **N**, branche `map/nexus-eclair`, worktree `../Riftborn-eclair`) : il est le seul à toucher `tools/map/`, `docs/NEXUS.md` et la carte dans la place. Les lots S et X (tour 9) ne touchent qu'au code de `src/`, donc pas de conflit de fichiers ; le verrou Studio est partagé entre les trois.
+Le développeur a choisi un nouveau plan, plus simple, pour qu'on ne se perde plus au Nexus : **l'Éclair** (tâches T2c.27 à T2c.29). Le plan Bas-Fonds du tour 8 est abandonné ; ses lieux et ses bâtiments Blender sont gardés et déplacés. Un seul agent (lot **N**, branche `map/nexus-eclair`, worktree `../Riftborn-eclair`) : il est le seul à toucher `tools/map/`, `docs/NEXUS.md` et la carte dans la place.
+
+**Revu le 2026-12-18 (style Shibuya)** : un second agent, lot **K** (terminal IMMEUBLES, branche `map/kit-shibuya`, worktree `../Riftborn-kit-shibuya`), fait T2c.30 : le kit d'immeubles dans Blender, son import dans `ServerStorage.DecorModels.Nexus.KitShibuya` et sa sous-partie de `docs/NEXUS.md` § 8. Il ne touche pas à `tools/map/nexus.luau`. Le lot N fait T2c.28 (chemins, avec des volumes provisoires) puis pose le kit dès qu'il est livré, puis T2c.29. **Contrat du kit** : pivot en bas, au milieu, devant, −Z vers la rue ; tailles, ancres et types de pièces dans `Riftborn-modeles/nexus/kit-shibuya/modules.json` ; cotes du gabarit de T2c.28. K envoie « Kit livré » au lot N et au cerveau. Les lots S et X (tour 9) ne touchent qu'au code de `src/`, donc pas de conflit de fichiers ; le verrou Studio est partagé entre les trois.
 
 ---
 
