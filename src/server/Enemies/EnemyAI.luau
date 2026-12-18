@@ -27,6 +27,11 @@ local PATH_REFRESH = 1 -- secondes entre deux calculs de chemin
 local PATH_GOAL_MOVED = 6 -- recalcul si le joueur s'est éloigné de plus de 6 studs du but
 local WAYPOINT_REACHED = 3 -- un point du chemin est atteint à moins de 3 studs (à plat)
 local STUCK_TIME = 1.5 -- secondes sans avancer d'1 stud avant de sauter et recalculer
+-- Au-delà, un joueur n'est pas dans la même map que l'ennemi (par exemple un personnage qui vient
+-- de réapparaître au Nexus avant d'être posé sur la place de la mission) : il est ignoré.
+local MAX_TARGET_DISTANCE = 1000 -- maps de mission : ~4 000 studs du Nexus, points d'apparition à 320 au plus
+-- Longueur maximale du rayon de `hasClearLine` (Roblox refuse un shapecast de plus de 1024 studs).
+local MAX_CLEAR_LINE = 500
 
 -- Ce qu'un ennemi sait de lui-même pendant sa vie.
 export type Brain = {
@@ -78,6 +83,18 @@ function EnemyAI.isAlive(brain: Brain): boolean
 	return brain.humanoid.Health > 0 and brain.model.Parent ~= nil
 end
 
+-- Cette cible peut-elle encore être visée depuis `from` ? Joueur de la mission (`Zone = "Mission"`),
+-- vivant, personnage en place et dans la même map (à moins de MAX_TARGET_DISTANCE).
+function EnemyAI.isValidTarget(target: Humanoid, targetRoot: BasePart, from: Vector3): boolean
+	local character = target.Parent
+	local player = character and Players:GetPlayerFromCharacter(character)
+	return player ~= nil
+		and player:GetAttribute("Zone") == "Mission"
+		and target.Health > 0
+		and targetRoot.Parent == character
+		and (targetRoot.Position - from).Magnitude <= MAX_TARGET_DISTANCE
+end
+
 -- Renvoie le joueur vivant le plus proche de `from` : son Humanoid, sa racine et la distance.
 -- Seuls les joueurs de la mission (`Zone = "Mission"`) sont visés : ceux du Nexus sont ignorés.
 function EnemyAI.findNearestPlayer(from: Vector3): (Humanoid?, BasePart?, number)
@@ -86,13 +103,10 @@ function EnemyAI.findNearestPlayer(from: Vector3): (Humanoid?, BasePart?, number
 	local bestDistance = math.huge
 
 	for _, player in Players:GetPlayers() do
-		if player:GetAttribute("Zone") ~= "Mission" then
-			continue
-		end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		if humanoid and root and root:IsA("BasePart") and EnemyAI.isValidTarget(humanoid, root, from) then
 			local distance = (root.Position - from).Magnitude
 			if distance < bestDistance then
 				bestHumanoid, bestRoot, bestDistance = humanoid, root, distance
@@ -123,6 +137,9 @@ local function hasClearLine(brain: Brain, targetRoot: BasePart): boolean
 	local offset = Vector3.new(targetRoot.Position.X - from.X, 0, targetRoot.Position.Z - from.Z)
 	if offset.Magnitude < 1 then
 		return true
+	end
+	if offset.Magnitude > MAX_CLEAR_LINE then
+		return false -- trop loin pour un seul rayon : on passe par le chemin calculé
 	end
 	-- Un rayon « épais » à hauteur de hanches : la largeur du corps compte.
 	return workspace:Spherecast(from, 1.5, offset, params) == nil
@@ -190,6 +207,11 @@ end
 -- Un pas de comportement normal : poursuivre la cible, ou la frapper si elle est à portée.
 function EnemyAI.chaseStep(brain: Brain, target: Humanoid?, targetRoot: BasePart?, distance: number)
 	local humanoid, root, config = brain.humanoid, brain.root, brain.config
+	-- La cible est revérifiée à chaque pas : un boss peut la garder d'un pas à l'autre,
+	-- et le joueur a pu rentrer au Nexus entre-temps.
+	if target and targetRoot and not EnemyAI.isValidTarget(target, targetRoot, root.Position) then
+		target, targetRoot = nil, nil
+	end
 	if target and targetRoot then
 		if distance <= config.attackRange then
 			humanoid:MoveTo(root.Position) -- au contact : on s'arrête

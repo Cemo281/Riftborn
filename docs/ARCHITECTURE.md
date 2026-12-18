@@ -187,9 +187,11 @@ sequenceDiagram
 
 ## 5. Données joueur sauvegardées (DataStore)
 
-- DataStore : `RiftbornPlayerData_v1`, clé : `player_<UserId>`
-- Écriture avec `UpdateAsync` dans un `pcall`, à la sortie du joueur, toutes les 2 minutes et dans `game:BindToClose`.
-- Le champ `version` permet de migrer les anciennes sauvegardes quand le schéma change.
+- DataStore : `Riftborn_v1`, clé : `Player_<UserId>` (format : `Types.PlayerData`).
+- Lecture au `PlayerAdded` (`GetAsync`, `pcall`, 3 essais). Écriture avec `UpdateAsync` dans un `pcall`, à la sortie du joueur, toutes les 60 s si modifié et dans `game:BindToClose`.
+- Lecture impossible (Studio sans accès aux API, panne) : données par défaut, jamais sauvegardées (on n'écrase pas une sauvegarde illisible).
+- Le champ `version` permet de migrer les anciennes sauvegardes quand le schéma change (`MIGRATIONS` dans `DataService`).
+- Les autres services passent par `DataService.get` / `DataService.update` / `DataService.Loaded` ; chaque `update` envoie une copie au client (`PlayerDataChanged`).
 
 ```lua
 {

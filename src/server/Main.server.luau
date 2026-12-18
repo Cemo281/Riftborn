@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local DataService = require(ServerScriptService.Services.DataService)
 local CharacterService = require(ServerScriptService.Services.CharacterService)
 local CombatService = require(ServerScriptService.Services.CombatService)
 local EnemyService = require(ServerScriptService.Services.EnemyService)
@@ -20,6 +21,7 @@ local TrainingService = require(ServerScriptService.Services.TrainingService)
 
 -- Les Remotes d'abord : les services et les clients en ont besoin.
 Remotes.init()
+DataService.init()
 CharacterService.init()
 CombatService.init()
 MovementService.init()

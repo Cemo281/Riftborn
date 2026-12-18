@@ -7,7 +7,10 @@
 	- en haut au centre : VAGUE 7 dans un petit cadre anguleux, et dessous « 12 ennemis »
 	  ou « Vague suivante dans 4 » ;
 	- défaite : grand MISSION ÉCHOUÉE en rouge, la vague atteinte et « Retour au Nexus… » ;
-	- barre de PV au-dessus des ennemis.
+	- barre de PV au-dessus des ennemis ;
+	- en bas au centre (partout, Nexus compris) : niveau en police FAILLE, barre d'XP et or,
+	  mis à jour par `PlayerDataChanged` ; le niveau qui monte fait gonfler le chiffre et
+	  annonce « NIVEAU SUPÉRIEUR ».
 
 	Le HUD des vagues est caché au Nexus : il s'affiche quand l'attribut `Zone` du joueur vaut
 	"Mission", ou, sans attribut (avant les portails de mission), dès qu'une partie est en cours.
@@ -17,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local HudController = {}
@@ -264,8 +268,234 @@ local function createWaveHud()
 	end)
 end
 
+----------------------------------------------------------------------
+-- Progression : niveau, barre d'XP et or, en bas au centre de l'écran
+----------------------------------------------------------------------
+
+local MAX_LEVEL = 100
+
+-- XP à gagner pour passer le niveau `level`. La courbe est dans Data/Progression (T3.4) ;
+-- en attendant, même formule : arrondi(50 × n^1,5).
+local function xpForLevel(level: number): number
+	local progression = ReplicatedStorage.Shared.Data:FindFirstChild("Progression")
+	local data: any = progression and require(progression :: ModuleScript)
+	local fn = data and (data.xpForLevel or data.xpPourNiveau)
+	if type(fn) == "function" then
+		return fn(level)
+	end
+	return math.floor(50 * level ^ 1.5 + 0.5)
+end
+
+-- 12345 -> « 12 345 » (espace fine insécable entre les milliers).
+local function formatNumber(value: number): string
+	local digits = tostring(math.floor(math.max(0, value)))
+	local groups = {}
+	local first = #digits % 3
+	if first > 0 then
+		table.insert(groups, digits:sub(1, first))
+	end
+	for i = first + 1, #digits, 3 do
+		table.insert(groups, digits:sub(i, i + 2))
+	end
+	return table.concat(groups, "\u{202F}")
+end
+
+local function createProgressionHud()
+	local screen = new("ScreenGui", {
+		Name = "ProgressionHud",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 4,
+		Enabled = false, -- montré quand l'écran titre est fermé et les données arrivées
+	})
+
+	-- Sous la barre d'esquive (MovementController, à 90 px du bas).
+	local root = new("Frame", {
+		Name = "Progression",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.fromOffset(400, 58),
+	}, screen)
+
+	-- Niveau : petit cadre anguleux à gauche, chiffre en police FAILLE.
+	local levelBox, levelContent = UiStyle.panel(root, {
+		name = "Niveau",
+		size = UDim2.fromOffset(74, 58),
+		cut = 10,
+		border = Colors.Violet,
+	})
+	UiStyle.text(levelContent, "NIV.", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 5),
+		Size = UDim2.new(1, -16, 0, 12),
+		FontFace = UiStyle.Fonts.BodyBold,
+		TextColor3 = Colors.Muted,
+	})
+	local levelScale = new("UIScale", { Scale = 1 })
+	local levelLabel = UiStyle.title(levelContent, "1", {
+		Name = "Valeur",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 7),
+		Size = UDim2.new(1, -14, 0, 28),
+	}, { glow = Colors.Violet })
+	levelScale.Parent = levelContent
+
+	-- Barre d'XP et or, à droite du niveau.
+	local right = new("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(84, 0),
+		Size = UDim2.new(1, -84, 1, 0),
+	}, root)
+
+	local xpText = UiStyle.text(right, "", {
+		Name = "XP",
+		Position = UDim2.fromOffset(2, 6),
+		Size = UDim2.new(0.6, 0, 0, 16),
+		FontFace = UiStyle.Fonts.BodyBold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextStrokeTransparency = 0.5,
+		TextStrokeColor3 = Colors.Void,
+	})
+
+	local goldText = UiStyle.text(right, "0", {
+		Name = "Or",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -20, 0, 4),
+		Size = UDim2.new(0.4, -24, 0, 19),
+		FontFace = UiStyle.Fonts.BodyBold,
+		TextColor3 = Color3.fromHex("FFC94D"),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextStrokeTransparency = 0.4,
+		TextStrokeColor3 = Colors.Void,
+	})
+	-- Pièce : un losange doré à droite du montant.
+	UiStyle.diamond(right, 10, Color3.fromHex("FFC94D"), { Position = UDim2.new(1, -8, 0, 14) })
+
+	local barBack = new("Frame", {
+		Name = "BarreXP",
+		BackgroundColor3 = Colors.Void,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 30),
+		Size = UDim2.new(1, 0, 0, 14),
+	}, right)
+	new("UIStroke", { Color = Colors.Cyan, Thickness = 1, Transparency = 0.35 }, barBack)
+	local barFill = new("Frame", {
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0, 1),
+	}, barBack)
+	new("UIGradient", { Color = ColorSequence.new(Colors.Violet, Colors.Cyan) }, barFill)
+	-- Reflet clair en haut de la barre, comme un tube.
+	new("Frame", {
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.75,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 3),
+	}, barFill)
+
+	-- Annonce « NIVEAU SUPÉRIEUR » au-dessus de la barre.
+	local banner = UiStyle.title(screen, "Niveau supérieur", {
+		Name = "NiveauSuperieur",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -122),
+		Size = UDim2.fromOffset(360, 34),
+		Visible = false,
+	}, { gradient = UiStyle.Gradients.Sunset, glow = Colors.Pink })
+
+	screen.Parent = player:WaitForChild("PlayerGui")
+
+	local shownLevel: number? = nil
+	local bannerToken = 0
+
+	local function levelUp()
+		-- Le chiffre gonfle puis revient, le cadre flashe, l'annonce glisse puis s'efface.
+		levelScale.Scale = 1.7
+		TweenService:Create(levelScale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale = 1,
+		}):Play()
+		local fill = levelBox:FindFirstChild("Fond")
+		if fill then
+			UiStyle.setFill(fill, Colors.Magenta, 0)
+			task.delay(0.12, function()
+				UiStyle.setFill(fill, Colors.Void, UiStyle.PANEL_TRANSPARENCY)
+			end)
+		end
+		bannerToken += 1
+		local token = bannerToken
+		banner.Position = UDim2.new(0.5, 0, 1, -122)
+		banner.TextTransparency = 0
+		banner.Visible = true
+		UiStyle.slideIn(banner, Vector2.new(0, 18), 0.35)
+		task.delay(2.2, function()
+			if token ~= bannerToken then
+				return
+			end
+			local fade = TweenService:Create(banner, TweenInfo.new(0.5), { TextTransparency = 1 })
+			fade.Completed:Once(function()
+				if token == bannerToken then
+					banner.Visible = false
+				end
+			end)
+			fade:Play()
+		end)
+	end
+
+	local function show(data: any)
+		if type(data) ~= "table" then
+			return
+		end
+		local level = tonumber(data.level) or 1
+		local xp = tonumber(data.xp) or 0
+		local gold = tonumber(data.gold) or 0
+
+		levelLabel.Text = tostring(level)
+		goldText.Text = formatNumber(gold)
+		local ratio: number
+		if level >= MAX_LEVEL then
+			xpText.Text = "XP MAX"
+			ratio = 1
+		else
+			local needed = xpForLevel(level)
+			xpText.Text = ("%s / %s XP"):format(formatNumber(xp), formatNumber(needed))
+			ratio = if needed > 0 then math.clamp(xp / needed, 0, 1) else 0
+		end
+
+		if shownLevel and level > shownLevel then
+			-- La barre finit de se remplir, puis repart du début du nouveau niveau.
+			TweenService:Create(barFill, TweenInfo.new(0.18), { Size = UDim2.fromScale(1, 1) }):Play()
+			task.delay(0.2, function()
+				barFill.Size = UDim2.fromScale(0, 1)
+				TweenService:Create(barFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
+					Size = UDim2.fromScale(ratio, 1),
+				}):Play()
+			end)
+			levelUp()
+		else
+			TweenService:Create(barFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
+				Size = UDim2.fromScale(ratio, 1),
+			}):Play()
+		end
+		shownLevel = level
+	end
+
+	local received = false
+	local function updateVisible()
+		screen.Enabled = received and player:GetAttribute("TitreFerme") == true
+	end
+	player:GetAttributeChangedSignal("TitreFerme"):Connect(updateVisible)
+
+	Remotes.get("PlayerDataChanged").OnClientEvent:Connect(function(data)
+		received = true
+		show(data)
+		updateVisible()
+	end)
+end
+
 function HudController.init()
 	createWaveHud()
+	createProgressionHud()
 
 	local enemies = workspace:WaitForChild("Enemies")
 	enemies.ChildAdded:Connect(addHealthBar)

@@ -450,11 +450,11 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
   - Scripts : `ServerScriptService.Services.DataService`, `ServerScriptService.Main` (une ligne d'init)
   - Contenu : clé `Player_<UserId>` dans le DataStore `Riftborn_v1` ; chargement au `PlayerAdded` avec `pcall` et 3 essais ; sauvegarde par `UpdateAsync` au départ du joueur, toutes les 60 s si modifié, et dans `BindToClose` ; champ `version` et fonction de migration ; données par défaut si le DataStore est inaccessible (Studio sans accès aux API) **sans jamais écraser** une sauvegarde qu'on n'a pas pu lire. API du contrat (voir PARALLELE) ; chaque `update` renvoie une copie au client par `PlayerDataChanged`.
   - Test : en Play avec l'accès aux API, changer l'or, quitter, relancer : l'or revient ; sans accès : partie jouable, avertissement unique dans l'Output.
-- [ ] **T3.2 : HUD niveau, XP et or**
+- [x] **T3.2 : HUD niveau, XP et or**
   - Scripts : `StarterPlayerScripts.Controllers.HudController`
   - Contenu : niveau, barre d'XP et or en bas de l'écran, style `UiStyle` (police FAILLE pour le niveau), mis à jour par `PlayerDataChanged` ; petite animation quand le niveau monte.
   - Test : un `DataService.update` côté serveur change aussitôt l'affichage ; aucune erreur.
-- [ ] **T3.3 : Correctif : un ennemi poursuit un joueur resté au Nexus**
+- [x] **T3.3 : Correctif : un ennemi poursuit un joueur resté au Nexus**
   - Scripts : `ServerScriptService.Enemies.EnemyAI`
   - Contenu : « Attempt to shapecast with distance 2159 (max 1024) » dans `hasClearLine` (appelé par `moveToward` et `chaseStep`). Ne viser que les joueurs dont `Zone == "Mission"`, revérifier la cible à chaque pas, et borner la distance du shapecast.
   - Test : un joueur en mission et un autre au Nexus (deux personnages en Play, ou un faux joueur) : aucun ennemi ne cible celui du Nexus, aucune erreur.
