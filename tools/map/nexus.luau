@@ -1142,8 +1142,9 @@ end)
 -- au bord de la place ronde. Hauts des surfaces : chaussée −0,3 (bordure de trottoir), trottoirs et places 0.
 local Y_CHAUSSEE, Y_TROTTOIR, Y_PLACE, Y_PARVIS, Y_VENELLE = -0.3, 0, 0.02, 0.04, 0.03
 local SOL = {
-	chaussee = hex("252934"), bordure = hex("6A6E76"), trottoir = hex("4A4E58"), place = hex("3C3F4A"),
-	parvis = hex("44464F"), venelle = hex("34363F"), base = hex("3A3D46"),
+	-- Shibuya (2026-12-18) : asphalte mouillé très sombre, trottoirs et bordures clairs
+	chaussee = hex("444A5A"), bordure = hex("B9BEC8"), trottoir = hex("8A909C"), place = hex("8A909C"),
+	parvis = hex("9A9FAA"), venelle = hex("4A4F5C"), base = hex("6E7480"),
 }
 -- triangle droit horizontal : R = angle droit, A et B les autres sommets ; haut de la dalle à y (repère Nexus)
 local function triangleDroit(parent: Instance, R: Vector2, A: Vector2, B: Vector2, y: number, ep: number, couleur: Color3, mat: Enum.Material)
@@ -1290,7 +1291,51 @@ local function reverbere(parent: Instance, pied: Vector2, versRue: Vector2, coul
 	spot.Brightness = 2.4
 	spot.Shadows = false
 	spot.Parent = verre
+	-- flaque de lumière au sol sous la tête (le sol mouillé la renvoie)
+	local flaque = cylindre(m, 0.02, 9, cf * CFrame.new(0, Y_CHAUSSEE - Y_TROTTOIR + 0.04, -3.2), c, M.Neon)
+	flaque.Transparency = 0.8
+	flaque.Name = "Flaque"
+	deco(flaque)
 	return m
+end
+
+-- Passage piéton : on marche de A vers B ; barres blanches de `l` de long (perpendiculaires à la marche),
+-- 1,1 de large tous les 2,2. Peint sur la surface de haut y.
+local BLANC = hex("E9ECF2")
+local function zebre(parent: Instance, A: Vector2, B: Vector2, l: number, y: number)
+	local d = B - A
+	local n = math.floor(d.Magnitude / 2.2)
+	if n < 1 then
+		return
+	end
+	local t = d.Unit
+	local debut = A + t * ((d.Magnitude - (n - 1) * 2.2) / 2)
+	for k = 0, n - 1 do
+		local c = debut + t * (k * 2.2)
+		local p = part(parent, Vector3.new(1.1, 0.04, l), CFrame.lookAt(V(c.X, y + 0.02, c.Y), V(c.X - t.Y, y + 0.02, c.Y + t.X)), BLANC, M.SmoothPlastic)
+		p.Name = "Zebre"
+		deco(p)
+	end
+end
+-- flèche en chevron peinte, pointe vers `dir`
+local function fleche(parent: Instance, c: Vector2, dir: Vector2, y: number)
+	for _, s in { -1, 1 } do
+		local a = math.atan2(dir.X, dir.Y) + s * math.rad(35)
+		local cf = CFrame.new(V(c.X, y + 0.02, c.Y)) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -1.9)
+		deco(part(parent, Vector3.new(0.6, 0.04, 4.2), cf, BLANC, M.SmoothPlastic)).Name = "Fleche"
+	end
+end
+-- barrière basse blanche (garde-corps de trottoir), de a vers b
+local function barriere(parent: Instance, a: Vector2, b: Vector2)
+	local m = modele(parent, "Barriere")
+	local d = b - a
+	local cf = CFrame.lookAt(V(a.X, 0, a.Y), V(b.X, 0, b.Y))
+	part(m, Vector3.new(0.15, 0.15, d.Magnitude), cf * CFrame.new(0, 2.6, -d.Magnitude / 2), BLANC, M.Metal)
+	deco(part(m, Vector3.new(0.12, 0.12, d.Magnitude), cf * CFrame.new(0, 1.5, -d.Magnitude / 2), BLANC, M.Metal))
+	for k = 0, math.max(1, math.floor(d.Magnitude / 3)) do
+		local z = -math.min(k * 3, d.Magnitude)
+		deco(part(m, Vector3.new(0.16, 2.6, 0.16), cf * CFrame.new(0, 1.3, z), BLANC, M.Metal))
+	end
 end
 
 morceau("Rues", function(f)
@@ -1298,7 +1343,13 @@ morceau("Rues", function(f)
 	local centre = (a + b) / 2
 	part(f, Vector3.new(b.X - a.X + 40, 4, b.Y - a.Y + 40), P(centre.X, Y_CHAUSSEE - 0.05 - 2, centre.Y), SOL.base, M.Concrete).Name = "Sol"
 	local ruesFaites = modele(f, "Chaussees")
+	local marquage = modele(f, "Marquage")
 	local lampes = modele(f, "Lampadaires")
+	local function chausseeMouillee(p: BasePart)
+		p.Material = M.SmoothPlastic
+		p.Reflectance = 0.06 -- Roblox ne reflète que le ciel (noir) : le mouillé vient des traînées de lumière
+	end
+	local bouches = {} -- débouchés des rues sur la place : { point, direction vers la place, demi-largeur }
 	for _, rue in PLAN.rues do
 		if rue.genre == "place" then
 			continue
@@ -1323,40 +1374,101 @@ morceau("Rues", function(f)
 				end
 				pts[1] += dir * 0.5
 			end
-			bande(ruesFaites, pts, -rue.largeur / 2, rue.largeur / 2, Y_VENELLE, 1, SOL.venelle, M.Cobblestone, rue.nom)
-			-- fond de l'impasse éclairé (on voit tout de suite qu'elle se termine) : applique ambrée contre la façade du fond
-			local fin, avant = pts[#pts], pts[#pts - 1]
-			local d = (fin - avant).Unit
-			if not TEMOIN or PLAN.dansTemoin(fin.X, fin.Y) then
-				local pied = fin + d * 5.2
-				local applique = modele(lampes, "Applique")
-				local cf = CFrame.lookAt(V(pied.X, 0, pied.Y), V(avant.X, 0, avant.Y))
-				deco(part(applique, Vector3.new(0.3, 0.3, 1.4), cf * CFrame.new(0, 8.6, -0.7), C.metal, M.Metal), true)
-				local verre = neon(applique, Vector3.new(0.9, 1.2, 0.9), cf * CFrame.new(0, 8, -1.4), C.chaud)
-				lumiere(verre, C.chaud, 26, 2)
+			if TEMOIN and not PLAN.dansTemoin(pts[#pts].X, pts[#pts].Y) then
+				continue
 			end
+			bande(ruesFaites, pts, -rue.largeur / 2, rue.largeur / 2, Y_VENELLE, 1, SOL.venelle, M.Pavement, rue.nom)
+			-- fond de l'impasse éclairé (on voit tout de suite qu'elle se termine) : applique contre la façade du fond
+			local fin, avant = pts[#pts], pts[#pts - 1]
+			local pied = fin + (fin - avant).Unit * 5.2
+			local applique = modele(lampes, "Applique")
+			local cf = CFrame.lookAt(V(pied.X, 0, pied.Y), V(avant.X, 0, avant.Y))
+			deco(part(applique, Vector3.new(0.3, 0.3, 1.4), cf * CFrame.new(0, 8.6, -0.7), C.metal, M.Metal), true)
+			local verre = neon(applique, Vector3.new(0.9, 1.2, 0.9), cf * CFrame.new(0, 8, -1.4), C.chaud)
+			lumiere(verre, C.chaud, 26, 2)
 			continue
 		end
 		local l, t = rue.largeur / 2, rue.trottoir
 		for _, pts in morceaux do
-			if TEMOIN and not PLAN.dansTemoin(((pts[1] + pts[#pts]) / 2).X, ((pts[1] + pts[#pts]) / 2).Y) then
+			local milieu = (pts[1] + pts[#pts]) / 2
+			if TEMOIN and not (PLAN.dansTemoin(pts[1].X, pts[1].Y) or PLAN.dansTemoin(pts[#pts].X, pts[#pts].Y)) then
 				continue
 			end
-			bande(ruesFaites, pts, -l, l, Y_CHAUSSEE, 1, SOL.chaussee, M.Asphalt, rue.nom)
+			local avant = #ruesFaites:GetChildren()
+			bande(ruesFaites, pts, -l, l, Y_CHAUSSEE, 1, SOL.chaussee, M.SmoothPlastic, rue.nom)
+			for i, p in ruesFaites:GetChildren() do
+				if i > avant and p:IsA("BasePart") then
+					chausseeMouillee(p)
+				end
+			end
 			for _, s in { -1, 1 } do
 				local d0, d1 = s * l, s * (l + 0.6)
 				bande(ruesFaites, pts, math.min(d0, d1), math.max(d0, d1), Y_TROTTOIR + 0.04, 1.34, SOL.bordure, M.Concrete, "Bordure")
 				local t0, t1 = s * (l + 0.6), s * (l + t)
 				bande(ruesFaites, pts, math.min(t0, t1), math.max(t0, t1), Y_TROTTOIR, 1.3, SOL.trottoir, M.Pavement, "Trottoir")
+				-- lignes de rive
+				local r0, r1 = s * (l - 0.9), s * (l - 0.6)
+				bande(marquage, pts, math.min(r0, r1), math.max(r0, r1), Y_CHAUSSEE + 0.02, 0.04, BLANC, M.SmoothPlastic, "Rive")
+				if l >= 8 then -- double ligne d'axe sur la Grand-Rue
+					local c0, c1 = s * 0.35, s * 0.6
+					bande(marquage, pts, math.min(c0, c1), math.max(c0, c1), Y_CHAUSSEE + 0.02, 0.04, BLANC, M.SmoothPlastic, "Axe")
+				end
 			end
-			-- lampadaires tous les 34 studs environ, en quinconce, sur le trottoir près de la bordure
-			local cumul, cote = 10, 1
-			for j = 2, #pts do
+			-- passages piétons : à chaque bout de morceau (débouché sur la place, bout de rue) et de part et d'autre
+			-- de chaque coude ; tirets de voie et flèches entre les deux
+			local function traverse(c: Vector2, dir: Vector2)
+				local nr = Vector2.new(-dir.Y, dir.X)
+				zebre(marquage, c - nr * (l - 1.2), c + nr * (l - 1.2), 7, Y_CHAUSSEE)
+				for _, s in { -1, 1 } do
+					local bord = c + nr * s * (l + 1.4)
+					barriere(f, bord + dir * 4.5, bord + dir * 13)
+					barriere(f, bord - dir * 4.5, bord - dir * 13)
+				end
+			end
+			local n = #pts
+			for j = 1, n do
+				local p = pts[j]
+				if j == 1 or j == n then
+					local dir = if j == 1 then (pts[2] - pts[1]).Unit else (pts[n] - pts[n - 1]).Unit
+					local surPlace = PLACE_RONDE and (p - PLACE_RONDE.points[1]).Magnitude < PLACE_RONDE.rayon + 4
+					if surPlace then
+						local versPlace = if j == 1 then -dir else dir
+						table.insert(bouches, { point = p, dir = versPlace, demi = l })
+						traverse(p - versPlace * 7.5, versPlace)
+					end
+				else
+					local d1, d2 = (p - pts[j - 1]).Unit, (pts[j + 1] - p).Unit
+					local recul = (l + t) / math.tan(math.acos(math.clamp(d1:Dot(d2), -1, 1)) / 2 + 0.0001) * 0 + l + t + 6
+					traverse(p - d1 * recul, d1)
+					traverse(p + d2 * recul, d2)
+				end
+			end
+			for j = 2, n do
 				local u, v = pts[j - 1], pts[j]
 				local L = (v - u).Magnitude
 				local dir = (v - u).Unit
 				local nr = normale(u, v)
-				while cumul < L - 6 do
+				local libre0 = if j == 2 then 14 else l + t + 18
+				local libre1 = if j == n then 14 else l + t + 18
+				if l >= 8 then
+					-- tirets entre les voies (4 voies de 5,5 sur la Grand-Rue)
+					local z = libre0
+					while z + 4 < L - libre1 do
+						for _, s in { -1, 1 } do
+							local c = u + dir * (z + 2) + nr * s * (l / 2)
+							deco(part(marquage, Vector3.new(0.3, 0.04, 4), CFrame.lookAt(V(c.X, Y_CHAUSSEE + 0.02, c.Y), V(c.X + dir.X, Y_CHAUSSEE + 0.02, c.Y + dir.Y)), BLANC, M.SmoothPlastic)).Name = "Tiret"
+						end
+						z += 9
+					end
+					-- flèches : une par sens, au milieu du segment
+					if L > 40 then
+						fleche(marquage, u + dir * (L / 2) + nr * (l / 4 * 3), dir, Y_CHAUSSEE)
+						fleche(marquage, u + dir * (L / 2 + 6) - nr * (l / 4 * 3), -dir, Y_CHAUSSEE)
+					end
+				end
+				-- lampadaires LED tous les 34 studs environ, en quinconce, sur le trottoir près de la bordure
+				local cumul, cote = 12, if j % 2 == 0 then 1 else -1
+				while cumul < L - 8 do
 					local pied = u + dir * cumul + nr * cote * (l + 1.4)
 					local libre = true
 					for _, autre in PLAN.rues do
@@ -1365,22 +1477,88 @@ morceau("Rues", function(f)
 						end
 					end
 					if libre and (not TEMOIN or PLAN.dansTemoin(pied.X, pied.Y)) then
-						reverbere(lampes, pied, -nr * cote)
+						reverbere(lampes, pied, -nr * cote, hex("E4EEFF"))
 					end
 					cumul += 34
 					cote = -cote
 				end
-				cumul -= L
 			end
 		end
 	end
-	-- place ronde (dallage sombre, anneau de bordure) et parvis devant les lieux
+	-- La place : un carrefour façon Shibuya. Chaussée mouillée, îlot de la statue au centre, anneau de trottoir clair
+	-- coupé aux débouchés des rues, passages piétons en diagonale d'un débouché à l'autre (autour de l'îlot).
 	if PLACE_RONDE then
 		local c = PLACE_RONDE.points[1]
-		local r = PLACE_RONDE.rayon
-		cylindre(f, 1.3, 2 * r, P(c.X, Y_PLACE - 0.65, c.Y), SOL.place, M.Pavement).Name = "Place"
-		couronne(f, P(c.X, 0, c.Y), r - 0.6, r, Y_PLACE + 0.04, 1.3, 48, SOL.bordure, M.Concrete)
+		local R = PLACE_RONDE.rayon
+		local rT = R - PLAN.trottoir - 1 -- bord intérieur du trottoir
+		local rI = 13.5 -- îlot de la statue
+		local carrefour = cylindre(f, 1, 2 * rT + 1, P(c.X, Y_CHAUSSEE - 0.5, c.Y), SOL.chaussee, M.SmoothPlastic)
+		carrefour.Name = "Carrefour"
+		chausseeMouillee(carrefour)
+		cylindre(f, 1.3, 2 * rI, P(c.X, Y_TROTTOIR - 0.65, c.Y), SOL.trottoir, M.Pavement).Name = "Ilot"
+		couronne(f, P(c.X, 0, c.Y), rI - 0.6, rI, Y_TROTTOIR + 0.04, 1.34, 40, SOL.bordure, M.Concrete)
+		-- anneau de trottoir en 64 morceaux, sauf aux débouchés
+		local N = 64
+		for k = 0, N - 1 do
+			local a = (k + 0.5) / N * 2 * math.pi
+			local u = Vector2.new(math.cos(a), math.sin(a))
+			local libre = true
+			for _, bo in bouches do
+				local da = math.acos(math.clamp(u:Dot(-bo.dir), -1, 1))
+				if da < math.asin(math.min(1, (bo.demi + 0.6) / R)) + math.pi / N then
+					libre = false
+				end
+			end
+			if libre then
+				local arc = 2 * math.pi * R / N + 0.15
+				local q = c + u * ((rT + R) / 2)
+				local cf = CFrame.lookAt(V(q.X, Y_TROTTOIR - 0.65, q.Y), V(c.X, Y_TROTTOIR - 0.65, c.Y))
+				part(f, Vector3.new(arc, 1.3, R - rT), cf, SOL.trottoir, M.Pavement).Name = "Trottoir"
+				local qb = c + u * (rT + 0.3)
+				part(f, Vector3.new(arc * rT / R + 0.1, 1.34, 0.6), CFrame.lookAt(V(qb.X, Y_TROTTOIR + 0.04 - 0.67, qb.Y), V(c.X, Y_TROTTOIR + 0.04 - 0.67, c.Y)), SOL.bordure, M.Concrete).Name = "Bordure"
+			end
+		end
+		-- passages en diagonale entre débouchés voisins (la corde passe à côté de l'îlot), et devant chaque débouché
+		-- débouchés triés par angle ; entre deux voisins, un passage droit, ou en deux segments par le milieu
+		-- de l'arc quand la corde passerait sur l'îlot de la statue
+		local function angle(bo)
+			return math.atan2(-bo.dir.Y, -bo.dir.X)
+		end
+		table.sort(bouches, function(x, y)
+			return angle(x) < angle(y)
+		end)
+		local rZ = rT - 5
+		for i, b1 in bouches do
+			local b2 = bouches[i % #bouches + 1]
+			if b2 == b1 then
+				break
+			end
+			local a1, a2 = angle(b1), angle(b2)
+			if a2 <= a1 then
+				a2 += 2 * math.pi
+			end
+			local p1 = c + Vector2.new(math.cos(a1), math.sin(a1)) * rZ
+			local p2 = c + Vector2.new(math.cos(a2), math.sin(a2)) * rZ
+			local am = (a1 + a2) / 2
+			local h = rZ * math.cos((a2 - a1) / 2)
+			-- décalage le long du cercle pour ne pas peindre sur la bouche elle-même
+			local marge1 = (b1.demi + 3) / rZ
+			local marge2 = (b2.demi + 3) / rZ
+			p1 = c + Vector2.new(math.cos(a1 + marge1), math.sin(a1 + marge1)) * rZ
+			p2 = c + Vector2.new(math.cos(a2 - marge2), math.sin(a2 - marge2)) * rZ
+			if a2 - a1 < math.pi and h > rI + 5 then
+				zebre(marquage, p1, p2, 7, Y_CHAUSSEE)
+			else
+				local mil = c + Vector2.new(math.cos(am), math.sin(am)) * (rI + 9)
+				zebre(marquage, p1, mil, 7, Y_CHAUSSEE)
+				zebre(marquage, mil, p2, 7, Y_CHAUSSEE)
+			end
+			-- lampadaire sur le trottoir de la place, au milieu de l'arc entre deux débouchés
+			local q = c + Vector2.new(math.cos(am), math.sin(am)) * (R - 2.5)
+			reverbere(lampes, q, (c - q).Unit, hex("E4EEFF"))
+		end
 	end
+	-- parvis devant les lieux : dalles claires
 	for _, rue in PLAN.rues do
 		if rue.genre ~= "place" or rue.rayon then
 			continue
@@ -1393,14 +1571,15 @@ morceau("Rues", function(f)
 		local lx, lz = (q[4] - q[1]).Magnitude, (q[2] - q[1]).Magnitude
 		local dir = (q[2] - q[1]).Unit
 		local cf = CFrame.lookAt(V(mil.X, Y_PARVIS - 0.65, mil.Y), V(mil.X + dir.X, Y_PARVIS - 0.65, mil.Y + dir.Y))
-		part(f, Vector3.new(lx, 1.3, lz), cf, SOL.parvis, M.Concrete).Name = rue.nom
+		part(f, Vector3.new(lx, 1.3, lz), cf, SOL.parvis, M.Pavement).Name = rue.nom
 	end
-	-- fourgon abandonné (gabarit : 15 de long, 7 de haut), sur le parvis de la forge
+	-- fourgon de livraison garé (gabarit : 15 de long, 7 de haut), sur le parvis de la forge
 	local fourgon = modele(f, "Fourgon")
 	local chassis = PLAN.repere(PLAN.lieux.Forge) * CFrame.new(-24, 0, -PLAN.lieux.Forge.emprise.Y / 2 - 9) * CFrame.Angles(0, 1.25, 0)
-	part(fourgon, Vector3.new(6.6, 5.6, 10.4), chassis * CFrame.new(0, 1.4 + 2.8, 2.3), hex("51433E"), M.Metal)
-	part(fourgon, Vector3.new(6.6, 4.2, 4.6), chassis * CFrame.new(0, 1.4 + 2.1, -5.2), hex("493332"), M.Metal)
+	part(fourgon, Vector3.new(6.6, 5.6, 10.4), chassis * CFrame.new(0, 1.4 + 2.8, 2.3), hex("D9DCE2"), M.SmoothPlastic)
+	part(fourgon, Vector3.new(6.6, 4.2, 4.6), chassis * CFrame.new(0, 1.4 + 2.1, -5.2), hex("C8CCD4"), M.SmoothPlastic)
 	part(fourgon, Vector3.new(6.3, 1.9, 0.2), chassis * CFrame.new(0, 4.6, -7.4) * CFrame.Angles(math.rad(-18), 0, 0), C.vitre, M.Glass)
+	deco(part(fourgon, Vector3.new(6.7, 0.6, 9), chassis * CFrame.new(0, 4.2, 2.5), C.cyan, M.Neon)).Transparency = 0.3
 	fourgon.PrimaryPart = part(fourgon, Vector3.new(6.7, 0.5, 15), chassis * CFrame.new(0, 1.6, 0), hex("2A2426"), M.Metal)
 	for _, s in { -1, 1 } do
 		for _, z in { -4.6, 4.4 } do
@@ -3015,6 +3194,107 @@ local function immeuble(f: Instance, ilot, detail: boolean, ancres: { Vector3 })
 	m:ScaleTo(kBatiment)
 end
 
+-- Volume provisoire d'immeuble Shibuya (T2c.28, en attendant le kit de T2c.30) : aux cotes du gabarit
+-- (rez-de-chaussée 12, étages 9,5), angles arrondis (quart de cylindre), panneaux clairs, bandeaux de fenêtres
+-- allumées (~65 %) sur les faces côté rue, vitrine éclairée et marquise de verre au rez-de-chaussée.
+local PANNEAUX = { hex("E6E8EC"), hex("C9CDD5"), hex("AEB4BF"), hex("D8D2C8"), hex("8C93A0") }
+local VERRE_NUIT = hex("34507E") -- verre bleu nuit, jamais noir (les façades ne sont jamais des masses noires)
+local TEINTES_FEN = { hex("DCEBFF"), hex("DCEBFF"), hex("DCEBFF"), C.rose, C.cyan, hex("FFD9A8"), hex("B07CFF") }
+local VITRINES = { hex("DCEBFF"), C.cyan, C.rose, hex("FFE3B0"), hex("9FD0FF") }
+local function volumeProvisoire(f: Instance, ilot)
+	local m = modele(f, "Immeuble")
+	local repere = PLAN.repere(ilot)
+	local w, d = ilot.taille.X, ilot.taille.Y
+	local proche = ilot.genre ~= "Lointain"
+	local etages = math.max(1, math.floor((dr(ilot.hauteur[1], ilot.hauteur[2]) - PLAN.gabarit.rdc) / PLAN.gabarit.etage))
+	local h = PLAN.gabarit.rdc + etages * PLAN.gabarit.etage
+	local verre = dchance(0.35)
+	local couleur = if verre then VERRE_NUIT else au(PANNEAUX)
+	local mat = if verre then M.Glass else M.SmoothPlastic
+	local r = math.clamp(math.min(w, d) / 3, 3, 9)
+	if not proche then
+		part(m, Vector3.new(w, h, d), repere * CFrame.new(0, h / 2, 0), couleur, mat).Name = "Corps"
+		return
+	end
+	-- corps arrondi : deux boîtes en croix et un cylindre à chaque angle
+	part(m, Vector3.new(w - 2 * r, h, d), repere * CFrame.new(0, h / 2, 0), couleur, mat).Name = "Corps"
+	part(m, Vector3.new(w, h, d - 2 * r), repere * CFrame.new(0, h / 2, 0), couleur, mat)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local coin = part(m, Vector3.new(h, 2 * r, 2 * r), repere * CFrame.new(sx * (w / 2 - r), h / 2, sz * (d / 2 - r)) * CFrame.Angles(0, 0, math.pi / 2), couleur, mat)
+			coin.Shape = Enum.PartType.Cylinder
+			coin.Name = "Angle"
+		end
+	end
+	-- couronnement : bandeau de toit plus sombre
+	part(m, Vector3.new(w - 2 * r + 0.4, 1.2, d + 0.4), repere * CFrame.new(0, h + 0.6, 0), hex("3B4252"), M.Metal)
+	local teinte = au(TEINTES_FEN)
+	local faces = { { Vector3.new(0, 0, -1), w, d }, { Vector3.new(0, 0, 1), w, d }, { Vector3.new(-1, 0, 0), d, w }, { Vector3.new(1, 0, 0), d, w } }
+	for _, fc in faces do
+		local n, L, P2 = fc[1], fc[2], fc[3]
+		local normale = repere:VectorToWorldSpace(n)
+		local versRue = false
+		for _, direction in ilot.facades do
+			if normale:Dot(direction) > 0.98 then
+				versRue = true
+			end
+		end
+		-- une face tournée vers la place ou vers une rue proche (même hors de PLAN.ilots.facades) a sa vitrine
+		local devant = repere:PointToWorldSpace(n * (P2 / 2 + 10)) - CENTRE_POS
+		local q = Vector2.new(devant.X, devant.Z)
+		for _, rue in PLAN.rues do
+			if rue.rayon and (q - rue.points[1]).Magnitude < rue.rayon + 2 then
+				versRue = true
+			elseif rue.genre == "rue" and distanceRue(q, rue) < rue.largeur / 2 + rue.trottoir + 2 then
+				versRue = true
+			end
+		end
+		local libre = L - 2 * r - 1
+		if libre < 4 then
+			continue
+		end
+		local face = repere * CFrame.lookAt(n * (P2 / 2), n * (P2 / 2 + 1))
+		-- étages : bandeau de fenêtres (allège 3, hauteur 5) sur toutes les faces ; plus de fenêtres allumées côté rue
+		for e = 1, etages do
+			local y0 = PLAN.gabarit.rdc + (e - 1) * PLAN.gabarit.etage
+			local allume = dchance(if versRue then 0.65 else 0.45)
+			local fen = part(m, Vector3.new(libre, PLAN.gabarit.fenetre.Y, 0.1), face * CFrame.new(0, y0 + PLAN.gabarit.allege + PLAN.gabarit.fenetre.Y / 2, -0.06), if allume then teinte else VERRE_NUIT, if allume then M.Neon else M.Glass)
+			fen.Name = "Fenetres"
+			if allume then
+				fen.Transparency = 0.45
+			end
+			deco(fen)
+		end
+		if not versRue then
+			continue
+		end
+		-- rez-de-chaussée : vitrine éclairée (porte 3 × 7 comprise) et marquise de verre accrochée à la façade
+		local vitrine = neon(m, Vector3.new(libre, 7.4, 0.1), face * CFrame.new(0, 0.5 + 3.7, -0.06), au(VITRINES))
+		vitrine.Transparency = 0.35
+		vitrine.Name = "Vitrine"
+		if dchance(0.6) then
+			lumiere(vitrine, vitrine.Color, 18, 1.4)
+		end
+		-- sol mouillé : le reflet de la vitrine, une traînée de lumière sur le trottoir (Roblox ne reflète que le ciel)
+		for k = 1, 3 do
+			local lg = libre * dr(0.15, 0.3)
+			local reflet = neon(m, Vector3.new(lg, 0.02, dr(2.5, 5)), face * CFrame.new(dr(-libre / 2 + lg / 2, libre / 2 - lg / 2), 0.025, -dr(2, 5)), vitrine.Color)
+			reflet.Transparency = 0.82
+			reflet.Name = "Reflet"
+		end
+		local marquise = part(m, Vector3.new(libre, 0.25, 2.6), face * CFrame.new(0, 9.3, -1.3), hex("A9C4E6"), M.Glass)
+		marquise.Transparency = 0.45
+		deco(marquise)
+		neon(m, Vector3.new(libre, 0.15, 0.15), face * CFrame.new(0, 9.15, -2.55), hex("E4EEFF"))
+		-- un écran sur une façade sur trois, au-dessus du rez-de-chaussée
+		if etages >= 2 and libre >= 12 and dchance(0.35) then
+			local k = math.min(libre * 0.7 / 15.4, (etages * PLAN.gabarit.etage - 2) / 25.4)
+			local cfE = face * CFrame.new(0, PLAN.gabarit.rdc + 12.7 * k + 1, -2.1 * k)
+			posePub(m, "Pub_Geant", CFrame.lookAt(cfE.Position, cfE.Position + cfE.LookVector), nil, k, true)
+		end
+	end
+end
+
 morceau("Ville", function(f)
 	local ancres = {}
 	for i, ilot in PLAN.ilots do
@@ -3022,8 +3302,9 @@ morceau("Ville", function(f)
 			continue
 		end
 		-- l'Éclair n'a que des rues principales : toute façade sur rue est détaillée
-		local proche = #ilot.facades > 0 and ilot.genre ~= "Lointain"
-		immeuble(f, ilot, proche, ancres)
+		-- Shibuya (2026-12-18) : volumes provisoires tant que le kit de T2c.30 n'est pas livré ; l'ancien kit
+		-- (immeuble) n'est plus utilisé
+		volumeProvisoire(f, ilot)
 		if i%40 == 0 then task.wait() end
 	end
 	f:SetAttribute("Immeubles", #PLAN.ilots)
@@ -3207,36 +3488,38 @@ end
 -- 10. Ambiance (appliquée côté client par Controllers/NexusDecor) ---------------------------
 -- Attributs = propriétés de Lighting ; enfants = effets copiés dans Lighting (Clouds : Terrain).
 -- Une propriété absente reprend sa valeur par défaut (NexusDecor, DEFAUTS).
--- 2026-12-17 (T2c.23) : crépuscule de 17 h 43 de la maquette Bas-Fonds validée (maquette/README.md,
--- captures maquette/docs/*Soir.jpg) : ciel bleu-sarcelle du skybox par défaut, brume rose-orangée
--- épaisse qui noie la ville au loin, soleil couchant orangé, rues sombres où les néons restent lisibles.
--- Pas d'Atmosphere : avec elle, FogStart/FogEnd ne comptent plus, et sa brume (teintée par le ciel)
--- ne rend ni les façades saumon du lointain ni le ciel bleu au-dessus (5 réglages essayés). Le brouillard
--- classique de la maquette les rend tels quels. Pas de nuages (ceux du skybox suffisent), pas de correction
--- de couleur. (Avant : nuit façon Blade Runner, ClockTime 0,5, brume bleue, Bloom 1,1.)
+-- 2026-12-18 (T2c.28-29, style Shibuya, référence Riftborn-references/visuels/shibuya/ref3.jpg) : nuit bleue
+-- après la pluie. Ciel bleu nuit, brume bleu-violet légère (le lointain reste lisible), sol mouillé qui reflète
+-- (EnvironmentSpecularScale), Bloom plus fort sur les écrans, étalonnage bleu avec une touche de magenta.
+-- (Avant : crépuscule rose de 17 h 43 de la maquette Bas-Fonds, T2c.23.)
 do
 	local ambiance = Instance.new("Configuration")
 	ambiance.Name = "Ambiance"
-	ambiance:SetAttribute("ClockTime", 17.72)
-	ambiance:SetAttribute("GeographicLatitude", 41.7333)
-	ambiance:SetAttribute("Brightness", 2.3)
-	ambiance:SetAttribute("ExposureCompensation", -0.32)
-	ambiance:SetAttribute("Ambient", Color3.fromRGB(53, 45, 65))
-	ambiance:SetAttribute("OutdoorAmbient", Color3.fromRGB(86, 83, 115))
-	ambiance:SetAttribute("ColorShift_Top", Color3.fromRGB(255, 136, 68))
-	ambiance:SetAttribute("ColorShift_Bottom", Color3.new(0, 0, 0))
-	ambiance:SetAttribute("EnvironmentDiffuseScale", 0)
-	ambiance:SetAttribute("EnvironmentSpecularScale", 0)
-	ambiance:SetAttribute("FogColor", Color3.fromRGB(172, 113, 107))
-	ambiance:SetAttribute("FogStart", 55)
-	ambiance:SetAttribute("FogEnd", 530)
+	ambiance:SetAttribute("ClockTime", 0.2)
+	ambiance:SetAttribute("Brightness", 1)
+	ambiance:SetAttribute("ExposureCompensation", 0.5)
+	ambiance:SetAttribute("Ambient", Color3.fromRGB(62, 62, 76))
+	ambiance:SetAttribute("OutdoorAmbient", Color3.fromRGB(96, 98, 120))
+	ambiance:SetAttribute("ColorShift_Top", Color3.fromRGB(30, 34, 50))
+	ambiance:SetAttribute("ColorShift_Bottom", Color3.fromRGB(60, 20, 70))
+	ambiance:SetAttribute("EnvironmentDiffuseScale", 0.4)
+	ambiance:SetAttribute("EnvironmentSpecularScale", 1)
+	ambiance:SetAttribute("FogColor", Color3.fromRGB(26, 30, 72))
+	ambiance:SetAttribute("FogStart", 90)
+	ambiance:SetAttribute("FogEnd", 700)
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.33
-	bloom.Size = 26
-	bloom.Threshold = 1
+	bloom.Intensity = 0.8
+	bloom.Size = 30
+	bloom.Threshold = 0.92
 	bloom.Parent = ambiance
-	-- ciel par défaut de Roblox (soleil couchant, nuages peints), comme dans la maquette
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.TintColor = Color3.fromRGB(236, 240, 255)
+	cc.Contrast = 0.12
+	cc.Saturation = 0.15
+	cc.Parent = ambiance
 	local ciel = Instance.new("Sky")
+	ciel.StarCount = 0
+	ciel.CelestialBodiesShown = false
 	ciel.Parent = ambiance
 	ambiance.Parent = nexus
 end
@@ -3250,8 +3533,11 @@ local texturesEtage = {
 local facadesVerifiees = 0
 for _, p in nexus:GetDescendants() do
 	if p:IsA("BasePart") then
-		if p.Name == "Mur_Rdc" and p:IsDescendantOf(decor.Ville) then
-			assert(math.abs(p.Size.Y - 6 * Y_RDC * K_KIT) < .02, "Rez-de-chaussée hors gabarit")
+		if p.Name == "Fenetres" and p:IsDescendantOf(decor.Ville) then
+			-- bandeau de fenêtres d'un volume provisoire : bas à rdc + allège + k étages, hauteur 5
+			local bas = p.Position.Y - p.Size.Y / 2 - CENTRE_POS.Y - PLAN.gabarit.rdc - PLAN.gabarit.allege
+			local k = bas / PLAN.gabarit.etage
+			assert(math.abs(k - math.round(k)) < .01 and math.abs(p.Size.Y - PLAN.gabarit.fenetre.Y) < .01, "Fenêtres hors gabarit")
 			facadesVerifiees += 1
 		end
 		if p.CanCollide then p.CanQuery = true end
