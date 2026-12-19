@@ -14,9 +14,9 @@ local Animations = {
 		-- développeur le 2026-12-19 ; fichier vérifié (aucun script), seules les KeyframeSequence
 		-- ont été republiées. Durées : marche 0,817 s, course 0,567 s.
 		-- Marche précédente (Blender, rig du projet) : "rbxassetid://120974630851973"
-		walk = "rbxassetid://116091487536422",
+		walk = "rbxassetid://136048653555831", -- essai R15 (R6 : "rbxassetid://116091487536422")
 		-- Course précédente (Blender, rig du projet) : "rbxassetid://76622449205577"
-		run = "rbxassetid://104151157365963",
+		run = "rbxassetid://88638033979510", -- essai R15 (R6 : "rbxassetid://104151157365963")
 	},
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)

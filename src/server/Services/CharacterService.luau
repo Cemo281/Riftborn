@@ -8,6 +8,11 @@
 	« StarterCharacter », puis LoadCharacter l'utilise. Roblox ajoute alors lui-même les
 	scripts de base (Animate R6, Health) et le place au point d'apparition, comme d'habitude.
 
+	Essai R15 (2026-12-19) : RIG_TYPE = R15. Roblox respecte alors les proportions de
+	l'avatar de chaque joueur (largeur, taille) ; les animations sont converties du R6
+	(tools/r6_vers_r15.py : bras d'un bloc, genoux qui plient un peu). L'affinage ci-dessous
+	ne s'applique qu'en R6.
+
 	Corps affiné : le R6 de base est large. Torse, bras et jambes sont amincis pour tout le
 	monde (même hauteur), d'après les proportions de l'avatar du développeur (largeur 86 %,
 	profondeur 93 %). Les articulations, les attachments et les accessoires suivent ; la
@@ -21,6 +26,9 @@ local StarterPlayer = game:GetService("StarterPlayer")
 -- (formes arrondies), on garde vêtements, couleurs, accessoires et visage.
 local BLOCKY_BODY = true
 local BODY_PART_FIELDS = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" }
+
+-- Type de corps des joueurs. R15 : proportions de l'avatar respectées ; R6 : corps affiné ci-dessous.
+local RIG_TYPE = Enum.HumanoidRigType.R15
 
 -- Corps affiné (1 = R6 de base). La hauteur ne change pas : les animations restent justes.
 local BODY_WIDTH = 0.86 -- de gauche à droite
@@ -94,7 +102,7 @@ local function slimRig(rig: Model)
 	end
 end
 
--- Fait apparaître le joueur en R6. Bloque jusqu'à ce que le personnage existe.
+-- Fait apparaître le joueur (R6 ou R15, voir RIG_TYPE). Bloque jusqu'à ce que le personnage existe.
 function CharacterService.load(player: Player)
 	local description = getDescription(player)
 
@@ -104,8 +112,10 @@ function CharacterService.load(player: Player)
 	busy = true
 
 	local ok, err = pcall(function()
-		local rig = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R6)
-		slimRig(rig)
+		local rig = Players:CreateHumanoidModelFromDescription(description, RIG_TYPE)
+		if RIG_TYPE == Enum.HumanoidRigType.R6 then
+			slimRig(rig)
+		end
 		rig.Name = "StarterCharacter"
 		rig.Parent = StarterPlayer
 		local loaded, loadError = pcall(player.LoadCharacter, player)
