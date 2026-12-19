@@ -26,6 +26,12 @@ local StarterPlayer = game:GetService("StarterPlayer")
 -- (formes arrondies), on garde vêtements, couleurs, accessoires et visage.
 local BLOCKY_BODY = true
 local BODY_PART_FIELDS = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" }
+-- Packs d'animations de l'avatar (R15) : ignorés, tout le monde a le style Riftborn
+-- (nos animations, plus celles de base de Roblox pour le saut, la chute, l'escalade).
+local ANIMATION_FIELDS = {
+	"IdleAnimation", "WalkAnimation", "RunAnimation", "JumpAnimation",
+	"FallAnimation", "ClimbAnimation", "SwimAnimation",
+}
 
 -- Type de corps des joueurs. R15 : proportions de l'avatar respectées ; R6 : corps affiné ci-dessous.
 local RIG_TYPE = Enum.HumanoidRigType.R15
@@ -62,6 +68,10 @@ local function getDescription(player: Player): HumanoidDescription
 		for _, field in BODY_PART_FIELDS do
 			fields[field] = 0
 		end
+	end
+	local animationFields = description :: any
+	for _, field in ANIMATION_FIELDS do
+		animationFields[field] = 0
 	end
 	descriptions[player] = description
 	return description

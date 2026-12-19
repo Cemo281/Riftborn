@@ -12,7 +12,9 @@
 Articulations R15 de Roblox : pièces sans rotation propre (attachments en identité), donc
 la pose R15 d'un membre = sa rotation dans le repère de la pièce parente.
 
-Usage : python tools/r6_vers_r15.py <entree.rbxmx> <sortie.rbxmx> [--genou 20] [--base 4]
+Usage : python tools/r6_vers_r15.py <entree.rbxmx> <sortie.rbxmx> [--genou 20] [--base 4] [--monter 0]
+Réglages utilisés (2026-12-19) : marche --genou 15 ; course --genou 25 ; coups d'épée et garde
+--genou 0 --base 4 ; roulade --genou 0 --base 0 --monter 0.5.
 """
 import argparse
 import math
@@ -124,6 +126,7 @@ def main():
     ap.add_argument('--genou', type=float, default=20, help='flexion max du genou en balancier (degrés)')
     ap.add_argument('--base', type=float, default=4, help='flexion permanente du genou (degrés)')
     ap.add_argument('--nom', default=None)
+    ap.add_argument('--monter', type=float, default=0, help='monte tout le corps de N studs (membres R15 plus longs : roulade)')
     a = ap.parse_args()
 
     name, loop, prio, frames = read_r6(a.entree)
@@ -134,7 +137,7 @@ def main():
         tp, trot = delta('Torso', poses)
         # Point fixe : centre de la racine (0,0,0), soit 1 stud au-dessus du pivot Root du R15.
         up = apply(trot, [0, 1, 0])
-        tp = [tp[0] - up[0], tp[1] + 1 - up[1], tp[2] - up[2]]
+        tp = [tp[0] - up[0], tp[1] + 1 - up[1] + a.monter, tp[2] - up[2]]
         hp, hrot = delta('Head', poses)
         arms = ''
         for side, r6 in (('Right', 'Right Arm'), ('Left', 'Left Arm')):

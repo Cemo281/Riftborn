@@ -21,7 +21,7 @@ Lis `C:\Users\alice\Documents\Roblox\Riftborn-coordination\LISEZMOI.md` (hors d�
 ## Règles du dépôt
 - Aucun nom d'outil ou d'assistant d'IA dans le dépôt : ni dans les commits (pas de ligne `Co-Authored-By`), ni dans la doc, ni dans les commentaires. Dire « l'agent ».
 - Modèles de la Toolbox : vérifier tous les descendants, nettoyer par liste blanche, ne jamais garder leur code.
-- Toute animation et toute modélisation Blender partent du rig `blender/rig_r6.blend` (jamais modifié). Modèles légers, triangles comptés avant l'export.
+- Toute animation et toute modélisation Blender partent du rig `blender/rig_r6.blend` (jamais modifié). Les joueurs sont en R15 depuis le 2026-12-19 : une animation faite sur ce rig se convertit avec `tools/r6_vers_r15.py` avant publication. Modèles légers, triangles comptés avant l'export.
 - Direction artistique (Nexus : cyberpunk façon Shibuya la nuit, depuis le 2026-12-18) : voir le guide cité dans `LISEZMOI.md` et `docs/NEXUS.md`.
 
 ## Docs
