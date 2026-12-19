@@ -243,9 +243,9 @@ end
 
 -- ID à jouer : celui de la config, sinon une séquence locale dans Studio, sinon rien.
 local function animationId(name: string): string?
-	-- Essai local du sprint hybride. Conserver la course publiée hors Studio.
+	-- Essai local du sprint R15. Conserver la course publiée hors Studio.
 	if name == "run" and RunService:IsStudio() then
-		local sprint = ReplicatedStorage.Shared:FindFirstChild("SprintV3")
+		local sprint = ReplicatedStorage.Shared:FindFirstChild("SprintV4")
 		if sprint and sprint:IsA("KeyframeSequence") then
 			local ok, id = pcall(function()
 				return KeyframeSequenceProvider:RegisterKeyframeSequence(sprint)
@@ -253,7 +253,7 @@ local function animationId(name: string): string?
 			if ok then
 				return id
 			end
-			warn("[LocomotionAnimations] SprintV3 indisponible", id)
+			warn("[LocomotionAnimations] SprintV4 indisponible", id)
 		end
 	end
 	local id = Animations.Locomotion[name]

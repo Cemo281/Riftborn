@@ -516,3 +516,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] Sprint V2 importé en KeyframeSequence et testé en Play sur R15 à 24 studs/s, genoux mobiles et coudes droits.
 
 - [x] Sprint V3 testé en Play à 24 studs/s. Appuis et raccord vérifiés dans Blender.
+
+- [x] Sprint V4 animé sur les 29 os existants du rig TK-DZ, export des 15 pièces et essai en Play à 24 studs/s.
