@@ -232,3 +232,5 @@ Prototype Blender validé techniquement. Pour le reconstruire avec le Rig15ik.bl
 Le prototype retenu pour la suite combine haut R6 et jambes R15. Placer Repos_R15.blend à côté de rig_r6.blend puis lancer blender -b --factory-startup -Y blender/rig_r6.blend -P tools/repos_hybride.py. Sortie temporaire Repos_Hybride.blend. Squelette personnalisé à adapter pour le jeu.
 
 Course hybride sur le mannequin de repos. Lancer blender -b --factory-startup -Y blender/Repos_Hybride.blend -P tools/course_hybride.py pour produire Course_Hybride.blend dans le dossier temporaire Windows. Deux appuis par cycle de 0,567 s à 24 studs/s. Adaptation au jeu encore à faire.
+
+Sprint V2 sur 40 images à 60 i/s, buste bas et foulée allongée. Lancer blender -b --factory-startup -Y blender/Repos_Hybride.blend -P tools/sprint_hybride_v2.py pour obtenir Sprint_V2.blend dans le dossier temporaire Windows. Calage de la vitesse en jeu à vérifier.

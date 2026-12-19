@@ -510,3 +510,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] Repos hybride Blender, haut R6 rigide et jambes R15. Raccord et pieds vérifiés sur 84 images.
 
 - [x] Course hybride dans Blender, 34 images à 60 i/s. Raccord et hauteur des semelles vérifiés.
+
+- [x] Sprint hybride V2 sur référence vidéo, contrôle des appuis et du raccord dans Blender.
