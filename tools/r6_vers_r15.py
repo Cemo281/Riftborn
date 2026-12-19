@@ -1,7 +1,9 @@
 """Convertit une animation R6 (.rbxmx, KeyframeSequence) en animation R15 « style R6 ».
 
 - Bras d'un seul bloc (coudes et poignets droits), comme en R6.
-- Torse : la rotation du Torso R6 passe sur LowerTorso (Root) ; Waist reste droit.
+- Torse : la rotation du Torso R6 passe sur LowerTorso (Root) ; Waist reste droit. Le R6 tourne
+  le torse autour du centre de la HumanoidRootPart, le R15 autour des hanches (1 stud plus bas) :
+  le décalage est corrigé pour garder le même point fixe (indispensable pour la roulade).
 - Jambes : rotation de la hanche R6, plus une flexion du genou quand la jambe revient vers
   l'avant (phase de balancier), et la cheville qui compense à moitié.
 - Toutes les articulations R15 ont une pose (même droite) : l'animation de base de Roblox
@@ -60,6 +62,7 @@ def read_r6(path):
     root = ET.parse(path).getroot()
     seq = root.find("Item[@class='KeyframeSequence']")
     loop = seq.find("Properties/bool[@name='Loop']").text == 'true'
+    prio = seq.find("Properties/token[@name='Priority']")
     frames = []
     for kf in seq.findall("Item[@class='Keyframe']"):
         t = float(kf.find("Properties/float[@name='Time']").text)
@@ -69,7 +72,7 @@ def read_r6(path):
                 poses[name_of(p)] = read_cf(p)
         frames.append((t, poses))
     frames.sort(key=lambda f: f[0])
-    return name_of(seq), loop, frames
+    return name_of(seq), loop, (prio.text if prio is not None else '1'), frames
 
 
 def delta(name, poses):
@@ -123,12 +126,15 @@ def main():
     ap.add_argument('--nom', default=None)
     a = ap.parse_args()
 
-    name, loop, frames = read_r6(a.entree)
+    name, loop, prio, frames = read_r6(a.entree)
     knees = {leg: knee_curve(frames, leg, a.genou, a.base) for leg in ('Right Leg', 'Left Leg')}
     zero = [0, 0, 0]
     kfs = ''
     for i, (t, poses) in enumerate(frames):
         tp, trot = delta('Torso', poses)
+        # Point fixe : centre de la racine (0,0,0), soit 1 stud au-dessus du pivot Root du R15.
+        up = apply(trot, [0, 1, 0])
+        tp = [tp[0] - up[0], tp[1] + 1 - up[1], tp[2] - up[2]]
         hp, hrot = delta('Head', poses)
         arms = ''
         for side, r6 in (('Right', 'Right Arm'), ('Left', 'Left Arm')):
@@ -147,7 +153,7 @@ def main():
                 f'<float name="Time">{t:.6f}</float></Properties>{pose_xml("HumanoidRootPart", zero, IDENT, lower)}</Item>')
     out = (f'<roblox version="4"><Item class="KeyframeSequence" referent="RBX0"><Properties>'
            f'<string name="Name">{a.nom or name + "_R15"}</string><bool name="Loop">{"true" if loop else "false"}</bool>'
-           f'<token name="Priority">1</token></Properties>{kfs}</Item></roblox>')
+           f'<token name="Priority">{prio}</token></Properties>{kfs}</Item></roblox>')
     with open(a.sortie, 'w', encoding='utf-8') as f:
         f.write(out)
     print(f'{a.sortie} : {len(frames)} images, genou max {max(max(v) for v in knees.values()):.1f}°')

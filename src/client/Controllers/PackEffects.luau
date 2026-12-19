@@ -180,7 +180,7 @@ end
 -- sortent au milieu de l'arc.
 function PackEffects.rise(character: Model, tool: Tool, duration: number)
 	local handle = tool:FindFirstChild("Handle")
-	local arm = character:FindFirstChild("Right Arm")
+	local arm = character:FindFirstChild("Right Arm") or character:FindFirstChild("RightUpperArm") -- R6 ou R15
 	local source = bank()
 	local model = source and source:FindFirstChild(NAMES.rise)
 	local attachment = model and model:FindFirstChild("ParticleA", true)
@@ -204,7 +204,7 @@ function PackEffects.rise(character: Model, tool: Tool, duration: number)
 
 		local first, middle, last = points[1], points[math.ceil(#points / 2)], points[#points]
 		local normal = (middle - first):Cross(last - middle)
-		local center = arm.CFrame:PointToWorldSpace(Vector3.new(0, 1, 0)) -- épaule
+		local center = arm.CFrame:PointToWorldSpace(Vector3.new(0, arm.Size.Y / 2, 0)) -- épaule
 		local part: Part
 		if normal.Magnitude < 1e-3 then
 			-- la pointe n'a presque pas bougé : effet simple devant le personnage

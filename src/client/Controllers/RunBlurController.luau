@@ -17,7 +17,11 @@ local RunService = game:GetService("RunService")
 local Movement = require(ReplicatedStorage.Shared.Data.Movement)
 
 -- Réglages
-local LIMBS = { "Right Arm", "Left Arm", "Right Leg", "Left Leg" }
+local LIMBS_R6 = { "Right Arm", "Left Arm", "Right Leg", "Left Leg" }
+local LIMBS_R15 = {
+	"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+	"RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+}
 local GHOST_DELAYS = { 0.025, 0.05, 0.075 } -- secondes de retard de chaque copie
 local GHOST_TRANSPARENCY = { 0.55, 0.72, 0.86 } -- à pleine course
 local GHOST_SCALE = 0.96 -- un peu plus petites que le membre : pas de scintillement quand elles se superposent
@@ -78,13 +82,19 @@ local function removeBlur(character: Model)
 end
 
 local function addBlur(character: Model)
-	local torso = character:WaitForChild("Torso", 10)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if not (torso and torso:IsA("BasePart") and root and root:IsA("BasePart")) or blurs[character] then
-		return -- pas un R6, ou déjà suivi
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not (root and root:IsA("BasePart") and humanoid and humanoid:IsA("Humanoid")) or blurs[character] then
+		return -- pas un personnage, ou déjà suivi
+	end
+	-- R6 : membres d'un bloc autour du Torso ; R15 : chaque pièce des membres autour de l'UpperTorso.
+	local isR15 = humanoid.RigType == Enum.HumanoidRigType.R15
+	local torso = character:WaitForChild(if isR15 then "UpperTorso" else "Torso", 10)
+	if not (torso and torso:IsA("BasePart")) then
+		return
 	end
 	local limbs: { LimbBlur } = {}
-	for _, name in LIMBS do
+	for _, name in if isR15 then LIMBS_R15 else LIMBS_R6 do
 		local part = character:WaitForChild(name, 10)
 		if part and part:IsA("BasePart") then
 			local ghosts = {}
