@@ -10,13 +10,13 @@
 local Animations = {
 	-- T2b.10 : marche et course
 	Locomotion = {
-		-- Marche faite dans Blender sur le rig du projet (skill marche-roblox-blender,
-		-- Riftborn-modeles/animations/marche/marche.blend, tools/blender_r6.py puis tools/blender_r6_rbxmx.py).
-		-- Marche précédente (poses de LocomotionAnimations) : "rbxassetid://120155682100676"
-		walk = "rbxassetid://120974630851973",
-		-- Course faite dans Blender (skill course-roblox-blender, tools/blender_r6_rbxmx.py).
-		-- Course précédente (v9, poses de LocomotionAnimations) : "rbxassetid://112126339725888"
-		run = "rbxassetid://76622449205577",
+		-- Marche et course R6 de godofsun95 (devforum « R6 Run/Walk Animations »), choisies par le
+		-- développeur le 2026-12-19 ; fichier vérifié (aucun script), seules les KeyframeSequence
+		-- ont été republiées. Durées : marche 0,817 s, course 0,567 s.
+		-- Marche précédente (Blender, rig du projet) : "rbxassetid://120974630851973"
+		walk = "rbxassetid://116091487536422",
+		-- Course précédente (Blender, rig du projet) : "rbxassetid://76622449205577"
+		run = "rbxassetid://104151157365963",
 	},
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)
