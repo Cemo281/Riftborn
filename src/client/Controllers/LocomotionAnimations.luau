@@ -2,7 +2,7 @@
 --[[
 	LocomotionAnimations (T2b.10)
 
-	Animations R6 de marche et de course du joueur.
+	Locomotion du joueur et essais R15 dans Studio.
 	- Les poses sont écrites ici, en code : `build(nom)` construit la KeyframeSequence
 	  (utilisée aussi dans Studio, par MCP, pour la vérifier puis la publier).
 	- En jeu, le module joue ses pistes en priorité Movement, au-dessus de la marche
@@ -242,18 +242,29 @@ function LocomotionAnimations.build(name: string): KeyframeSequence
 end
 
 -- ID à jouer : celui de la config, sinon une séquence locale dans Studio, sinon rien.
+-- Séquences locales R15, sans changement des animations publiées.
+local function studioClip(name: string): string?
+	if not RunService:IsStudio() then
+		return nil
+	end
+	local clip = ReplicatedStorage.Shared:FindFirstChild(name)
+	if clip and clip:IsA("KeyframeSequence") then
+		local ok, id = pcall(function()
+			return KeyframeSequenceProvider:RegisterKeyframeSequence(clip)
+		end)
+		if ok then
+			return id
+		end
+		warn("[LocomotionAnimations] Séquence indisponible", name, id)
+	end
+	return nil
+end
+
 local function animationId(name: string): string?
-	-- Essai local du sprint R15. Conserver la course publiée hors Studio.
-	if name == "run" and RunService:IsStudio() then
-		local sprint = ReplicatedStorage.Shared:FindFirstChild("SprintV4")
-		if sprint and sprint:IsA("KeyframeSequence") then
-			local ok, id = pcall(function()
-				return KeyframeSequenceProvider:RegisterKeyframeSequence(sprint)
-			end)
-			if ok then
-				return id
-			end
-			warn("[LocomotionAnimations] SprintV4 indisponible", id)
+	if name == "run" then
+		local sprint = studioClip("SprintV4")
+		if sprint then
+			return sprint
 		end
 	end
 	local id = Animations.Locomotion[name]
@@ -294,6 +305,19 @@ local function setState(name: string?)
 	current = name
 end
 
+local function idleState(): string?
+	local character = player.Character
+	if not tracks.idle or not character then
+		return nil
+	end
+	-- La garde de CombatController est prioritaire quand une arme est équipée.
+	local tool = character:FindFirstChildOfClass("Tool")
+	if tool and tool:GetAttribute("WeaponId") ~= nil then
+		return nil
+	end
+	return "idle"
+end
+
 local function update()
 	local h = humanoid
 	if not h or h.Health <= 0 or not h.RootPart then
@@ -304,7 +328,11 @@ local function update()
 	local velocity = h.RootPart.AssemblyLinearVelocity
 	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	local onGround = state == Enum.HumanoidStateType.Running or state == Enum.HumanoidStateType.RunningNoPhysics
-	if not onGround or h.MoveDirection.Magnitude < 0.1 or speed < MIN_MOVE_SPEED then
+	if onGround and (h.MoveDirection.Magnitude < 0.1 or speed < MIN_MOVE_SPEED) then
+		setState(idleState())
+		return
+	end
+	if not onGround then
 		setState(nil)
 		return
 	end
@@ -329,13 +357,17 @@ local function onCharacterAdded(character: Model)
 		local animation = Instance.new("Animation")
 		animation.AnimationId = id
 		local track = animator:LoadAnimation(animation)
-		track.Priority = Enum.AnimationPriority.Movement
+		track.Priority = if name == "idle" then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Movement
 		track.Looped = true
 		tracks[name] = track
 	end
 end
 
 function LocomotionAnimations.init()
+	local idle = studioClip("ReposHybride")
+	if idle then
+		ids.idle = idle
+	end
 	for name in CYCLES do
 		local id = animationId(name)
 		if id then

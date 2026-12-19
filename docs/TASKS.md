@@ -518,3 +518,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] Sprint V3 testé en Play à 24 studs/s. Appuis et raccord vérifiés dans Blender.
 
 - [x] Sprint V4 animé sur les 29 os existants du rig TK-DZ, export des 15 pièces et essai en Play à 24 studs/s.
+
+- [x] Repos hybride et sprint V4 en Play R15. Transitions marche, sprint, arrêt et garde testées.
