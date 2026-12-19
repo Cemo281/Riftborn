@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 from mathutils import Matrix, Vector
 
+name = Path(d.filepath).stem.replace("_", "")
+assert name in ("SprintV2", "SprintV3")
 project = Path(d.filepath).parent.parent
 sys.path.insert(0, str(project / "tools"))
 from r6_vers_r15 import pose_xml, ref
@@ -35,7 +37,7 @@ for i in range(41):
         foot = joint(side+"Foot", rot=rotation(side+"Foot"))
         knee = joint(side+"LowerLeg", foot, rotation(side+"LowerLeg"))
         legs += joint(side+"UpperLeg", knee, torso.transposed() @ rotation(side+"UpperLeg"),
-                      torso.transposed() @ hip - hip)
+                      torso.transposed() @ (hip + rig.pose.bones[side+"UpperLeg"].location) - hip)
     chest = joint("UpperTorso", joint("Head", rot=rotation("Head")) + arms)
     lower = joint("LowerTorso", chest+legs, torso, rig.pose.bones["Pelvis"].location)
     root = joint("HumanoidRootPart",lower)
@@ -44,7 +46,7 @@ for i in range(41):
                   f'<float name="Time">{i/60:.8f}</float></Properties>{root}</Item>')
 
 xml = ('<roblox version="4"><Item class="KeyframeSequence" referent="RBX0"><Properties>'
-       '<string name="Name">SprintV2</string><bool name="Loop">true</bool>'
+       f'<string name="Name">{name}</string><bool name="Loop">true</bool>'
        '<token name="Priority">1</token></Properties>' + ''.join(frames) + '</Item></roblox>')
-Path(os.environ["TEMP"],"SprintV2.rbxmx").write_text(xml, encoding="utf-8")
+Path(os.environ["TEMP"],f"{name}.rbxmx").write_text(xml, encoding="utf-8")
 print(len(xml),len(frames))

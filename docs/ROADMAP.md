@@ -236,3 +236,5 @@ Course hybride sur le mannequin de repos. Lancer blender -b --factory-startup -Y
 Sprint V2 sur 40 images à 60 i/s, buste bas et foulée allongée. Lancer blender -b --factory-startup -Y blender/Repos_Hybride.blend -P tools/sprint_hybride_v2.py pour obtenir Sprint_V2.blend dans le dossier temporaire Windows. Calage de la vitesse en jeu à vérifier.
 
 Sprint V2 en essai dans Studio via ReplicatedStorage.Shared.SprintV2. Hors Studio, la course publiée reste active. Pour régénérer la séquence, lancer blender -b --factory-startup -Y blender/Sprint_V2.blend -P tools/export_sprint.py puis reprendre SprintV2.rbxmx du dossier temporaire Windows dans src/shared.
+
+Sprint V3 actif dans Studio. Même cadence que la V2, trajectoire du bassin lissée et bras légèrement décalés. Générer avec tools/sprint_hybride_v3.py sur Repos_Hybride.blend puis tools/export_sprint.py sur blender/Sprint_V3.blend. Hors Studio, course publiée inchangée.

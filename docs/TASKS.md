@@ -514,3 +514,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] Sprint hybride V2 sur référence vidéo, contrôle des appuis et du raccord dans Blender.
 
 - [x] Sprint V2 importé en KeyframeSequence et testé en Play sur R15 à 24 studs/s, genoux mobiles et coudes droits.
+
+- [x] Sprint V3 testé en Play à 24 studs/s. Appuis et raccord vérifiés dans Blender.
