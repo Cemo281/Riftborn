@@ -1,4 +1,4 @@
-﻿import bpy as b, os
+import bpy as b, os
 d=b.data
 import json
 from pathlib import Path
@@ -53,9 +53,10 @@ for i in range(0,85,3):
  pose('Torso',-2+1.4*u,.38*w,4+.45*w,.105*u)
  pose('Head',-3-1.6*u,.4*w,-1-.45*w,-.016*u)
  for side,j in [('Left',-1),('Right',1)]:
-  pose(side+'UpperLeg',-5+j*7,-j*4,3-j*6)
-  pose(side+'LowerLeg',10)
-  pose(side+'Foot',-5-j*7,j*4,0)
+  # Flexion R15 négative. Répartir la compensation entre hanche et cheville.
+  pose(side+'UpperLeg',5.47+j*7,-j*4,3-j*6)
+  pose(side+'LowerLeg',-10)
+  pose(side+'Foot',4.53-j*7,j*4,0)
   pose(side+'Arm',3-1.2*u+j*2,-j*(4+1.25*u+.25*w),-j*2,.018*u)
 r.animation_data.action.name='Repos hybride'
 d.orphans_purge(do_recursive=True)
@@ -63,6 +64,10 @@ parts={o.name:[list(p.vertices) for p in o.data.polygons] for o in s.objects if 
 frames=[]
 for i in range(1,86):
  s.frame_set(i)
+ for side in ('Left','Right'):
+  hip,knee,ankle=[r.pose.bones[side+k].head for k in ('UpperLeg','LowerLeg','Foot')]
+  axis=ankle-hip
+  assert (knee-hip-(knee-hip).project(axis)).y > .05, side
  frames.append({k:[tuple(d.objects[k].matrix_world@v.co) for v in d.objects[k].data.vertices] for k in parts})
 assert frames[0]==frames[-1]
 for k in ['LeftFoot','RightFoot']:assert all(f[k]==frames[0][k] for f in frames)

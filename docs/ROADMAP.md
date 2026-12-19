@@ -242,3 +242,5 @@ Sprint V3 actif dans Studio. Même cadence que la V2, trajectoire du bassin liss
 Sprint V4 actif dans Studio. Source locale Rig15ik.blend de https://github.com/TK-DZ/Roblox-IK-R15, sans extension. Lancer blender -b --factory-startup -Y Rig15ik.blend -P tools/sprint_r15_v4.py. Les contraintes IK sont désactivées et les quatre liens circulaires détachés dans la copie. Placer Sprint_V4.blend du dossier temporaire dans blender/ puis lancer blender -b --factory-startup -Y blender/Sprint_V4.blend -P tools/export_sprint_r15.py. Copier SprintV4.rbxmx du dossier temporaire dans src/shared. Course publiée inchangée.
 
 En Studio, ReposHybride joue au sol à l'arrêt sans arme, la garde prend le relais avec l'épée et SprintV4 reste la course. Export via blender -b --factory-startup -Y blender/Repos_Hybride.blend -P tools/export_repos_hybride.py puis copie de ReposHybride.rbxmx du dossier temporaire dans src/shared. Animation publiée inchangée.
+
+Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position des genoux devant l'axe hanche-cheville sur chaque image dans tools/repos_hybride.py.

@@ -520,3 +520,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] Sprint V4 animé sur les 29 os existants du rig TK-DZ, export des 15 pièces et essai en Play à 24 studs/s.
 
 - [x] Repos hybride et sprint V4 en Play R15. Transitions marche, sprint, arrêt et garde testées.
+
+- [x] Repos hybride corrigé en Play, genoux en avant et chevilles stables sur le cycle.
