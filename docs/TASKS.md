@@ -503,3 +503,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] **T2c.29d — Shibuya après les incendies**. NEXUS dégrade la chaussée mouillée, HABITANTS superpose des affiches déchirées, IMMEUBLES juxtapose incendies et publicités lumineuses en panne. Contrôler à hauteur R6 et préserver les accès.
 
 - [x] **T2c.29e — Nuit, NÉON et TETSU**. Contrôle des enseignes en Édition, éclairage R6 et chemin sans saut calculé vers le comptoir.
+
+- [x] Repos R15 dans Blender, boucle de 84 images à 30 i/s. Pieds fixes et raccord vérifiés. Intégration en jeu à faire.
