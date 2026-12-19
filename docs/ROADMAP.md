@@ -230,3 +230,5 @@ gantt
 Prototype Blender validé techniquement. Pour le reconstruire avec le Rig15ik.blend de https://github.com/TK-DZ/Roblox-IK-R15, lancer ​blender -b --factory-startup -Y Rig15ik.blend -P tools/repos_r15.py en arrière-plan. Sortie Repos_R15.blend dans le dossier temporaire Windows. Mannequin local uniquement, taille prolongée pour la respiration. Vérifier les droits et adapter les articulations avant import. Le jeu reste en R6.
 
 Le prototype retenu pour la suite combine haut R6 et jambes R15. Placer Repos_R15.blend à côté de rig_r6.blend puis lancer blender -b --factory-startup -Y blender/rig_r6.blend -P tools/repos_hybride.py. Sortie temporaire Repos_Hybride.blend. Squelette personnalisé à adapter pour le jeu.
+
+Course hybride sur le mannequin de repos. Lancer blender -b --factory-startup -Y blender/Repos_Hybride.blend -P tools/course_hybride.py pour produire Course_Hybride.blend dans le dossier temporaire Windows. Deux appuis par cycle de 0,567 s à 24 studs/s. Adaptation au jeu encore à faire.

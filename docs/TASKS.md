@@ -508,3 +508,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] Repos R15 dans Blender, boucle de 84 images à 30 i/s. Pieds fixes et raccord vérifiés. Intégration en jeu à faire.
 
 - [x] Repos hybride Blender, haut R6 rigide et jambes R15. Raccord et pieds vérifiés sur 84 images.
+
+- [x] Course hybride dans Blender, 34 images à 60 i/s. Raccord et hauteur des semelles vérifiés.
