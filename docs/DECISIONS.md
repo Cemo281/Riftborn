@@ -73,3 +73,7 @@ Le refuge conserve son courant rationné. Des publicités cyan, roses et rouges 
 ## 2026-12-19 — Nuit du Nexus
 
 Couper des immeubles entiers pour mettre en valeur les commerces actifs. Réutiliser la police NÉON des enseignes 3D sur les caissons de rue. Réserver FAILLE aux titres.
+
+## 2026-12-19 — Corps R6 affinés
+
+Tous les joueurs ont le même corps R6 aminci : largeur 86 %, profondeur 93 %, hauteur inchangée, d'après l'avatar du développeur (kippachu3945). La HumanoidRootPart garde sa taille : collisions et coups inchangés. Essai « pour voir » ; l'autre option (les proportions de chaque joueur) reste possible. Réglages dans `CharacterService` (`BODY_WIDTH`, `BODY_DEPTH`).
