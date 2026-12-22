@@ -40,8 +40,8 @@ local resetLimiter = RateLimit.new()
 -- Effets des stats
 ----------------------------------------------------------------------
 
--- PV max du personnage. Quand ils montent, les PV montent d'autant ; quand ils baissent,
--- les PV sont ramenés au maximum s'il le faut.
+-- PV max du personnage. Le pourcentage de PV est gardé : à moitié blessé, on reste à moitié blessé.
+-- (Ajouter les PV gagnés permettrait de se soigner sans fin : remise à zéro, puis Vitalité de nouveau.)
 local function applyHealth(player: Player, data: Types.PlayerData, fullHeal: boolean)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -49,15 +49,10 @@ local function applyHealth(player: Player, data: Types.PlayerData, fullHeal: boo
 		return
 	end
 	local maxHealth = Progression.maxHealth(data.stats)
-	local gained = maxHealth - humanoid.MaxHealth
+	-- Lu avant de changer MaxHealth, qui peut raboter Health.
+	local ratio = if humanoid.MaxHealth > 0 then math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1) else 1
 	humanoid.MaxHealth = maxHealth
-	if fullHeal then
-		humanoid.Health = maxHealth
-	elseif gained > 0 then
-		humanoid.Health = math.min(humanoid.Health + gained, maxHealth)
-	else
-		humanoid.Health = math.min(humanoid.Health, maxHealth)
-	end
+	humanoid.Health = if fullHeal then maxHealth else maxHealth * ratio
 end
 
 -- Recopie les données utiles en attributs du joueur et applique les effets au personnage.

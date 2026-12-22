@@ -3,6 +3,8 @@
 *.rbxlx
 *.rbxm
 *.rbxmx
+# Sauf les séquences synchronisées par Rojo
+!src/**/*.rbxmx
 *.lock
 
 # Système
@@ -14,3 +16,6 @@ sourcemap.json
 
 # Outils locaux (non publiés)
 .claude/
+
+# Python
+__pycache__/

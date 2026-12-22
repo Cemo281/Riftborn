@@ -76,11 +76,16 @@ function EnemyService.spawn(
 	root:SetNetworkOwner(nil)
 
 	table.insert(aliveEnemies, model)
-	humanoid.Died:Connect(function()
+	local function forget()
 		local index = table.find(aliveEnemies, model)
 		if index then
 			table.remove(aliveEnemies, index)
 		end
+	end
+	-- Détruit sans mourir (chute hors de la carte) : sinon il garderait une place dans MAX_ALIVE.
+	model.Destroying:Connect(forget)
+	humanoid.Died:Connect(function()
+		forget()
 		diedEvent:Fire(model, enemyId, spawnWave)
 		task.delay(CORPSE_DURATION, function()
 			model:Destroy()
