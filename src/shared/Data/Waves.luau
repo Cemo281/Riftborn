@@ -13,6 +13,9 @@ local Waves = {
 	PAUSE_DURATION = 5, -- secondes entre deux vagues
 	SPAWN_INTERVAL = 0.6, -- secondes entre deux apparitions
 	MAX_ALIVE = 10, -- ennemis en vie en même temps (les autres attendent)
+	-- Un ennemi qui poursuit sans avancer pendant ce temps (coincé dans le décor malgré les sauts
+	-- et les nouveaux chemins) est ramené à un portail, avec ses PV : sinon la vague ne finit jamais.
+	STUCK_RESCUE_TIME = 15, -- secondes
 }
 
 -- Nombre d'ennemis : 3 à la vague 1, +1 par vague, 25 au maximum.

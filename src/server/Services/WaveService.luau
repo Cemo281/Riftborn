@@ -25,6 +25,7 @@ local Waves = require(ReplicatedStorage.Shared.Data.Waves)
 local Enemies = require(ReplicatedStorage.Shared.Data.Enemies)
 local Missions = require(ReplicatedStorage.Shared.Data.Missions)
 local EnemyService = require(ServerScriptService.Services.EnemyService)
+local EnemyAI = require(ServerScriptService.Enemies.EnemyAI)
 local CharacterService = require(ServerScriptService.Services.CharacterService)
 
 --[[
@@ -478,6 +479,11 @@ end
 function WaveService.init()
 	setState("Attente", 0)
 	setEnemiesLeft(0)
+	-- Un ennemi coincé dans le décor revient à un portail de la mission en cours.
+	EnemyAI.setRescuePoint(function(): CFrame?
+		local map = currentMap
+		return if map then randomSpawnCFrame(map) else nil
+	end)
 	-- Un joueur qui quitte le serveur quitte la mission.
 	Players.PlayerRemoving:Connect(function(player)
 		local index = table.find(missionPlayers, player)

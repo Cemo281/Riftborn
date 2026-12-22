@@ -8,6 +8,9 @@
 	Déplacement : si rien ne bloque la ligne droite jusqu'au joueur, l'ennemi fonce droit.
 	Sinon (voitures, barricades, coins d'immeubles de la ville), il suit un chemin calculé par
 	PathfindingService, recalculé régulièrement. S'il reste bloqué malgré tout, il saute.
+	Coincé pour de bon (Waves.STUCK_RESCUE_TIME sans avancer, hors de portée d'attaque) : il est
+	ramené à un portail par le point de retour que fournit WaveService (`setRescuePoint`).
+	Les boss n'y passent qu'entre leurs attaques spéciales (dans `chaseStep`), jamais pendant.
 ]]
 
 local PathfindingService = game:GetService("PathfindingService")
@@ -16,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
+local Waves = require(ReplicatedStorage.Shared.Data.Waves)
 local CombatService = require(ServerScriptService.Services.CombatService)
 
 local EnemyAI = {}
@@ -32,6 +36,13 @@ local STUCK_TIME = 1.5 -- secondes sans avancer d'1 stud avant de sauter et reca
 local MAX_TARGET_DISTANCE = 1000 -- maps de mission : ~4 000 studs du Nexus, points d'apparition à 320 au plus
 -- Longueur maximale du rayon de `hasClearLine` (Roblox refuse un shapecast de plus de 1024 studs).
 local MAX_CLEAR_LINE = 500
+-- Un pas de poursuite arrivé plus de 1 s après le précédent : l'ennemi faisait autre chose (attaque
+-- spéciale d'un boss). Ce temps-là ne compte pas comme du temps coincé.
+local STEP_GAP = 1
+local RESCUE_PROGRESS = 4 -- studs à parcourir pour compter comme « a vraiment avancé »
+
+-- Donne l'endroit où ramener un ennemi coincé (un portail de la mission en cours), ou nil.
+local rescuePoint: (() -> CFrame?)? = nil
 
 -- Ce qu'un ennemi sait de lui-même pendant sa vie.
 export type Brain = {
@@ -50,6 +61,10 @@ export type Brain = {
 	-- Détection de blocage.
 	lastProgressAt: number,
 	lastProgressPosition: Vector3,
+	-- Blocage durable (remis à zéro seulement par un vrai déplacement, pas par les sauts).
+	rescueAt: number,
+	rescuePosition: Vector3,
+	lastStepAt: number,
 }
 
 function EnemyAI.newBrain(model: Model, config: Types.EnemyConfig, damageMultiplier: number): Brain
@@ -76,7 +91,46 @@ function EnemyAI.newBrain(model: Model, config: Types.EnemyConfig, damageMultipl
 		pathGoal = Vector3.zero,
 		lastProgressAt = os.clock(),
 		lastProgressPosition = root.Position,
+		rescueAt = os.clock(),
+		rescuePosition = root.Position,
+		lastStepAt = os.clock(),
 	}
+end
+
+function EnemyAI.setRescuePoint(provider: () -> CFrame?)
+	rescuePoint = provider
+end
+
+-- Ce n'est pas un blocage : l'ennemi est au contact, n'a personne à suivre, ou vient d'avancer.
+local function resetRescue(brain: Brain)
+	brain.rescueAt = os.clock()
+	brain.rescuePosition = brain.root.Position
+end
+
+-- Coincé depuis trop longtemps : ramené à un portail, avec ses PV actuels. Renvoie true s'il l'a été.
+local function rescueIfStuck(brain: Brain): boolean
+	local position = brain.root.Position
+	if (position - brain.rescuePosition).Magnitude > RESCUE_PROGRESS then
+		resetRescue(brain)
+		return false
+	end
+	if os.clock() - brain.rescueAt < Waves.STUCK_RESCUE_TIME or not rescuePoint then
+		return false
+	end
+	local target = rescuePoint()
+	if not target then
+		return false
+	end
+	local root = brain.root
+	-- On pose la racine au-dessus du portail (le pivot du modèle peut être ailleurs).
+	brain.model:PivotTo((target + Vector3.new(0, 3, 0)) * root.CFrame:ToObjectSpace(brain.model:GetPivot()))
+	root.AssemblyLinearVelocity = Vector3.zero
+	brain.waypoints = nil
+	brain.lastProgressAt = os.clock()
+	brain.lastProgressPosition = root.Position
+	resetRescue(brain)
+	print(("[Ennemis] %s coincé %d s : ramené à un portail"):format(brain.model.Name, Waves.STUCK_RESCUE_TIME))
+	return true
 end
 
 function EnemyAI.isAlive(brain: Brain): boolean
@@ -212,21 +266,28 @@ function EnemyAI.chaseStep(brain: Brain, target: Humanoid?, targetRoot: BasePart
 	if target and targetRoot and not EnemyAI.isValidTarget(target, targetRoot, root.Position) then
 		target, targetRoot = nil, nil
 	end
+	local stepAt = os.clock()
+	if stepAt - brain.lastStepAt > STEP_GAP then
+		resetRescue(brain) -- de retour d'une attaque spéciale : on recompte à partir d'ici
+	end
+	brain.lastStepAt = stepAt
 	if target and targetRoot then
 		if distance <= config.attackRange then
 			humanoid:MoveTo(root.Position) -- au contact : on s'arrête
 			brain.lastProgressAt = os.clock() -- immobile, mais pas bloqué
+			resetRescue(brain)
 			local now = os.clock()
 			if now - brain.lastAttack >= config.attackCooldown then
 				brain.lastAttack = now
 				CombatService.damageHumanoid(target, config.damage * brain.damageMultiplier)
 			end
-		else
+		elseif not rescueIfStuck(brain) then
 			EnemyAI.moveToward(brain, targetRoot)
 		end
 	else
 		humanoid:MoveTo(root.Position) -- personne à poursuivre
 		brain.lastProgressAt = os.clock()
+		resetRescue(brain)
 	end
 end
 
