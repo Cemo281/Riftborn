@@ -22,6 +22,8 @@ local Animations = {
 		walkSword = "rbxassetid://76650233724324", -- marche, épée en main
 		-- Course : sprint V6, faite dans Blender (tools/sprint_r15_v6.py, source animations/SprintV6.rbxmx).
 		run = "rbxassetid://127333501584051", -- avant : V5 "rbxassetid://93497930888187", "rbxassetid://122527725278642" (R6 : "rbxassetid://104151157365963")
+		-- Repos sans arme : ReposHybride (R15), publié le 2026-12-22. Source : tools/export_repos_hybride.py.
+		idle = "rbxassetid://123872654393689", -- "" : repos de base de Roblox
 	},
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)

@@ -241,9 +241,9 @@ Sprint V2 en essai dans Studio via ReplicatedStorage.Shared.SprintV2. Hors Studi
 
 Sprint V3 actif dans Studio. Même cadence que la V2, trajectoire du bassin lissée et bras légèrement décalés. Générer avec tools/sprint_hybride_v3.py sur Repos_Hybride.blend puis tools/export_sprint.py sur blender/Sprint_V3.blend. Hors Studio, course publiée inchangée.
 
-Sprint V4 actif dans Studio. Source locale Rig15ik.blend de https://github.com/TK-DZ/Roblox-IK-R15, sans extension. Lancer blender -b --factory-startup -Y Rig15ik.blend -P tools/sprint_r15_v4.py. Les contraintes IK sont désactivées et les quatre liens circulaires détachés dans la copie. Placer Sprint_V4.blend du dossier temporaire dans blender/ puis lancer blender -b --factory-startup -Y blender/Sprint_V4.blend -P tools/export_sprint_r15.py. Copier SprintV4.rbxmx du dossier temporaire dans src/shared. Course publiée inchangée.
+Sprint V4 actif dans Studio. Source locale Rig15ik.blend de https://github.com/TK-DZ/Roblox-IK-R15, sans extension. Lancer blender -b --factory-startup -Y Rig15ik.blend -P tools/sprint_r15_v4.py. Les contraintes IK sont désactivées et les quatre liens circulaires détachés dans la copie. Placer Sprint_V4.blend du dossier temporaire dans blender/ puis lancer blender -b --factory-startup -Y blender/Sprint_V4.blend -P tools/export_sprint_r15.py. Copier SprintV4.rbxmx du dossier temporaire dans animations/, puis le publier et mettre son ID dans Data/Animations.
 
-En Studio, ReposHybride joue au sol à l'arrêt sans arme, la garde prend le relais avec l'épée et SprintV4 reste la course. Export via blender -b --factory-startup -Y blender/Repos_Hybride.blend -P tools/export_repos_hybride.py puis copie de ReposHybride.rbxmx du dossier temporaire dans src/shared. Animation publiée inchangée.
+En Studio, ReposHybride joue au sol à l'arrêt sans arme, la garde prend le relais avec l'épée et SprintV4 reste la course. Export via blender -b --factory-startup -Y blender/Repos_Hybride.blend -P tools/export_repos_hybride.py puis copie de ReposHybride.rbxmx du dossier temporaire dans animations/, publication et ID dans Data/Animations.
 
 Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position des genoux devant l'axe hanche-cheville sur chaque image dans tools/repos_hybride.py.
 
@@ -270,3 +270,5 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 > T2c.29m — Matières de la ville : textures photo dosées et couleurs d'immeubles variées, testées en Play.
 
 > T2c.29n — Grain léger sur les murs de la forge, de la déchetterie et de l'épicerie, couleurs inchangées.
+
+A2 (2026-12-22) : ReposHybride (123872654393689) publié : il se joue aussi en jeu publié, plus seulement dans Studio. SprintV4 publié aussi, remplacé depuis par la course V6. SprintV2 et SprintV3 retirés de src/shared (restent dans l'historique git).

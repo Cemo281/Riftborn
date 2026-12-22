@@ -2,7 +2,7 @@
 --[[
 	LocomotionAnimations (T2b.10)
 
-	Locomotion du joueur et essais R15 dans Studio.
+	Locomotion du joueur : marche, course et repos.
 	- Les poses sont écrites ici, en code : `build(nom)` construit la KeyframeSequence
 	  (utilisée aussi dans Studio, par MCP, pour la vérifier puis la publier).
 	- En jeu, le module joue ses pistes en priorité Movement, au-dessus de la marche
@@ -244,24 +244,6 @@ function LocomotionAnimations.build(name: string): KeyframeSequence
 end
 
 -- ID à jouer : celui de la config, sinon une séquence locale dans Studio, sinon rien.
--- Séquences locales R15, sans changement des animations publiées.
-local function studioClip(name: string): string?
-	if not RunService:IsStudio() then
-		return nil
-	end
-	local clip = ReplicatedStorage.Shared:FindFirstChild(name)
-	if clip and clip:IsA("KeyframeSequence") then
-		local ok, id = pcall(function()
-			return KeyframeSequenceProvider:RegisterKeyframeSequence(clip)
-		end)
-		if ok then
-			return id
-		end
-		warn("[LocomotionAnimations] Séquence indisponible", name, id)
-	end
-	return nil
-end
-
 local function animationId(name: string): string?
 	local id = Animations.Locomotion[name]
 	if id ~= "" then
@@ -364,8 +346,9 @@ local function onCharacterAdded(character: Model)
 end
 
 function LocomotionAnimations.init()
-	local idle = studioClip("ReposHybride")
-	if idle then
+	-- Repos : seulement s'il est publié (pas de séquence locale), sinon celui de Roblox.
+	local idle = Animations.Locomotion.idle
+	if idle ~= "" then
 		ids.idle = idle
 	end
 	for name in CYCLES do

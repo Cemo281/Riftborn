@@ -3,8 +3,9 @@
 *.rbxlx
 *.rbxm
 *.rbxmx
-# Sauf les séquences synchronisées par Rojo
+# Sauf les séquences synchronisées par Rojo et les sources des animations publiées
 !src/**/*.rbxmx
+!animations/*.rbxmx
 *.lock
 
 # Système
