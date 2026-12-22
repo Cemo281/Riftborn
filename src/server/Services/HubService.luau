@@ -15,6 +15,8 @@
 	  cercle se vide. À 0, les joueurs du cercle partent ensemble (WaveService.startMission).
 	  Une seule mission à la fois : pendant une mission, les portails sont « en mission ».
 	- Fin de mission : WaveService rend ses joueurs, qui reviennent au Nexus.
+	- « Rentrer au Nexus » (Remote `ReturnToNexus`) : un joueur de la mission, vivant ou mort, la
+	  quitte et revient au Nexus. Ce qu'il a gagné est déjà dans ses données : il le garde.
 
 	Attributs écrits (contrats du tour 4, docs/PARALLELE.md) :
 	- sur chaque Player : `Zone` = "Nexus" | "Mission".
@@ -27,6 +29,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Missions = require(ReplicatedStorage.Shared.Data.Missions)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local RateLimit = require(ServerScriptService.Util.RateLimit)
 local CharacterService = require(ServerScriptService.Services.CharacterService)
 local WaveService = require(ServerScriptService.Services.WaveService)
 
@@ -38,6 +42,7 @@ local GROUND_TOLERANCE = 3 -- écart de hauteur admis entre le sol trouvé et le
 local VOID_DEPTH = 40 -- un joueur à plus de 40 studs sous le spawn est tombé dans le vide
 local TICK = 0.1 -- secondes entre deux vérifications (vide, cercles des portails)
 local ZONE_HEIGHT = 6 -- hauteur au-dessus du cercle où l'on compte encore le joueur (comme le client)
+local RETURN_INTERVAL = 2 -- secondes au moins entre deux demandes « Rentrer au Nexus »
 
 local HubService = {}
 
@@ -52,6 +57,7 @@ type Portal = {
 local playerSpawn: BasePart
 local portals: { Portal } = {}
 local rng = Random.new()
+local returnLimiter = RateLimit.new()
 
 local function getRoot(player: Player): BasePart?
 	local character = player.Character
@@ -154,6 +160,16 @@ local function sendToNexus(players: { Player })
 				task.spawn(CharacterService.load, player)
 			end
 		end
+	end
+end
+
+-- Demande du client : quitter la mission. Le serveur vérifie tout, le client ne choisit rien.
+local function onReturnRequest(player: Player)
+	if not returnLimiter:tryUse(player, RETURN_INTERVAL) then
+		return
+	end
+	if WaveService.leaveMission(player) then
+		sendToNexus({ player })
 	end
 end
 
@@ -312,6 +328,7 @@ function HubService.init()
 	loadPortals(jeu)
 
 	WaveService.setReturnHandler(sendToNexus)
+	Remotes.get("ReturnToNexus").OnServerEvent:Connect(onReturnRequest)
 
 	-- Les apparitions sont gérées ici et dans WaveService (un mort en combat attend la vague suivante).
 	Players.CharacterAutoLoads = false

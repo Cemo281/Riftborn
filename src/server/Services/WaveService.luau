@@ -7,6 +7,8 @@
 	joueurs choisi au départ (le cercle d'un portail du Nexus, voir HubService).
 	Gère aussi la réapparition des joueurs de la mission : un joueur mort en combat attend la vague
 	suivante, et si tous sont morts, la mission échoue et ils reviennent au Nexus.
+	Un joueur peut quitter la mission (`leaveMission`, bouton « Rentrer au Nexus ») : les autres
+	continuent ; s'il était le dernier, la mission s'arrête sans écran de défaite.
 	Dans Studio seulement : commande de debug pour lancer une mission à une vague donnée.
 
 	La mission se joue dans la map de Data/Missions (ex. Workspace.VilleEnvahie.Jeu) : les ennemis
@@ -47,7 +49,7 @@ local PLAYER_SPAWN_SPREAD = 6 -- les joueurs apparaissent dans un rayon de 6 stu
 local DEBUG_ATTRIBUTE = "DebugWave"
 local DEBUG_CHAT_PREFIX = "/vague"
 
-type Outcome = "Cleared" | "Defeat" | "Jump"
+type Outcome = "Cleared" | "Defeat" | "Jump" | "Abandon"
 
 -- Repères d'une map de mission (lus une fois).
 type MapInfo = {
@@ -179,10 +181,14 @@ function WaveService.setReturnHandler(handler: (players: { Player }) -> ())
 	returnHandler = handler
 end
 
--- Ce qui doit interrompre la vague en cours : un saut de debug, ou plus aucun joueur en vie.
+-- Ce qui doit interrompre la vague en cours : un saut de debug, plus aucun joueur dans la
+-- mission (tous rentrés ou partis), ou plus aucun joueur en vie.
 local function interruption(): Outcome?
 	if pendingJump then
 		return "Jump"
+	end
+	if #missionPlayers == 0 then
+		return "Abandon"
 	end
 	if not hasAlivePlayer() then
 		return "Defeat"
@@ -279,7 +285,7 @@ local function runPause(wave: number, delay: number): Outcome?
 			return "Jump"
 		end
 		if #missionPlayers == 0 then
-			return "Defeat"
+			return "Abandon"
 		end
 		task.wait(CHECK_INTERVAL)
 	end
@@ -314,7 +320,18 @@ local function endMission(wave: number)
 	end
 end
 
--- Boucle d'une mission : (pause -> combat) x vagues, jusqu'à la défaite.
+-- Mission abandonnée (plus aucun joueur) : ennemis retirés, portails libres, sans écran de défaite.
+local function abandonMission(wave: number)
+	EnemyService.clearAll()
+	setEnemiesLeft(0)
+	table.clear(missionPlayers)
+	currentMap = nil
+	pendingJump = nil
+	setState("Attente", 0)
+	print(("[Vagues] mission abandonnée à la vague %d"):format(wave))
+end
+
+-- Boucle d'une mission : (pause -> combat) x vagues, jusqu'à la défaite ou l'abandon.
 local function runMission(map: MapInfo, startWave: number, firstDelay: number)
 	local wave = startWave
 	local delay = firstDelay
@@ -330,6 +347,9 @@ local function runMission(map: MapInfo, startWave: number, firstDelay: number)
 
 		if outcome == "Defeat" then
 			endMission(wave)
+			return
+		elseif outcome == "Abandon" then
+			abandonMission(wave)
 			return
 		elseif outcome == "Jump" then
 			wave = takeJump()
@@ -379,6 +399,18 @@ function WaveService.startMission(missionId: string, players: { Player }, startW
 	local wave = startWave or 1
 	local delay = if startWave then JUMP_DELAY else Waves.FIRST_WAVE_DELAY
 	task.spawn(runMission, map, wave, delay)
+	return true
+end
+
+-- Retire un joueur de la mission (il rentre au Nexus). Renvoie false s'il n'y était pas.
+-- La boucle de mission voit qu'il n'y a plus personne et s'arrête d'elle-même.
+function WaveService.leaveMission(player: Player): boolean
+	local index = table.find(missionPlayers, player)
+	if not index then
+		return false
+	end
+	table.remove(missionPlayers, index)
+	print(("[Vagues] %s rentre au Nexus (%d joueur(s) restent)"):format(player.Name, #missionPlayers))
 	return true
 end
 

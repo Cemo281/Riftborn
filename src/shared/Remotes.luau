@@ -16,6 +16,7 @@ local EVENT_NAMES = {
 	"PlayerDataChanged", -- S -> C : copie des données du joueur (niveau, XP, or, points, stats), envoyée à chaque changement
 	"AllocateStat", -- C -> S : (statId, nombre) dépenser des points de stats
 	"ResetStats", -- C -> S : remettre les stats à zéro (rend tous les points)
+	"ReturnToNexus", -- C -> S : quitter la mission en cours et rentrer au Nexus
 }
 
 local FOLDER_NAME = "Remotes"

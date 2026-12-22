@@ -7,6 +7,8 @@
 	- en haut au centre : VAGUE 7 dans un petit cadre anguleux, et dessous « 12 ennemis »
 	  ou « Vague suivante dans 4 » ;
 	- défaite : grand MISSION ÉCHOUÉE en rouge, la vague atteinte et « Retour au Nexus… » ;
+	- en haut à droite, pendant la mission : « Rentrer au Nexus », puis confirmation (Oui / Non) ;
+	  le client envoie seulement la demande (ReturnToNexus), le serveur décide ;
 	- barre de PV au-dessus des ennemis ;
 	- en bas au centre, au-dessus de l'esquive (partout, Nexus compris) : niveau en police FAILLE, barre d'XP et or,
 	  mis à jour par `PlayerDataChanged` ; le niveau qui monte fait gonfler le chiffre et
@@ -201,8 +203,61 @@ local function createWaveHud()
 		{ TextTransparency = 0.6 }
 	):Play()
 
+	-- « Rentrer au Nexus » : un bouton, puis une confirmation pour éviter un clic par erreur.
+	local returnRemote = Remotes.get("ReturnToNexus")
+	local back = new("Frame", {
+		Name = "Rentrer",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 10),
+		Size = UDim2.fromOffset(250, 64),
+		Visible = false,
+	}, screen)
+	local ask = UiStyle.button(back, "Rentrer au Nexus", function() end, {
+		Name = "Demander",
+		Size = UDim2.fromScale(1, 1),
+	})
+	local confirm = new("Frame", {
+		Name = "Confirmer",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Visible = false,
+	}, back)
+	UiStyle.text(confirm, "Quitter la mission ?", {
+		FontFace = UiStyle.Fonts.BodyBold,
+		TextColor3 = Colors.Pink,
+		TextStrokeTransparency = 0.5,
+		TextStrokeColor3 = Colors.Void,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 26),
+		Size = UDim2.new(1, 0, 0, 22),
+	})
+	local function showConfirm(on: boolean)
+		ask.root.Visible = not on
+		confirm.Visible = on
+	end
+	UiStyle.button(confirm, "Oui", function()
+		showConfirm(false)
+		returnRemote:FireServer()
+	end, {
+		Name = "Oui",
+		Size = UDim2.new(0.5, -4, 1, 0),
+	})
+	UiStyle.button(confirm, "Non", function()
+		showConfirm(false)
+	end, {
+		Name = "Non",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0.5, -4, 1, 0),
+	})
+	ask.root.Activated:Connect(function()
+		showConfirm(true)
+	end)
+
 	screen.Parent = player:WaitForChild("PlayerGui")
 
+	local backShown = false
 	local shownWave = -1
 	local topShown = false
 	local defeatShown = false
@@ -238,6 +293,14 @@ local function createWaveHud()
 				info.Text = if left == 1 then "1 ennemi" else ("%d ennemis"):format(left)
 				info.TextColor3 = Colors.Text
 			end
+		end
+
+		-- « Rentrer au Nexus » : pendant la pause et le combat, mort ou vivant.
+		local wantBack = visible and (state == "Pause" or state == "Combat")
+		if wantBack ~= backShown then
+			backShown = wantBack
+			back.Visible = wantBack
+			showConfirm(false)
 		end
 
 		-- Défaite.
