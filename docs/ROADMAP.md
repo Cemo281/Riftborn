@@ -226,6 +226,8 @@ gantt
 
 > T2c.29e — Nuit contrastée et TETSU intégrées. Les parcours complets et la mesure des performances restent ouverts.
 
+> T2c.29f — Barrières des passages piétons retirées à la demande du développeur.
+
 ### Repos R15 (19 décembre 2026)
 Prototype Blender validé techniquement. Pour le reconstruire avec le Rig15ik.blend de https://github.com/TK-DZ/Roblox-IK-R15, lancer ​blender -b --factory-startup -Y Rig15ik.blend -P tools/repos_r15.py en arrière-plan. Sortie Repos_R15.blend dans le dossier temporaire Windows. Mannequin local uniquement, taille prolongée pour la respiration. Vérifier les droits et adapter les articulations avant import. Le jeu reste en R6.
 

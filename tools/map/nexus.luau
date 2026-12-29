@@ -1340,18 +1340,6 @@ local function fleche(parent: Instance, c: Vector2, dir: Vector2, y: number)
 		deco(part(parent, Vector3.new(0.6, 0.04, 4.2), cf, BLANC, M.SmoothPlastic)).Name = "Fleche"
 	end
 end
--- barrière basse blanche (garde-corps de trottoir), de a vers b
-local function barriere(parent: Instance, a: Vector2, b: Vector2)
-	local m = modele(parent, "Barriere")
-	local d = b - a
-	local cf = CFrame.lookAt(V(a.X, 0, a.Y), V(b.X, 0, b.Y))
-	part(m, Vector3.new(0.15, 0.15, d.Magnitude), cf * CFrame.new(0, 2.6, -d.Magnitude / 2), BLANC, M.Metal)
-	deco(part(m, Vector3.new(0.12, 0.12, d.Magnitude), cf * CFrame.new(0, 1.5, -d.Magnitude / 2), BLANC, M.Metal))
-	for k = 0, math.max(1, math.floor(d.Magnitude / 3)) do
-		local z = -math.min(k * 3, d.Magnitude)
-		deco(part(m, Vector3.new(0.16, 2.6, 0.16), cf * CFrame.new(0, 1.3, z), BLANC, M.Metal))
-	end
-end
 
 morceau("Rues", function(f)
 	local a, b = PLAN.limite.min, PLAN.limite.max
@@ -1442,11 +1430,6 @@ morceau("Rues", function(f)
 			local function traverse(c: Vector2, dir: Vector2)
 				local nr = Vector2.new(-dir.Y, dir.X)
 				zebre(marquage, c - nr * (l - 1.2), c + nr * (l - 1.2), 7, Y_CHAUSSEE)
-				for _, s in { -1, 1 } do
-					local bord = c + nr * s * (l + 1.4)
-					barriere(f, bord + dir * 4.5, bord + dir * 13)
-					barriere(f, bord - dir * 4.5, bord - dir * 13)
-				end
 			end
 			local n = #pts
 			for j = 1, n do
