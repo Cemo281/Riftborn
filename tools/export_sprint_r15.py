@@ -9,6 +9,8 @@ sys.path.insert(0, str(project / "tools"))
 from r6_vers_r15 import pose_xml, ref
 
 rig = d.objects["__Rig"]
+# « Sprint R15 V5 » -> SprintV5 : l'action active du rig donne le nom du fichier
+name = "Sprint" + rig.animation_data.action.name.split()[-1]
 scene = b.context.scene
 basis = Matrix(((1,0,0),(0,0,1),(0,-1,0)))
 parts = [p for p in rig.pose.bones if p.name in d.objects]
@@ -39,7 +41,7 @@ for i in range(41):
                   f'<float name="Time">{i/60:.8f}</float></Properties>{root}</Item>')
 
 xml = ('<roblox version="4"><Item class="KeyframeSequence" referent="RBX0"><Properties>'
-       '<string name="Name">SprintV4</string><bool name="Loop">true</bool>'
+       f'<string name="Name">{name}</string><bool name="Loop">true</bool>'
        '<token name="Priority">1</token></Properties>' + ''.join(frames) + '</Item></roblox>')
-Path(os.environ["TEMP"],"SprintV4.rbxmx").write_text(xml, encoding="utf-8")
+Path(os.environ["TEMP"],f"{name}.rbxmx").write_text(xml, encoding="utf-8")
 print(len(xml),len(frames))

@@ -262,7 +262,7 @@ end
 
 local function animationId(name: string): string?
 	if name == "run" then
-		local sprint = studioClip("SprintV4")
+		local sprint = studioClip("SprintV5")
 		if sprint then
 			return sprint
 		end
