@@ -12,7 +12,7 @@ local Animations = require(script.Parent.Animations)
 
 export type FistHit = {
 	animation: string,
-	length: number, -- durée de l'animation (s)
+	length: number, -- durée de l'animation, retour en garde compris (s)
 	hand: string, -- main qui frappe
 	trail: { number }, -- fenêtre de la traînée : début, fin (s)
 	impact: number, -- instant de l'éclat (s)
@@ -25,17 +25,17 @@ export type FistHit = {
 
 local HITS: { FistHit } = {
 	{ -- direct du gauche
-		animation = Animations.Fists.punch1, length = 0.3, hand = "LeftHand",
+		animation = Animations.Fists.punch1, length = 0.7, hand = "LeftHand",
 		trail = { 0.067, 0.167 }, impact = 0.133, size = 0.8, side = Vector3.zAxis,
 		swingSound = "rbxassetid://95153568290998", impactSound = "rbxassetid://96096843329876",
 	},
 	{ -- direct du droit
-		animation = Animations.Fists.punch2, length = 0.3, hand = "RightHand",
+		animation = Animations.Fists.punch2, length = 0.7, hand = "RightHand",
 		trail = { 0.067, 0.167 }, impact = 0.133, size = 1, side = Vector3.zAxis,
 		swingSound = "rbxassetid://108819030869082", impactSound = "rbxassetid://90374703672904",
 	},
 	{ -- crochet du gauche
-		animation = Animations.Fists.punch3, length = 0.3, hand = "LeftHand",
+		animation = Animations.Fists.punch3, length = 0.7, hand = "LeftHand",
 		trail = { 0.067, 0.2 }, impact = 0.167, size = 1.05, side = Vector3.yAxis,
 		swingSound = "rbxassetid://126770294445586", impactSound = "rbxassetid://101616870794342",
 	},

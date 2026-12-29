@@ -34,10 +34,10 @@ local Animations = {
 
 	-- T2b.13 : combo à mains nues (réglages dans Data/Fists)
 	Fists = {
-		punch1 = "rbxassetid://110176166178901", -- direct du gauche
-		punch2 = "rbxassetid://78669556966277", -- direct du droit
-		punch3 = "rbxassetid://73311176388152", -- crochet du gauche
-		punch4 = "rbxassetid://129260679116227", -- poing écrasé vers le sol
+		punch1 = "rbxassetid://130976232749701", -- direct du gauche
+		punch2 = "rbxassetid://124840341800591", -- direct du droit
+		punch3 = "rbxassetid://120815502687046", -- crochet du gauche
+		punch4 = "rbxassetid://136337489031773", -- poing écrasé vers le sol
 	},
 
 	-- T2b.12 : roulade (esquive)

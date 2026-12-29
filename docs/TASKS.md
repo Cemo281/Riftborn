@@ -273,6 +273,7 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Dépend de : T2b.11
   - Contenu : sans outil en main (touche 1 pour ranger l'épée), le clic enchaîne 4 coups R15 : direct gauche, direct droit, crochet gauche, poing écrasé vers le sol. Traînée et éclat à chaque coup, onde violette au sol au dernier, un souffle et un impact par coup. Les autres joueurs voient les effets.
   - Fait (2026-12-29) : animé dans Blender sur un corps R15 (`Riftborn-modeles\animations\combo-poings`), mouvement validé par le développeur sur vidéo. Converti par `tools/rbxanim_rbxmx.py`, publié par Open Cloud (4 animations, 8 sons ; fichiers dans `Riftborn-uploads`, `animations/poings` et `sons/poings`). Les effets suivent la position de lecture : l'arrêt sur image d'un coup qui touche ne les décale pas.
+  - Retouche (2026-12-30, retour du développeur : « avance trop loin », « trop statique ») : élan réduit (2,2 → 0,5 stud, coup final 3,5 → 0,8) ; bassin, buste, tête et jambes retravaillés, bassin avec sa propre bascule ; chaque coup finit par un pas de retour en garde au lieu d'une pose figée. Gestes des poings inchangés. Fichiers publiés : `Riftborn-uploads/animations/poings-v5`.
   - Testé en Play : 4 clics → 4 coups, dégâts 5 / 5 / 6 / 10, poing tendu devant à chaque éclat, sons chargés, épée toujours en état. Reste au développeur : ressenti, volume des sons, équilibrage des dégâts.
 
 - [ ] **T2b.8 : Validation du ressenti**
