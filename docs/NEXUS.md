@@ -50,19 +50,22 @@ Règles :
 
 Même format que `VilleEnvahie.Ambiance`, appliqué côté client par `NexusDecor`. Une propriété de Lighting que l'ambiance ne donne pas reprend sa valeur par défaut (table `DEFAUTS` de `NexusDecor`) : rien d'une zone ne reste dans l'autre. `NexusDecor` ne gère que les effets de la place et ses copies : les effets des autres controllers (flash d'impact, flou de course) ne sont pas touchés.
 
-**Crépuscule de 17 h 43** (2026-12-17, T2c.23), repris de la maquette Bas-Fonds validée (`maquette/`, captures `maquette/docs/*Soir.jpg`) : ciel bleu-sarcelle du skybox par défaut avec le soleil couchant, brume rose-orangée épaisse qui noie la ville au loin, façades lointaines saumon, rues sombres où néons, vitrines et pubs restent lisibles. Remplace la nuit façon Blade Runner du 2026-12-09.
+**Nuit de Shibuya sous la Faille** (2026-12-29, T2c.29j) : ciel peint de nuages bas éclairés en bleu et rose par la ville, enroulés en tourbillon violet autour de la Faille, au nord. Remplace le crépuscule de 17 h 43 du 2026-12-17.
 
 | Réglage | Valeur |
 |---|---|
-| `ClockTime` / `GeographicLatitude` | 17,72 / 41,73 (défaut) |
-| `Brightness` / `ExposureCompensation` | 2,3 / −0,32 |
-| `Ambient` / `OutdoorAmbient` | `#352D41` / `#565373` |
-| `ColorShift_Top` / `ColorShift_Bottom` | `#FF8844` (soleil orangé) / noir |
-| `EnvironmentDiffuseScale` / `EnvironmentSpecularScale` | 0 / 0 |
-| Brouillard | `FogColor` `#AC716B`, `FogStart` 55, `FogEnd` 530 |
-| `Bloom` | intensité 0,33, taille 26, seuil 1 |
-| `Sky` | ciel par défaut de Roblox (soleil, nuages peints) |
-| Pas d'`Atmosphere`, pas de `Clouds`, pas de `ColorCorrection` | |
+| `ClockTime` | 12,2 (voir plus bas) |
+| `Brightness` / `ExposureCompensation` | 0,5 / 0,08 |
+| `Ambient` / `OutdoorAmbient` | `#2B3547` / `#44546F` |
+| `ColorShift_Top` / `ColorShift_Bottom` | `#1E2232` / `#112229` |
+| `EnvironmentDiffuseScale` / `EnvironmentSpecularScale` | 0,4 / 1 |
+| Brouillard | `FogColor` `#192945`, `FogStart` 54, `FogEnd` 360 |
+| `Bloom` | intensité 0,43, taille 24 |
+| `ColorCorrection` | saturation 0,06, contraste 0,11 |
+| `Sky` | 6 images peintes par `tools/ciel_nexus.py`, soleil et étoiles masqués |
+| Pas d'`Atmosphere`, pas de `Clouds` | |
+
+**Pourquoi midi pour une nuit** : Roblox noircit tout skybox la nuit. À 12,2 le ciel s'affiche, et la lumière vient de la même direction que la lune de 0 h 12. La nuit est faite par les couleurs et la luminosité basse. Ne pas remettre `ClockTime` à la nuit : le ciel redeviendrait noir.
 
 **Pourquoi le brouillard et pas une `Atmosphere`** : avec une `Atmosphere`, `FogStart`/`FogEnd` ne comptent plus, et sa brume, teintée par le ciel, ne rend pas la maquette. Sans haze, elle prend la couleur sarcelle du ciel ; avec de la haze, elle grise ou rosit aussi le ciel ; dans tous les cas, pas de façades saumon au loin (5 réglages comparés le 2026-12-17). Le brouillard classique rend la maquette telle quelle, en qualité basse comme en haute. VilleEnvahie garde son `Atmosphere` : en mission, elle reprend la main sur le brouillard.
 

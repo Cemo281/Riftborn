@@ -254,3 +254,5 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 > T2c.29i — RIFT-MART refait en épicerie cyberpunk au style de la ville, posé et testé en Play.
 
 > T2b.13 — Combo à mains nues en 4 coups (épée rangée), animations et sons publiés, testé en Play. Ressenti à valider.
+
+> T2c.29j — Ciel peint du Nexus et course V5 publiée, testés en Play.

@@ -3524,7 +3524,7 @@ do
 	-- Roblox noircit tout skybox la nuit : l'horloge est à midi, le soleil est masqué et vient de
 	-- la même direction que la lune de 0 h 12. La nuit est faite par les couleurs et la luminosité.
 	ambiance:SetAttribute("ClockTime", 12.2)
-	ambiance:SetAttribute("Brightness", 1)
+	ambiance:SetAttribute("Brightness", 0.5)
 	ambiance:SetAttribute("ExposureCompensation", 0.5)
 	ambiance:SetAttribute("Ambient", Color3.fromRGB(62, 62, 76))
 	ambiance:SetAttribute("OutdoorAmbient", Color3.fromRGB(96, 98, 120))

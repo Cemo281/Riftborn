@@ -94,3 +94,7 @@ RIFT-MART est refait au style de la ville, avec une vraie forme d'épicerie. La 
 ## 2026-12-29 — Combo à mains nues
 
 Sans outil en main, le joueur se bat aux poings : 4 coups plus rapides que l'épée, mais plus faibles et de plus courte portée. L'épée reste l'arme de départ. Le développeur a voulu un enchaînement nerveux, sans uppercut ni saut au dernier coup. Changer d'arme fait repartir le combo au premier coup.
+
+## 2026-12-29 — Un ciel peint au-dessus du Nexus, une course plus ample
+
+Le ciel du Nexus était noir. Il devient un plafond de nuages éclairé par la ville, avec un tourbillon violet autour de la Faille : on voit de partout la direction des missions. L'horloge du Nexus est à midi, car Roblox noircit les ciels de nuit. Le développeur a aussi validé la course V5 : corps bas à l'appui, haut en l'air.
