@@ -18,8 +18,6 @@ local Vfx = require(ReplicatedStorage.Shared.Data.Vfx)
 local FistCombat = {}
 
 local FADE_IN = 0.05
-local FADE_OUT = 0.2
-local HOLD = 0.2 -- secondes : pose finale tenue, le temps d'enchaîner le coup suivant
 local SOUND_VOLUME = 0.6
 local RIFT = Color3.fromRGB(138, 63, 255) -- violet de la faille (coup final)
 local GROUND_REACH = 2.35 -- studs devant le joueur : centre de l'onde au sol
@@ -202,7 +200,6 @@ end
 
 local tracks: { [Animator]: { [number]: AnimationTrack } } = {}
 local current: { [Animator]: AnimationTrack } = {}
-local swingCount: { [Animator]: number } = {}
 
 local function getTrack(animator: Animator, index: number): AnimationTrack
 	local loaded = tracks[animator]
@@ -212,7 +209,6 @@ local function getTrack(animator: Animator, index: number): AnimationTrack
 		animator.Destroying:Connect(function()
 			tracks[animator] = nil
 			current[animator] = nil
-			swingCount[animator] = nil
 		end)
 	end
 	if not loaded[index] then
@@ -247,6 +243,7 @@ function FistCombat.stop(character: Model)
 	end
 end
 
+-- Chaque animation finit par un retour en garde : un nouveau coup le coupe, sinon il se joue en entier.
 function FistCombat.play(character: Model, index: number)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
@@ -259,25 +256,7 @@ function FistCombat.play(character: Model, index: number)
 		previous:Stop(FADE_IN)
 	end
 	current[animator] = track
-	local swing = (swingCount[animator] or 0) + 1
-	swingCount[animator] = swing
 	track:Play(FADE_IN)
-
-	-- Pose finale tenue un instant : sinon le corps retombe entre deux clics.
-	local last = Fists.HITS[index].length - 1 / 60
-	task.spawn(function()
-		while swingCount[animator] == swing and track.IsPlaying and track.TimePosition < last do
-			task.wait()
-		end
-		if swingCount[animator] ~= swing or not track.IsPlaying then
-			return
-		end
-		track:AdjustSpeed(0)
-		task.wait(HOLD)
-		if swingCount[animator] == swing then
-			track:Stop(FADE_OUT)
-		end
-	end)
 end
 
 function FistCombat.init()

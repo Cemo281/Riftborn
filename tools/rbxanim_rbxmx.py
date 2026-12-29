@@ -1,6 +1,8 @@
 """Convertit un .rbxanim R15 (export Blender) en KeyframeSequence .rbxmx publiable, priorité Action.
 
-	python tools/rbxanim_rbxmx.py <entrée.rbxanim> <sortie.rbxmx> <nom>
+	python tools/rbxanim_rbxmx.py <entrée.rbxanim> <sortie.rbxmx> <nom> [<suite.rbxanim>]
+
+La suite est collée à la fin (ex. retour en garde) : sa 1re image doit être la dernière de l'entrée.
 """
 import json
 import sys
@@ -30,8 +32,19 @@ def pose(part, frame):
                 "".join(pose(child, frame) for child in TREE.get(part, [])))
 
 
-def main(source, target, name):
-    data = json.loads(zlib.decompress(open(source, "rb").read()))
+def load(path):
+    return json.loads(zlib.decompress(open(path, "rb").read()))
+
+
+def main(source, target, name, tail=None):
+    data = load(source)
+    if tail:
+        more, end = load(tail), data["kfs"][-1]
+        first = more["kfs"][0]["kf"]
+        gap = max(abs(a - b) for part in end["kf"] for a, b in zip(end["kf"][part][0], first[part][0]))
+        assert gap < 0.02, f"raccord : écart de {gap:.3f}"
+        data["kfs"] += [{"t": end["t"] + k["t"], "kf": k["kf"]} for k in more["kfs"][1:]]
+        data["t"] += more["t"]
     known = set(TREE) | {c for children in TREE.values() for c in children}
     for k in data["kfs"]:
         assert set(k["kf"]) <= known, set(k["kf"]) - known
@@ -42,4 +55,4 @@ def main(source, target, name):
     print(name, len(data["kfs"]), "images", round(data["t"], 3), "s")
 
 
-main(*sys.argv[1:4])
+main(*sys.argv[1:5])

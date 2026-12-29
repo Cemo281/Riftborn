@@ -38,6 +38,9 @@ local SWING_STYLES: { SwingStyle } = {
 -- Élan vers l'avant à chaque coup (studs), plus grand au coup final.
 local LUNGE_DISTANCE = 2.2
 local FINISHER_LUNGE_DISTANCE = 3.5
+-- Mains nues : l'animation fait déjà un pas, on pousse à peine.
+local PUNCH_LUNGE_DISTANCE = 0.5
+local PUNCH_FINISHER_LUNGE_DISTANCE = 0.8
 local LUNGE_DURATION = 0.12 -- secondes
 local SPIN_DURATION = 0.25 -- secondes pour le tour complet du coup final
 -- Rayon du corps pour les murs : l'élan s'arrête avant de toucher un obstacle.
@@ -169,7 +172,7 @@ local function punch()
 	local index = tryAttack(weapon)
 	if index then
 		FistCombat.play(character, index)
-		lunge(if index == #weapon.combo then FINISHER_LUNGE_DISTANCE else LUNGE_DISTANCE, false)
+		lunge(if index == #weapon.combo then PUNCH_FINISHER_LUNGE_DISTANCE else PUNCH_LUNGE_DISTANCE, false)
 	end
 end
 
