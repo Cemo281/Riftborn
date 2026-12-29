@@ -4,7 +4,7 @@
 # Une vraie supérette de quartier, basse et large, dans le style Shibuya de la ville (mêmes teintes que la forge v5) :
 #   angle   vitré arrondi (-X), rayons et frigos visibles ; tourelle ronde au-dessus : écran courbe et onigiri holographique
 #   étal    de fruits et légumes sous un store rayé, devant la vitrine
-#   caisse  ouverte sur la rue, autour du Comptoir (x -5..5, y -3..0, haut de 2), robot vendeur, écrans de menu
+#   caisse  ouverte sur la rue, autour du Comptoir (x -5..5, y -3..0, haut de 2), robot vendeur abîmé, écrans de menu
 #   entrée  portes automatiques, puis deux distributeurs encastrés
 #   bandeau à trois traits lumineux (rose, blanc, cyan) qui fait le tour, enseigne sur fond sombre, réserve en retrait
 #
@@ -47,6 +47,9 @@ MATIERES = {
     "ProduitC": ("F2D04A", "SmoothPlastic", 0),
     "ProduitD": ("4CC26A", "SmoothPlastic", 0),
     "Riz": ("E4EEFF", "SmoothPlastic", 0),      # onigiri
+    "Delave": ("85607A", "Fabric", 0),          # casquette et tablier usés du robot
+    "Rouille": ("6E4A34", "CorrodedMetal", 0),  # robot seulement : la boutique reste propre
+    "Ruban": ("B9AB82", "SmoothPlastic", 0),    # ruban adhésif du robot
     "Nori": ("1E3A46", "SmoothPlastic", 0),
 }
 TRANSPARENCES = {"Vitre": 0.75}
@@ -240,10 +243,12 @@ def construire():
 
     def rangee(x0, x1, y, z, hmin, hmax, prof=0.5, mats=PRODUITS):
         """Produits serrés sur une étagère, vus de devant : face et dessus seulement."""
-        x = x0
+        # pénurie : chaque étagère a un grand trou, soit environ la moitié des produits
+        x, vide = x0, (x1 - x0) * rnd.uniform(0.35, 0.55)
+        trou = x0 + rnd.random() * (x1 - x0 - vide)
         while x < x1 - 0.3:
             l = rnd.uniform(0.32, 0.7)
-            if rnd.random() < 0.9:
+            if not trou < x + l / 2 < trou + vide and rnd.random() < 0.88:
                 h, m = rnd.uniform(hmin, hmax), rnd.choice(mats)
                 g.boite(m, x, min(x + l - 0.06, x1), y, y + prof, z, z + h, sans=("arriere", "bas", "gauche", "droite"))
             x += l
@@ -288,6 +293,8 @@ def construire():
             r = 0.2 if m != "ProduitD" else 0.24
             for i in range(4):
                 for j in range(3):
+                    if (rang, k) == (1, 2) or ((rang, k) == (0, 3) and i + j > 2):
+                        continue           # un cageot vide, un autre presque fini
                     t = (j + 0.5) / 3
                     c = Vector((xa + (i + 0.5) * (xb - xa) / 4 + rnd.uniform(-0.05, 0.05), ya + t * (yb - ya), za + t * (zb - za) + r * 0.75))
                     b = g.bm[m]
@@ -378,21 +385,52 @@ def construire():
         g.face("StoreBlanc", [(tri_[0][0], -1.95, tri_[0][1]), (cx, -1.95, ZB + 0.58), (cx, -1.5, ZB + 0.58), (tri_[0][0], -1.5, tri_[0][1])], (-1, 0, 0.5))
         g.face("StoreBlanc", [(tri_[1][0], -1.95, tri_[1][1]), (cx, -1.95, ZB + 0.58), (cx, -1.5, ZB + 0.58), (tri_[1][0], -1.5, tri_[1][1])], (1, 0, 0.5))
         fr("Nori", cx - 0.11, cx + 0.11, ZB + 0.08, ZB + 0.3, -1.97)
-    # robot vendeur : buste, tête-écran aux yeux cyan, casquette rose
+    # robot vendeur : le seul élément abîmé. Il entretient la boutique, personne ne le répare.
     rx, ry = 1.0, 1.5
+
+    def penche(debut, M):
+        """Applique M aux sommets ajoutés depuis debut (nombre de sommets par matière)."""
+        for k_, bm_ in g.bm.items():
+            for v in list(bm_.verts)[debut[k_]:]:
+                v.co = M @ v.co
+    compte = lambda: {k_: len(bm_.verts) for k_, bm_ in g.bm.items()}
     g.cylindre("Corps", rx, ry, 0.05, 2.9, 0.75, 8)
-    g.boite("StoreRose", rx - 0.55, rx + 0.55, ry - 0.8, ry - 0.6, 1.6, 2.75, sans=("arriere",))
-    g.cylindre("Cadre", rx, ry, 2.9, 3.1, 0.25, 6, haut=False)
+    g.boite("Delave", rx - 0.55, rx + 0.55, ry - 0.8, ry - 0.6, 1.75, 2.75, sans=("arriere",))
+    g.face("Delave", [(rx - 0.55, ry - 0.8, 1.75), (rx + 0.55, ry - 0.8, 1.75), (rx + 0.5, ry - 0.8, 1.3), (rx + 0.2, ry - 0.8, 1.55), (rx - 0.15, ry - 0.8, 1.25), (rx - 0.5, ry - 0.8, 1.5)], AV, double=True)
+    for x0, x1, z0, z1 in ((-0.5, -0.1, 1.85, 2.15), (0.2, 0.5, 2.35, 2.6)):   # pièces recousues
+        fr("Ruban", rx + x0, rx + x1, z0, z1, ry - 0.82)
+    g.boite("Rouille", rx + 0.45, rx + 0.78, ry - 0.5, ry + 0.2, 2.2, 2.92)     # épaule écaillée
+    # tête penchée : écran fissuré, œil droit mort, joue rouillée, ruban
+    n1 = compte()
     g.boite("Corps", rx - 0.75, rx + 0.75, ry - 0.55, ry + 0.55, 3.1, 4.15)
     fr("Fond", rx - 0.62, rx + 0.62, 3.22, 4.0, ry - 0.56)
-    for dx in (-0.28, 0.28):
-        fr("LED", rx + dx - 0.11, rx + dx + 0.11, 3.55, 3.85, ry - 0.58)
-    fr("LED", rx - 0.18, rx + 0.18, 3.36, 3.43, ry - 0.58)
-    g.boite("StoreRose", rx - 0.78, rx + 0.78, ry - 0.58, ry + 0.58, 4.15, 4.42, sans=("bas",))
-    g.boite("StoreRose", rx - 0.6, rx + 0.6, ry - 1.1, ry - 0.58, 4.15, 4.23)
-    for dx in (-1, 1):
-        g.tube("Alu", (rx + dx * 0.75, ry, 2.5), (rx + dx * 1.15, ry - 0.7, 1.9), 0.12, 5)
-        g.tube("Alu", (rx + dx * 1.15, ry - 0.7, 1.9), (rx + dx * 0.8, ry - 1.6, 2.15), 0.12, 5)
+    fr("LED", rx - 0.4, rx - 0.16, 3.52, 3.86, ry - 0.58)
+    fr("Cadre", rx + 0.14, rx + 0.42, 3.64, 3.7, ry - 0.58)
+    for (xa, za), (xb, zb) in (((0.62, 3.98), (0.3, 3.8)), ((0.3, 3.8), (0.36, 3.55)), ((0.36, 3.55), (0.02, 3.42)), ((0.3, 3.8), (0.0, 3.92))):
+        g.face("Interieur", [(rx + xa, ry - 0.59, za), (rx + xb, ry - 0.59, zb), (rx + xb, ry - 0.59, zb + 0.035), (rx + xa, ry - 0.59, za + 0.035)], AV)
+    g.face("LED", [(rx - 0.3, ry - 0.58, 3.38), (rx + 0.02, ry - 0.58, 3.31), (rx + 0.02, ry - 0.58, 3.37), (rx - 0.3, ry - 0.58, 3.44)], AV)
+    g.boite("Rouille", rx + 0.5, rx + 0.79, ry - 0.59, ry - 0.1, 3.06, 3.36)
+    g.boite("Ruban", rx - 0.79, rx - 0.6, ry - 0.59, ry + 0.59, 3.62, 3.78)
+    g.boite("Delave", rx - 0.78, rx + 0.78, ry - 0.58, ry + 0.58, 4.15, 4.42, sans=("bas",))
+    g.boite("Delave", rx - 0.6, rx + 0.6, ry - 1.1, ry - 0.58, 4.15, 4.23)
+    g.tube("Cadre", (rx + 0.55, ry + 0.2, 4.4), (rx + 0.75, ry + 0.2, 5.0), 0.035, 4)  # antenne tordue
+    g.tube("Cadre", (rx + 0.75, ry + 0.2, 5.0), (rx + 1.1, ry + 0.2, 5.05), 0.035, 4)
+    pv = Vector((rx, ry, 3.05))
+    penche(n1, Matrix.Translation(pv) @ Matrix.Rotation(math.radians(11), 4, "Y") @ Matrix.Translation(-pv))
+    # cou à nu : ressort sombre et câbles qui pendent
+    g.cylindre("Cadre", rx, ry, 2.85, 3.2, 0.2, 6, haut=False)
+    for m, pts in (("ProduitA", ((-0.3, -0.35, 3.15), (-0.5, -0.75, 2.85), (-0.42, -0.86, 2.3))), ("ProduitC", ((0.05, -0.4, 3.12), (0.18, -0.8, 2.9), (0.1, -0.88, 2.5)))):
+        for q0, q1 in zip(pts, pts[1:]):
+            g.tube(m, (rx + q0[0], ry + q0[1], q0[2]), (rx + q1[0], ry + q1[1], q1[2]), 0.04, 4)
+    # bras gauche d'origine ; bras droit bricolé : tuyau, ruban, pince
+    g.tube("Alu", (rx - 0.75, ry, 2.5), (rx - 1.15, ry - 0.7, 1.9), 0.12, 5)
+    g.tube("Alu", (rx - 1.15, ry - 0.7, 1.9), (rx - 0.8, ry - 1.6, 2.15), 0.12, 5)
+    g.tube("Rouille", (rx + 0.7, ry, 2.55), (rx + 1.45, ry - 0.3, 2.3), 0.09, 5)
+    g.tube("Ruban", (rx + 1.3, ry - 0.24, 2.35), (rx + 1.55, ry - 0.42, 2.4), 0.15, 5)
+    g.tube("Rouille", (rx + 1.45, ry - 0.3, 2.3), (rx + 1.6, ry - 1.2, 2.95), 0.09, 5)
+    for dx in (-0.2, 0.2):
+        g.tube("Alu", (rx + 1.6, ry - 1.2, 2.95), (rx + 1.6 + dx, ry - 1.4, 3.2), 0.05, 4)
+        g.tube("Alu", (rx + 1.6 + dx, ry - 1.4, 3.2), (rx + 1.6 + dx * 0.4, ry - 1.55, 3.45), 0.05, 4)
 
     # marquise fine au-dessus de la caisse et de l'entrée
     ZA, ZH, MX0, MX1 = 6.2, 6.42, -6.2, 13.9
@@ -442,7 +480,8 @@ def construire():
             while y < YA - 1.4:
                 l, hh = rnd.uniform(0.4, 0.8), rnd.uniform(0.5, 0.85)
                 x_ = (x + sx * 0.1, xe - sx * 0.08)
-                g.boite(rnd.choice(PRODUITS), min(x_), max(x_), y, y + l - 0.07, z, z + hh, sans=("arriere", "bas", "gauche" if sx > 0 else "droite"))
+                if rnd.random() < 0.5:
+                    g.boite(rnd.choice(PRODUITS), min(x_), max(x_), y, y + l - 0.07, z, z + hh, sans=("arriere", "bas", "gauche" if sx > 0 else "droite"))
                 y += l
     fr("Vitre", PX0, PX1, 0.05, PZ, -0.2)
     xm = (PX0 + PX1) / 2
@@ -629,6 +668,8 @@ def decor_rendu():
     x, y, z = ANCRES["Ancre_EnseigneNom"]
     for o in _E["lettres"]("Apercu_Nom", groupes, 0.075, M["rose"], cr, 0)[0]:
         o.location = (x, y, z)
+        if o.name.startswith("Apercu_Nom_Lettre_6"):   # le I de RIFT : NexusGresille en jeu, éteint ici
+            o.data.materials[0] = materiau("EcranRose")
     _E["DECALE"]["Enseigne_Kana"] = 0.0
     for o in _E["enseigne_kana"](cr, M):
         o.location = ANCRES["Ancre_EnseigneKana"]
@@ -669,7 +710,7 @@ def decor_rendu():
 VUES = {
     "trois_quarts": ((-38, -42, 10), (-2, 6, 9)), "face": ((0, -56, 6), (0, 8, 9.5)),
     "droite": ((42, -32, 8), (3, 6, 8.5)), "rue": ((-14, -26, 3.3), (-3, 0, 6)),
-    "etal": ((-16, -13, 4), (-10, 0, 3.4)), "caisse": ((1, -13, 3.8), (0, 0, 3.6)),
+    "etal": ((-16, -13, 4), (-10, 0, 3.4)), "caisse": ((1, -13, 3.8), (0, 0, 3.6)), "robot": ((-0.8, -5.2, 3.9), (1.1, 1.5, 3.1)),
     "entree": ((13, -15, 3.6), (12, 0, 3.6)), "toit": ((-34, -26, 30), (-2, 8, 12)),
 }
 
