@@ -250,3 +250,5 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 > T2c.29g — TETSU FORGE v5 au style Shibuya, posée et testée en Édition et en Play. Les machines gardent leur ancien style.
 
 > T2c.29h — Forge parallèle à la rue, avec une cour ouverte autour du marteau-pilon. Testée en Play.
+
+> T2c.29i — RIFT-MART refait en épicerie cyberpunk au style de la ville, posé et testé en Play.

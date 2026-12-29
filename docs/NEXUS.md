@@ -161,6 +161,11 @@ Modifier `tools/map/plan_nexus.py` puis lancer `python tools/map/plan_nexus.py` 
 - Sons plus tard ; pour l'instant, mouvements : pont roulant (`NexusBalance` ou nouveau tag), marteau-pilon et étincelles (`NexusDecor`), fumée et braises des cheminées.
 
 ### 5.4 Boutique (est) : le konbini **24/7 RIFT-MART** (revu le 2026-12-09)
+
+> **Épicerie v5, style Shibuya (FAIT le 2026-12-29, T2c.29i ; remplace le konbini et ses étages en conteneurs décrits plus bas)**. L'enseigne, le picto et la police NÉON sont gardés.
+> - **Bâtiment** : panneaux clairs et aluminium, vitrine à l'angle arrondi côté ouvert de la rue (est du modèle, −X), tourelle « OPEN 24H » avec un onigiri qui tourne, étal de fruits sous un store, caisse, entrée vitrée, deux distributeurs, écran de pub sur le toit. On ne le visite pas.
+> - **La pauvreté se voit dans les détails** : la boutique est belle, mais le robot vendeur est cabossé et rafistolé, les rayons sont à moitié vides, un cageot est vide et le I de RIFT grésille. Pas de pancarte (refusée par le développeur).
+> - **Scripts** : `tools/blender_epicerie.py` (modèle, retourné en miroir à l'export), `tools/map/epicerie.luau` (assemblage, asset 128705000316537), `tools/map/nexus.luau` section 5 (pose, collisions, lumières). Place : `DecorModels.Nexus.Boutique.Epicerie`. `Konbini` et `Abords` restent en réserve.
 > Remplace l'échoppe en conteneurs (ancienne idée « plateforme »). Référence du développeur : une rue de karaokés la nuit, avec une enseigne en double trait de tube rose suspendue au-dessus du passage, des katakana verticaux en cyan, un pictogramme en néon et des lanternes. **On en reprend l'ambiance et le principe, pas le lettrage ni les noms.**
 
 - **Le lieu** : une supérette de nuit (konbini) au rez-de-chaussée d'un immeuble du kit, plus large que les autres commerces (environ 3 modules). La façade est en verre, éclairée de l'intérieur d'un **blanc bleuté froid** qui tranche avec le rose et le cyan de la rue. Derrière le verre : des étagères pleines et en désordre, des frigos lumineux, la caisse. Façon ville basse pauvre : verre rayé, affichettes scotchées, grille de sécurité à moitié tirée, rideau de fer relevé, auvent en tôle, câbles, bâche.

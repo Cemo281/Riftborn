@@ -86,3 +86,7 @@ Pourquoi : demande du développeur, d'après un jeu de référence (bras qui bou
 ## 2026-12-29 — La forge prend le style de la ville
 
 TETSU FORGE garde sa forme mais prend les panneaux clairs, le verre et les angles arrondis des immeubles du Nexus. Elle se distingue par la lumière du feu (LED orange, enseigne ambre), plus par des matériaux d'usine. Demande du développeur : son style était trop différent de celui de la ville.
+
+## 2026-12-29 — L'épicerie est belle, son vendeur est abîmé
+
+RIFT-MART est refait au style de la ville, avec une vraie forme d'épicerie. La ville étant pauvre, le développeur garde la boutique belle mais veut un robot vendeur moche et rafistolé ; s'y ajoutent des rayons à moitié vides et une lettre de néon fatiguée. Pas de pancarte.

@@ -12,6 +12,9 @@
 #   exec(open(r"<worktree>\tools\blender_epicerie.py", encoding="utf-8").read()); res = construire(); decor_rendu()
 # puis rendre() et, une fois les rendus validés, exporter().
 #
+# Les cotes de construire() ont l'angle vitré en -X ; objets() retourne tout en miroir (x -> -x) : dans le Nexus,
+# le côté ouvert sur la rue est à +X dans Blender (-X dans Roblox). ANCRES est dans le repère final.
+#
 # 1 unité = 1 stud avant pose (nexus.luau pose à l'échelle 1,5). Pivot : au sol, milieu de la façade, y = 0.
 # La façade regarde -Y (Roblox -Z). Une MeshPart par matière ; l'onigiri est à part (il tourne).
 import bpy, bmesh, math, json, os, random
@@ -56,10 +59,10 @@ TRANSPARENCES = {"Vitre": 0.75}
 PRODUITS = ("ProduitA", "ProduitB", "ProduitC", "ProduitD")
 
 ANCRES = {  # repère Blender ; pivot des enseignes en bas, au milieu, devant
-    "Ancre_EnseigneNom": (4.9, -0.32, 9.0),
-    "Ancre_EnseigneKana": (-22.2, 9.0, 5.4),
-    "Ancre_Picto": (-12.4, -0.3, 8.25),              # à l'échelle 0,82
-    "Ancre_Onigiri": (-15.0, 5.0, 20.9),
+    "Ancre_EnseigneNom": (-4.9, -0.32, 9.0),
+    "Ancre_EnseigneKana": (22.2, 9.0, 5.4),
+    "Ancre_Picto": (12.4, -0.3, 8.25),              # à l'échelle 0,82
+    "Ancre_Onigiri": (15.0, 5.0, 20.9),
 }
 
 # outils partagés : formes de la forge, lettres néon des enseignes
@@ -119,6 +122,9 @@ def objets(g, prefixe, coll):
         if not bm.faces:
             bm.free()
             continue
+        for v in bm.verts:             # miroir : l'angle vitré passe du côté ouvert de la rue
+            v.co.x = -v.co.x
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         me = bpy.data.meshes.new(prefixe + nom)
         bm.to_mesh(me)
         bm.free()
@@ -543,7 +549,7 @@ def construire():
         groupes, _ = _E["tubes_ligne"]("OPEN 24H", 0.2, _E["F"]["SHEAR"])
         for _c, polys in groupes:
             for p in polys:
-                ruban("Blanc", p, 0.12, a0, 14.2, TR + 0.16)
+                ruban("Blanc", [(-x_, z_) for x_, z_ in p], 0.12, a0, 14.2, TR + 0.16)
 
     # ---------------- réserve en retrait et équipement du toit ----------------
     RX0, RX1, RY0, RZ = 3.0, 18.5, 8.0, 17.5
@@ -593,6 +599,7 @@ def construire():
     # ---------------- onigiri holographique (modèle à part, il tourne) ----------------
     h = G()
     ox, oy, oz = ANCRES["Ancre_Onigiri"]
+    ox = -ox                           # avant miroir
     ct = []                            # triangle arrondi, centre au tiers
     for k, a in enumerate((90, 210, 330)):
         c = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)))) * 1.75
@@ -673,6 +680,8 @@ def decor_rendu():
     _E["DECALE"]["Enseigne_Kana"] = 0.0
     for o in _E["enseigne_kana"](cr, M):
         o.location = ANCRES["Ancre_EnseigneKana"]
+        if o.name.startswith("Enseigne_Kana_Support"):
+            o.scale.x = -1             # équerres vers le mur, à gauche de l'enseigne
     _E["DECALE"]["Picto_Ramen"] = 0.0
     for o in _E["picto_ramen"](cr, {"rose": materiau("Rose"), "ambre": materiau("Ambre"), "metal": M["metal"]}):
         o.location, o.scale = ANCRES["Ancre_Picto"], (0.82, 0.82, 0.82)
@@ -695,7 +704,7 @@ def decor_rendu():
         if typ == "AREA":
             ld.size = taille
         lo = bpy.data.objects.new("Epicerie_" + nom, ld)
-        lo.location, lo.rotation_euler = pos, rot
+        lo.location, lo.rotation_euler = (-pos[0], pos[1], pos[2]), rot
         cr.objects.link(lo)
     cam = bpy.data.objects.new("Epicerie_Cam", bpy.data.cameras.new("Epicerie_Cam"))
     cam.data.lens = 30
@@ -715,7 +724,7 @@ VUES = {
 }
 
 
-def montrer(cible=(-1, 6, 9), direction=(-0.62, -0.76, 0.2), distance=62):
+def montrer(cible=(1, 6, 9), direction=(0.62, -0.76, 0.2), distance=62):
     """Cadre la fenêtre Blender du développeur sur l'épicerie, en rendu, pour suivre le travail en direct."""
     scene()
     for w in bpy.context.window_manager.windows:
@@ -733,7 +742,7 @@ def montrer(cible=(-1, 6, 9), direction=(-0.62, -0.76, 0.2), distance=62):
 
 
 def viser(nom):
-    pos, cible = VUES[nom]
+    pos, cible = (Vector((-v[0], v[1], v[2])) for v in VUES[nom])   # cotes d'avant miroir
     cam = scene().camera
     cam.location = pos
     cam.rotation_euler = (Vector(cible) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()

@@ -2289,83 +2289,42 @@ local function fouillisFacade(m: Instance, o: CFrame, s: number, etages: number,
 	end
 end
 
--- 5. Boutique (est) : le konbini 24/7 RIFT-MART (docs/NEXUS.md § 5.4, tour 5) ----------------------------
--- Bâtiment modélisé dans Blender (tools/blender_konbini.py, ServerStorage.DecorModels.Nexus.Boutique.Konbini) :
--- rez-de-chaussée vitré éclairé de l'intérieur (décor plaqué à 4 studs derrière le verre : le bâtiment ne se visite
--- pas), guichet de nuit autour du repère Nexus.Jeu.Stations.Boutique.Comptoir (section 9, qui ne bouge pas),
--- bandeau lumineux, toit empilé (conteneur, tour vitrée). Les étages 1 et 2 sont des modules du kit d'immeubles.
--- Enseignes du lot N posées sur les ancres du modèle ; abords du lot P posés à la main. Un modèle absent est sauté.
+-- 5. Boutique (est) : l'épicerie 24/7 RIFT-MART (docs/NEXUS.md § 5.4) ------------------------------------
+-- Bâtiment modélisé dans Blender (tools/blender_epicerie.py), assemblé par tools/map/epicerie.luau dans
+-- ServerStorage.DecorModels.Nexus.Boutique.Epicerie. Ne se visite pas : vitrine, caisse et entrée sont fermées par
+-- les collisions. La caisse entoure le repère Nexus.Jeu.Stations.Boutique.Comptoir (section 9, qui ne bouge pas).
 morceau("Boutique", function(f)
 	bruler(15) -- tirages des anciens câbles de l'échoppe en conteneurs : le reste du décor ne bouge pas
 	local emprise = PLAN.lieux.Boutique.emprise
 	part(f, Vector3.new(emprise.Y, 4, emprise.X), P(104, -1.98, 2), hex("423E40"), M.Concrete).Name = "Sol"
-	-- Bordure lumineuse interrompue devant le comptoir de nuit.
-	for _, z in {-12, 16} do
-		deco(part(f, Vector3.new(1.2, .22, 16), P(87, .1, z), C.metalUse, M.DiamondPlate))
-		neon(f, Vector3.new(.1, .06, 14), P(87, .24, z), C.rose)
-	end
-	local rngK = Random.new(GRAINE * 17)
 	local BOUTIQUE = game:GetService("ServerStorage").DecorModels.Nexus:FindFirstChild("Boutique")
-	if not (BOUTIQUE and BOUTIQUE:FindFirstChild("Konbini")) then
+	if not (BOUTIQUE and BOUTIQUE:FindFirstChild("Epicerie")) then
 		return
 	end
-	-- pivot : façade du rez-de-chaussée en x = 97,5 (le Comptoir est juste devant), −Z vers la place (ouest)
+	-- pivot : façade en x = 97,5 (le Comptoir est juste devant), −Z vers la place (ouest)
 	local pivot = CFrame.lookAt(V(97.5, 0, 2), V(96.5, 0, 2))
-	local konbini = BOUTIQUE.Konbini:Clone()
-	konbini:PivotTo(pivot)
-	konbini.Parent = f
+	local epicerie = BOUTIQUE.Epicerie:Clone()
+	epicerie:PivotTo(pivot)
+	epicerie.Parent = f
 	local function L(x: number, y: number, z: number): CFrame
 		return pivot * CFrame.new(x, y, z)
 	end
 
-	-- étages 1 et 2 : modules du kit (mur teinté, détails, fenêtres de nuit) et corniche, comme les façades de la section 8
-	local KIT_B = game:GetService("ServerStorage").DecorModels.Nexus.Kit
-	local teinte = hex("5D6576")
-	local etages = { { "Details_Etage3", "Details_Etage1", "Details_Etage2" }, { "Details_Etage1", "Details_Etage4", "Details_Etage3" } }
-	local fenetres = { hex("DCEBFF"), hex("DCEBFF"), C.chaud, hex("DCEBFF"), C.cyan }
-	for e, variantes in etages do
-		for k, x in { -12, 0, 12 } do
-			local oe = L(x, 9 + (e - 1) * 6, 0)
-			local mur = KIT_B.Mur_Etage:Clone()
-			mur:PivotTo(oe)
-			mur.SurfaceAppearance.Color = teinte
-			habillerMur(mur)
-			mur.Parent = konbini
-			local det = KIT_B[variantes[k]]:Clone()
-			det:PivotTo(oe)
-			det.Parent = konbini
-			for _, bx in { -4, 0, 4 } do
-				if rngK:NextNumber() < 0.7 then
-					local c = fenetres[rngK:NextInteger(1, #fenetres)]
-					neon(konbini, Vector3.new(2.2, 2.6, 0.05), oe * CFrame.new(-bx, 3.0, 0.66), c).Transparency = rngK:NextNumber(0.05, 0.35)
-				end
-			end
-		end
+	-- collisions : bâtiment (angle −X arrondi, côté ouvert de la rue, rayon 5), étal, distributeurs
+	local function collision(taille: Vector3, cf: CFrame): Part
+		local c = part(f, taille, cf, C.metal, M.SmoothPlastic)
+		c.Name = "Collision"
+		c.Transparency = 1
+		c.CastShadow = false
+		return c
 	end
-	for _, x in { -12, 0, 12 } do
-		local cor = KIT_B.Mur_Corniche:Clone()
-		cor:PivotTo(L(x, 21, 0))
-		cor.SurfaceAppearance.Color = teinte
-		habillerMur(cor)
-		cor.Parent = konbini
-	end
-	for _, p in konbini:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.Anchored = true
-			p.CanCollide = false
-			p.CanQuery = false
-			p.CanTouch = false
-		end
-	end
-	konbini.Konbini_Beton.MaterialVariant = ""
+	collision(Vector3.new(35, 13, 20), L(2.5, 6.5, 10))
+	collision(Vector3.new(5, 13, 15), L(-17.5, 6.5, 12.5))
+	collision(Vector3.new(13, 10, 10), L(-15, 6.5, 5) * CFrame.Angles(0, 0, math.rad(90))).Shape = Enum.PartType.Cylinder
+	collision(Vector3.new(7.8, 2.6, 2.9), L(-10.5, 1.3, -1.45))
+	collision(Vector3.new(5.3, 5.4, 1.4), L(17, 2.7, -0.7))
 
-	-- collisions : un seul bloc invisible (vitrines, portes et murs fermés ; on n'entre pas)
-	local bloc = part(f, Vector3.new(36, 23, 18.4), L(0, 11.5, 8.8), C.metal, M.SmoothPlastic)
-	bloc.Name = "Collision"
-	bloc.Transparency = 1
-	bloc.CastShadow = false
-
-	-- lumières : la vitrine blanc froid est la source de lumière de la rue, le bandeau ambre éclaire le trottoir
+	-- lumières : blanc froid à l'intérieur, ambre à l'étal, rose sous l'enseigne
 	local function lampe(nom: string, cf: CFrame, sorte: string, couleur: Color3, portee: number, eclat: number, angle: number?)
 		local p = part(f, Vector3.new(6, 1, 0.2), cf, couleur, M.SmoothPlastic)
 		p.Name = nom
@@ -2384,103 +2343,66 @@ morceau("Boutique", function(f)
 		return p
 	end
 	local froid = hex("DCEBFF")
-	for _, x in { -11.5, 11.5 } do
-		lampe("LumiereVitrine", L(x, 3, -0.2), "SurfaceLight", froid, 22, 2.2, 85)
-		lampe("LumiereInterieur", L(x, 4.5, 2.2), "PointLight", froid, 9, 1.5)
-	end
-	lampe("LumiereGuichet", L(0, 5.5, -1.5), "PointLight", froid, 10, 1.2)
-	lampe("LumiereBandeau", L(0, 7.6, -1.6) * CFrame.Angles(math.rad(-35), 0, 0), "SurfaceLight", C.chaud, 18, 1.4, 80)
+	lampe("LumiereVitrine", L(-12.5, 3, -0.3), "SurfaceLight", froid, 18, 1.4, 85)
+	lampe("LumiereInterieur", L(-13, 5, 4.5), "PointLight", froid, 11, 1.4)
+	lampe("LumiereCaisse", L(0, 5.2, 0.4), "PointLight", froid, 8, 1.2)
+	lampe("LumiereEntree", L(10, 4.6, 3.5), "PointLight", froid, 9, 1.2)
+	lampe("LumiereEtal", L(-10.5, 4.6, -2.4), "PointLight", C.chaud, 7, 1.2)
 
-	-- enseignes du lot N, posées sur les ancres du modèle
-	local ancres = konbini.Ancres
-	local function poser(nom: string, ancre: string): Model?
-		local modeleN = BOUTIQUE:FindFirstChild(nom)
-		if not modeleN then
-			return nil
+	-- enseignes en tubes, posées sur les ancres du modèle
+	local ancres = epicerie.Ancres
+	local function poser(nom: string, echelle: number): Model
+		local e = BOUTIQUE:FindFirstChild(({ EnseigneNom = "Enseigne_Nom", EnseigneKana = "Enseigne_Kana", Picto = "Picto_Ramen" })[nom]):Clone()
+		if echelle ~= 1 then
+			e:ScaleTo(echelle)
 		end
-		local e = modeleN:Clone()
-		e:PivotTo(ancres[ancre].WorldCFrame)
+		e:PivotTo(ancres["Ancre_" .. nom].WorldCFrame)
+		for _, p in e:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+				deco(p)
+			end
+		end
 		e.Parent = f
 		return e
 	end
-	local nomEns = poser("Enseigne_Nom", "Ancre_EnseigneNom")
-	if nomEns then
-		tag(nomEns:FindFirstChild("Lettre_6") or nomEns, "NexusGresille", { Frequence = 0.25 }) -- le I de RIFT
-		lampe("LumiereEnseigne", ancres.Ancre_EnseigneNom.WorldCFrame * CFrame.new(0, 1.5, -1.5), "PointLight", C.rose, 22, 1.2)
+	local nomEns = poser("EnseigneNom", 1)
+	nomEns.Support:Destroy() -- lettres posées à plat sur le bandeau : plus besoin des câbles
+	tag(nomEns.Lettre_6, "NexusGresille", { Frequence = 0.45 }) -- le I de RIFT : le seul néon fatigué
+	lampe("LumiereEnseigne", ancres.Ancre_EnseigneNom.WorldCFrame * CFrame.new(0, 1.2, -2), "PointLight", C.rose, 16, 1)
+	-- katakana : le support d'origine s'accroche à −X ; ici le mur est à +X, d'où un caisson et deux équerres refaits
+	local kana = poser("EnseigneKana", 1)
+	kana.Support:Destroy()
+	local cfKana = ancres.Ancre_EnseigneKana.WorldCFrame
+	deco(part(kana, Vector3.new(2.5, 12.44, 0.5), cfKana * CFrame.new(0, 6.22, 0.38), hex("2A3040"), M.SmoothPlastic)).Name = "Caisson"
+	for _, y in { 2.6, 9.9 } do
+		deco(part(kana, Vector3.new(0.95, 0.16, 0.16), cfKana * CFrame.new(1.72, y, 0.38), hex("758396"), M.Metal)).Name = "Equerre"
 	end
-	local kana = poser("Enseigne_Kana", "Ancre_EnseigneKana")
-	if kana then
-		tag(kana:FindFirstChild("Lettre_4") or kana, "NexusGresille", { Frequence = 0.15 }) -- ト
-		lampe("LumiereKana", ancres.Ancre_EnseigneKana.WorldCFrame * CFrame.new(0, 6, -1.5), "PointLight", C.cyan, 14, 1)
-	end
-	local picto = poser("Picto_Ramen", "Ancre_Picto")
-	if picto and picto:FindFirstChild("Neon_3") then
-		tag(picto.Neon_3, "NexusPulse", { Periode = 2.4, Min = 0.35 })
-	end
+	lampe("LumiereKana", ancres.Ancre_EnseigneKana.WorldCFrame * CFrame.new(0, 6, -1.5), "PointLight", C.cyan, 12, 0.8)
+	local picto = poser("Picto", 0.82)
+	tag(picto.Neon_3, "NexusPulse", { Periode = 2.4, Min = 0.35 })
 
-	-- flaques qui reflètent les enseignes : eau sombre et brillante, reflets colorés allongés vers la place
-	local reflets = { C.chaud, C.rose, C.chaud, C.cyan, hex("DCEBFF"), C.rose }
-	for k = 1, 6 do
-		local x, z = rngK:NextNumber(-15, 15), rngK:NextNumber(-12, -4.5)
-		if math.abs(x) < 6.5 and z > -6 then
-			z -= 3 -- pas sous le guichet
-		end
-		local w, d = rngK:NextNumber(2.5, 5), rngK:NextNumber(2, 4)
-		local eau = part(f, Vector3.new(w, 0.04, d), L(x, 0.02, z) * CFrame.Angles(0, rngK:NextNumber(-0.4, 0.4), 0), hex("15161C"), M.Glass)
-		eau.Name = "Flaque"
-		eau.Reflectance = 0.45
-		eau.Transparency = 0.15
-		deco(eau)
-		local reflet = neon(f, Vector3.new(w * 0.35, 0.02, d * 0.8), L(x + rngK:NextNumber(-0.6, 0.6), 0.05, z), reflets[k])
-		reflet.Transparency = 0.82
-	end
+	-- onigiri du toit et ses anneaux, en sens inverse
+	tag(epicerie.Onigiri, "NexusTourne", { Vitesse = 24 })
+	tag(epicerie.Anneau, "NexusTourne", { Vitesse = -14 })
+	lampe("LumiereOnigiri", L(-15, 18.4, 1.5), "PointLight", hex("9FC8FF"), 12, 1.2)
 
-	-- abords du lot P (DecorModels.Nexus.Boutique.Abords), posés à la main devant et autour du konbini
-	local ABORDS = BOUTIQUE:FindFirstChild("Abords")
-	if ABORDS then
-		local function abord(nom: string, cf: CFrame)
-			local src = ABORDS:FindFirstChild(nom)
-			if src then
-				local o = src:Clone()
-				o:PivotTo(cf)
-				o.Parent = f
-				return o
-			end
-			return nil
-		end
-		local function Ly(x: number, y: number, z: number, lacet: number): CFrame
-			return L(x, y, z) * CFrame.Angles(0, math.rad(lacet), 0)
-		end
-		-- distributeur à l'angle gauche, poubelle et sacs juste après (côté ruelle)
-		abord("Distributeur", Ly(-20.4, 0, -0.4, 0))
-		abord("Poubelle", Ly(-24.6, 0, -0.2, 8))
-		abord("Sacs", Ly(-24.2, 0, -4.2, -20))
-		-- livraison du soir devant la vitrine droite, au pied de l'enseigne verticale
-		abord("Caisses", Ly(15.6, 0, -2.6, -6))
-		abord("Cartons", Ly(20.8, 0, -1.4, 14))
-		-- clients du guichet de nuit : deux tabourets, le chevalet tourné vers la place
-		abord("Tabouret", Ly(-2.4, 0, -4.4, 12))
-		abord("Tabouret", Ly(2.2, 0, -4.6, -25))
-		abord("Chevalet", Ly(-7.2, 0, -5.8, -18))
-		-- lanternes sous le bandeau, de part et d'autre du guichet ; elles se balancent un peu
-		for k, x in { -5.2, 5.2 } do
-			local lt = abord("Lanterne", L(x, 6.5, -1.9))
-			if lt then
-				tag(lt, "NexusBalance", { Angle = 4, Periode = 5, Axe = "X", Phase = k * 0.37 })
-			end
-		end
-		-- guirlandes d'ampoules entre le bandeau et l'enseigne (modèle de 12 studs, accroche droite au pivot)
-		for _, x in { -6, 18 } do
-			local gl = abord("Guirlande", L(x, 10.7, -3))
-			if gl and x > 0 then
-				tag(gl:FindFirstChild("Guirlande_Neon_1") or gl, "NexusPulse", { Periode = 3.2, Min = 0.6 })
-			end
-		end
-		local distrib = f:FindFirstChild("Distributeur")
-		if distrib then
-			tag(distrib:FindFirstChild("Distributeur_Neon_1") or distrib, "NexusGresille", { Frequence = 0.08 })
-		end
-	end
+	-- écran du toit : pub à tirage fixe (la suite des pubs des autres sections ne change pas)
+	epicerie.Ecran.Transparency = 1
+	local pub = part(f, Vector3.new(7.2, 3.5, 0.1), L(12.4, 15.25, 6.88), hex("0A0A10"), M.SmoothPlastic)
+	pub.Name = "PubToit"
+	deco(pub)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Brightness = 0.7
+	gui.Parent = pub
+	local tirage = rngP
+	rngP = Random.new(4243)
+	contenuPub(gui, PUBS[4], false) -- RAMEN 24/24
+	rngP = tirage
 end)
 
 -- 6. Déchetterie (sud-est) : la casse KUZU YARD (docs/NEXUS.md § 5.5, T2c.14) ----------------------------------
@@ -3554,7 +3476,7 @@ if not TEMOIN then
 	stations.Forge.Comptoir.Transparency = 1 -- habillé par la banque de l'usine v5
 	-- comptoir sous l'auvent, face à la place (ouest)
 	station("Boutique", Vector3.new(3, hc("Boutique"), 10), P(96, hc("Boutique") / 2, 2))
-	stations.Boutique.Comptoir.Transparency = 1 -- habillé par le guichet du konbini (section 5)
+	stations.Boutique.Comptoir.Transparency = 1 -- habillé par la caisse de l'épicerie (section 5)
 	-- cabine de la balance, face à l'allée (vers la place)
 	station("Dechetterie", Vector3.new(10, hc("Dechetterie"), 3), COMPTOIR_DECHETTERIE - Vector3.new(0, 1.7 - hc("Dechetterie") / 2, 0)) -- guérite de la casse derrière (section 6)
 
