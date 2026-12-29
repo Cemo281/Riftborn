@@ -249,7 +249,9 @@ def construire():
     g.face("Corps2", [(X1, D, 0), (XF, D, 0), (XF, D, HA), (X1, D, HA)], AR)
     cote("Corps2", X1, 22.0, D, 0, HA, DR)
     # toit, acrotère, couvertine continue avec sa LED (suit l'arrondi)
-    hz("Cadre", XF + 0.2, X1, 0.0, D, H)
+    hz("Cadre", XF + 0.2, X1, 1.2, D, H)
+    hz("Cadre", -20.8, X1, 0.0, 1.2, H)
+    g.anneau("Cadre", C1, 0.0, R1 - 0.05, H, A1_)  # la dalle suit l'arrondi
     g.boite("Alu", -20.8, X1, -0.45, 0.2, HA, HA + 0.15)
     g.arc("Alu", C1, R1 + 0.15, HA, HA + 0.15, A1_)
     g.anneau("Alu", C1, 0.0, R1 + 0.15, HA + 0.15, A1_)
