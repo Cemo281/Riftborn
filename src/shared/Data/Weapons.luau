@@ -8,6 +8,22 @@
 local Types = require(script.Parent.Parent.Types)
 
 local Weapons: { [string]: Types.WeaponConfig } = {
+	-- Mains nues : utilisées quand aucun outil n'est en main. Rapides, mais faibles et de courte portée.
+	Poings = {
+		displayName = "Poings",
+		rarity = "Commun",
+		baseDamage = 5,
+		range = 6.5,
+		cooldown = 0.33,
+		-- direct gauche, direct droit, crochet gauche, poing écrasé
+		combo = {
+			{ damage = 1, knockback = 12 },
+			{ damage = 1, knockback = 12 },
+			{ damage = 1.2, knockback = 18 },
+			{ damage = 2, knockback = 45 },
+		},
+		comboWindow = 0.5,
+	},
 	Epee = {
 		displayName = "Épée",
 		rarity = "Commun",

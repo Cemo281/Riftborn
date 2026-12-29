@@ -14,6 +14,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
 local Enemies = require(ReplicatedStorage.Shared.Data.Enemies)
+local Fists = require(ReplicatedStorage.Shared.Data.Fists)
 local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
 local RateLimit = require(ServerScriptService.Util.RateLimit)
 
@@ -32,7 +33,7 @@ local attackLimiter = RateLimit.new()
 local damageDealt: RemoteEvent
 
 -- Combo suivi par le serveur (on ne croit pas le numéro du coup que verrait le client).
-type ComboState = { index: number, lastHit: number }
+type ComboState = { weaponId: string, index: number, lastHit: number }
 local combos: { [Player]: ComboState } = {}
 
 -- Arme donnée à chaque apparition (en M4 : l'arme équipée dans la sauvegarde).
@@ -87,13 +88,14 @@ local function findTargets(character: Model, root: BasePart, range: number): { H
 end
 
 -- Renvoie le numéro du coup (1, 2, 3…) de cette attaque et avance le combo du joueur.
-local function nextComboHit(player: Player, comboLength: number, cooldown: number, comboWindow: number): number
+local function nextComboHit(player: Player, weaponId: string, comboLength: number, cooldown: number, comboWindow: number): number
 	local now = os.clock()
 	local state = combos[player]
-	if not state or now - state.lastHit > cooldown + comboWindow or state.index >= comboLength then
-		state = { index = 1, lastHit = now } -- pause trop longue ou combo terminé : on repart du coup 1
+	if not state or state.weaponId ~= weaponId or now - state.lastHit > cooldown + comboWindow or state.index >= comboLength then
+		-- arme changée, pause trop longue ou combo terminé : on repart du coup 1
+		state = { weaponId = weaponId, index = 1, lastHit = now }
 	else
-		state = { index = state.index + 1, lastHit = now }
+		state = { weaponId = weaponId, index = state.index + 1, lastHit = now }
 	end
 	combos[player] = state
 	return state.index
@@ -160,17 +162,18 @@ local function onAttackRequest(player: Player)
 
 	-- L'arme réellement en main côté serveur (on ne croit pas le client).
 	local tool = character:FindFirstChildOfClass("Tool")
-	local weaponId = tool and tool:GetAttribute("WeaponId")
+	-- Sans aucun outil en main, il se bat à mains nues.
+	local weaponId = if tool then tool:GetAttribute("WeaponId") else Fists.WEAPON_ID
 	local weapon = if typeof(weaponId) == "string" then Weapons[weaponId] else nil
 	if not weapon then
-		return -- aucune arme en main
+		return -- un outil qui n'est pas une arme
 	end
 
 	if not attackLimiter:tryUse(player, weapon.cooldown * COOLDOWN_TOLERANCE) then
 		return -- trop tôt : cooldown pas fini
 	end
 
-	local comboIndex = nextComboHit(player, #weapon.combo, weapon.cooldown, weapon.comboWindow)
+	local comboIndex = nextComboHit(player, weaponId :: string, #weapon.combo, weapon.cooldown, weapon.comboWindow)
 	local hit = weapon.combo[comboIndex]
 	local damage = weapon.baseDamage * Rarities[weapon.rarity].damageMultiplier * hit.damage
 	-- Bonus de Force (attribut posé par ProgressionService ; 1 si absent).

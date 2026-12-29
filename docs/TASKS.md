@@ -268,9 +268,16 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Test : Q ou B déclenche la roulade ; l'animation dure tout le dash ; l'invincibilité marche toujours ; aucune erreur.
   - Fait : module `Controllers/RollAnimation` (poses clés lissées, 60 poses/s ; corps calé au sol pendant la boule), sur la référence `mouvement/roulade.mp4` : appel, plongeon bras tendus en l'air, mains et tête au sol, boule, sortie assise, relevé (0,5 s). Élan de 0,3 s qui ralentit (même distance, 12 studs ; avant 0,18 s) pour couvrir l'invincibilité de 0,3 s ; personnage tourné vers la direction de l'esquive. Validé par le développeur (« très bien », à améliorer plus tard), publié par Open Cloud (`tools/roulade_rbxmx.py`, fichiers dans `Riftborn-uploads/animations/roulade`), identique au module (écart < 0,00001) et testé en Play avec l'ID publié : 113571775273578.
 
+- [x] **T2b.13 : Combo à mains nues**
+  - Scripts : `Controllers/FistCombat` (nouveau), `ReplicatedStorage.Shared.Data.Fists` (nouveau), `Data/Animations` (section `Fists`), `Data/Weapons` (entrée `Poings`), `CombatController`, `EffectsController`, `CombatService`
+  - Dépend de : T2b.11
+  - Contenu : sans outil en main (touche 1 pour ranger l'épée), le clic enchaîne 4 coups R15 : direct gauche, direct droit, crochet gauche, poing écrasé vers le sol. Traînée et éclat à chaque coup, onde violette au sol au dernier, un souffle et un impact par coup. Les autres joueurs voient les effets.
+  - Fait (2026-12-29) : animé dans Blender sur un corps R15 (`Riftborn-modeles\animations\combo-poings`), mouvement validé par le développeur sur vidéo. Converti par `tools/rbxanim_rbxmx.py`, publié par Open Cloud (4 animations, 8 sons ; fichiers dans `Riftborn-uploads`, `animations/poings` et `sons/poings`). Les effets suivent la position de lecture : l'arrêt sur image d'un coup qui touche ne les décale pas.
+  - Testé en Play : 4 clics → 4 coups, dégâts 5 / 5 / 6 / 10, poing tendu devant à chaque éclat, sons chargés, épée toujours en état. Reste au développeur : ressenti, volume des sons, équilibrage des dégâts.
+
 - [ ] **T2b.8 : Validation du ressenti**
   - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers
-  - Dépend de : T2b.1 à T2b.7, T2b.9 à T2b.12
+  - Dépend de : T2b.1 à T2b.7, T2b.9 à T2b.13
   - Contenu : test en jeu par le développeur (ressenti, contrôles, mobile), puis réglages.
   - Test : le développeur valide le ressenti.
 

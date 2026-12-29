@@ -31,6 +31,14 @@ local Animations = {
 		stance = "rbxassetid://107788052334535", -- garde, épée en main ; R6 : "rbxassetid://121339130297209"
 	},
 
+	-- T2b.13 : combo à mains nues (réglages dans Data/Fists)
+	Fists = {
+		punch1 = "rbxassetid://110176166178901", -- direct du gauche
+		punch2 = "rbxassetid://78669556966277", -- direct du droit
+		punch3 = "rbxassetid://73311176388152", -- crochet du gauche
+		punch4 = "rbxassetid://129260679116227", -- poing écrasé vers le sol
+	},
+
 	-- T2b.12 : roulade (esquive)
 	Roll = {
 		roll = "rbxassetid://111145409825361", -- R6 : "rbxassetid://113571775273578"

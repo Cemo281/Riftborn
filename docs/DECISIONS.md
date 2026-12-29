@@ -90,3 +90,7 @@ TETSU FORGE garde sa forme mais prend les panneaux clairs, le verre et les angle
 ## 2026-12-29 — L'épicerie est belle, son vendeur est abîmé
 
 RIFT-MART est refait au style de la ville, avec une vraie forme d'épicerie. La ville étant pauvre, le développeur garde la boutique belle mais veut un robot vendeur moche et rafistolé ; s'y ajoutent des rayons à moitié vides et une lettre de néon fatiguée. Pas de pancarte.
+
+## 2026-12-29 — Combo à mains nues
+
+Sans outil en main, le joueur se bat aux poings : 4 coups plus rapides que l'épée, mais plus faibles et de plus courte portée. L'épée reste l'arme de départ. Le développeur a voulu un enchaînement nerveux, sans uppercut ni saut au dernier coup. Changer d'arme fait repartir le combo au premier coup.

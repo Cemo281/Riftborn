@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
+local Fists = require(ReplicatedStorage.Shared.Data.Fists)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Vfx = require(ReplicatedStorage.Shared.Data.Vfx)
 local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
@@ -308,11 +309,11 @@ local function applyShake()
 	camera.CFrame = camera.CFrame * appliedShake
 end
 
--- Coup final du combo (effets plus forts) : le dernier coup de l'arme en main.
+-- Coup final du combo (effets plus forts) : le dernier coup de l'arme en main (ou des poings).
 local function comboLength(): number?
 	local character = player.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
-	local weapon = tool and Weapons[tool:GetAttribute("WeaponId") :: string]
+	local weapon = Weapons[(if tool then tool:GetAttribute("WeaponId") else Fists.WEAPON_ID) :: string]
 	return weapon and #weapon.combo
 end
 

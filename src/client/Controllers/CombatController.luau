@@ -3,15 +3,20 @@
 	CombatController
 
 	Envoie la demande d'attaque au clic, joue l'animation du coup du combo (SwordAnimations)
-	et pousse le personnage vers l'avant. Ne calcule aucun dégât : le serveur suit lui-même le combo.
+	et pousse le personnage vers l'avant. Sans outil en main, les coups de poing (FistCombat) prennent le relais.
+	Ne calcule aucun dégât : le serveur suit lui-même le combo.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
+local Fists = require(ReplicatedStorage.Shared.Data.Fists)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Types = require(ReplicatedStorage.Shared.Types)
 local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
+local FistCombat = require(script.Parent.FistCombat)
 local SwordAnimations = require(script.Parent.SwordAnimations)
 
 local player = Players.LocalPlayer
@@ -40,6 +45,7 @@ local BODY_RADIUS = 1.2
 
 local attackRequest: RemoteEvent
 local lastAttack = 0
+local comboWeapon: Types.WeaponConfig? = nil -- arme du combo en cours
 local comboIndex = 0 -- dernier coup joué (le serveur garde son propre compte)
 
 -- Animation et son du coup. Sans animation à nous, le script « Animate » du personnage
@@ -130,6 +136,43 @@ local function lunge(distance: number, spin: boolean)
 	end)
 end
 
+-- Demande un coup au serveur si le cooldown est passé. Renvoie le numéro du coup, ou nil si c'est trop tôt.
+local function tryAttack(weapon: Types.WeaponConfig): number?
+	-- Le client attend aussi le cooldown : pas d'animation pour un coup que le serveur refuserait.
+	local now = os.clock()
+	if now - lastAttack < weapon.cooldown then
+		return nil
+	end
+	-- Même règle que le serveur : arme changée, pause trop longue ou combo fini, on repart au coup 1.
+	if weapon ~= comboWeapon or now - lastAttack > weapon.cooldown + weapon.comboWindow or comboIndex >= #weapon.combo then
+		comboIndex = 1
+	else
+		comboIndex += 1
+	end
+	comboWeapon = weapon
+	lastAttack = now
+	attackRequest:FireServer()
+	return comboIndex
+end
+
+local function punch()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	if not (character and humanoid) or humanoid.Health <= 0 or character:FindFirstChildOfClass("Tool") then
+		return -- avec un outil en main, c'est lui qui répond au clic
+	end
+	if playerGui and playerGui:FindFirstChild("EcranTitre") then
+		return
+	end
+	local weapon = Weapons[Fists.WEAPON_ID]
+	local index = tryAttack(weapon)
+	if index then
+		FistCombat.play(character, index)
+		lunge(if index == #weapon.combo then FINISHER_LUNGE_DISTANCE else LUNGE_DISTANCE, false)
+	end
+end
+
 -- Armes déjà branchées. On retire l'arme de la table quand elle est détruite.
 -- (Pas de table « faible » ici : avec des Instances, Luau peut la vider trop tôt.)
 local hookedTools: { [Instance]: boolean } = {}
@@ -153,23 +196,13 @@ local function hookTool(child: Instance)
 		if not weapon then
 			return
 		end
-		-- Le client attend aussi le cooldown : pas d'animation pour un coup que le serveur refuserait.
-		local now = os.clock()
-		if now - lastAttack < weapon.cooldown then
+		local index = tryAttack(weapon)
+		if not index then
 			return
 		end
-		-- Même règle que le serveur : après une pause trop longue ou un combo fini, on repart au coup 1.
-		if now - lastAttack > weapon.cooldown + weapon.comboWindow or comboIndex >= #weapon.combo then
-			comboIndex = 1
-		else
-			comboIndex += 1
-		end
-		lastAttack = now
-
-		attackRequest:FireServer()
-		local swingIndex = (comboIndex - 1) % #SWING_STYLES + 1
+		local swingIndex = (index - 1) % #SWING_STYLES + 1
 		local style = SWING_STYLES[swingIndex]
-		local isFinisher = comboIndex == #weapon.combo
+		local isFinisher = index == #weapon.combo
 		playSwing(tool, style, swingIndex)
 		lunge(if isFinisher then FINISHER_LUNGE_DISTANCE else LUNGE_DISTANCE, style.spin)
 	end)
@@ -193,6 +226,7 @@ local function onCharacterAdded(character: Model)
 	character.ChildAdded:Connect(function(child)
 		hookTool(child)
 		if isWeapon(child) then
+			FistCombat.stop(character)
 			updateStance(character)
 		end
 	end)
@@ -210,6 +244,7 @@ local function onCharacterAdded(character: Model)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:WaitForChild("Animator", 10) then
 			updateStance(character)
+			FistCombat.prepare(character)
 			-- Juste après l'apparition, la garde ne démarre pas toujours (vu en test) :
 			-- on revérifie un peu plus tard (sans effet si elle tourne déjà).
 			task.wait(1)
@@ -223,6 +258,19 @@ end
 function CombatController.init()
 	attackRequest = Remotes.get("AttackRequest")
 	SwordAnimations.init()
+	FistCombat.init()
+
+	-- Coup de poing : mêmes commandes que pour une arme (clic, gâchette droite, toucher l'écran).
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2) then
+			punch()
+		end
+	end)
+	UserInputService.TouchTapInWorld:Connect(function(_, processed)
+		if not processed then
+			punch()
+		end
+	end)
 
 	player.CharacterAdded:Connect(onCharacterAdded)
 	if player.Character then
