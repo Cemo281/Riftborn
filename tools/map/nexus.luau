@@ -1893,19 +1893,13 @@ morceau("Forge", function(f)
 	tag(lampe("LueurPorte", L(14.5, 6.5, 1.0) * CFrame.Angles(math.rad(-50), 0, 0), "SurfaceLight", feu, 14, 1, 55), "NexusFeu", { Min = 0.6, Vitesse = 4 })
 	-- guichet : lampe froide sous l'auvent
 	lampe("LumiereGuichet", L(0, 4.2, -4), "PointLight", hex("DCEBFF"), 10, 0.9)
-	-- points froids vus de la place : lampe de quai cyan au-dessus de la porte, écran cyan à côté du guichet
-	local lampeQuai = neon(f, Vector3.new(3, 0.3, 0.3), L(14.5, 11.35, -0.9), C.cyan)
-	lampeQuai.Name = "LampeQuai"
-	lumiere(lampeQuai, C.cyan, 10, 1.2)
-	for _, x in { 13.2, 15.8 } do
-		deco(part(f, Vector3.new(0.2, 0.2, 0.7), L(x, 11.35, -0.45), C.metal, M.Metal)).Name = "EquerreQuai"
-	end
+	-- point froid vu de la place : écran cyan au-dessus du guichet (la porte de quai a son portail LED dans le modèle v5)
 	local ecranPos = L(2.2, 6.8, -0.3).Position
 	local ecran = ecranHolo(f, CFrame.lookAt(ecranPos, ecranPos + pivot.LookVector), 2.2, 1.4, "テツ\nFORGE 24H")
 	ecran.Name = "EcranGuichet"
 	-- fenêtres de l'annexe (faible)
 	lampe("LumiereAnnexe", L(-15, 10, -2), "PointLight", hex("8FA6C8"), 14, 0.5)
-	-- usine v4 : l'écran du toit (pièce Ecran, ouverture 7,5 x 3,3 tournée vers la place) passe une pub de la ville.
+	-- l'écran du toit (pièce Ecran, ouverture 7,5 x 3,3 tournée vers la place) passe une pub de la ville.
 	-- Tirage à part (graine fixe) : la suite des pubs des autres sections ne change pas.
 	local ecranToit = usine:FindFirstChild("Ecran") :: BasePart?
 	if ecranToit then
@@ -1992,7 +1986,7 @@ morceau("Forge", function(f)
 		tag(lampe("LueurCheminee" .. k, CFrame.new(ancre.WorldPosition + Vector3.new(0, 1, 0)), "PointLight", feu, 8, 1.2), "NexusFeu", { Min = 0.4, Vitesse = 3 })
 	end
 
-	-- reflet du feu de la bouche sur le haut des fûts (colliers, bagues à feux et échelle sont dans le modèle v4)
+	-- reflet du feu de la bouche sur le haut des fûts (colliers, bagues à feux et échelle sont dans le modèle v5)
 	for k, cx in { 17, 9 } do
 		tag(lampe("RefletFut" .. k, L(cx, 34.6, 28 - 2.6), "PointLight", feu, 7, 1.6), "NexusFeu", { Min = 0.45, Vitesse = 3 })
 	end
@@ -2133,7 +2127,7 @@ morceau("Forge", function(f)
 		lampe("LumiereEnseigne", ancres.Ancre_EnseigneNom.WorldCFrame * CFrame.new(0, 0, -1.5), "PointLight", feu, 20, 1)
 	end
 	if poses.Enseigne_Kana then
-		lampe("LumiereKana", ancres.Ancre_EnseigneKana.WorldCFrame * CFrame.new(0, 0, -1.5), "PointLight", C.cyan, 14, 0.9)
+		lampe("LumiereKana", ancres.Ancre_EnseigneKana.WorldCFrame * CFrame.new(0, 0, -1.5), "PointLight", C.cyan, 14, 0.5)
 	end
 end)
 
@@ -3543,6 +3537,7 @@ if not TEMOIN then
 		return PLAN.gabarit.comptoir / placements[nom][4]
 	end
 	station("Forge", Vector3.new(3, hc("Forge"), 10), P(-80, hc("Forge") / 2, 0))
+	stations.Forge.Comptoir.Transparency = 1 -- habillé par la banque de l'usine v5
 	-- comptoir sous l'auvent, face à la place (ouest)
 	station("Boutique", Vector3.new(3, hc("Boutique"), 10), P(96, hc("Boutique") / 2, 2))
 	stations.Boutique.Comptoir.Transparency = 1 -- habillé par le guichet du konbini (section 5)
@@ -4687,35 +4682,10 @@ do
 	f.Parent = nexus
 end
 
--- TETSU : les joints des étages se prolongent en bandeaux de rue.
+-- TETSU : l'usine v5 porte déjà les couleurs de la ville ; ici, le sol de la cour et deux lampes.
 do
 	local forge = nexus.Decor:FindFirstChild("Forge")
-	local usine = forge and forge:FindFirstChild("Usine")
-	if usine and usine:IsA("Model") then
-		local tons = {
-			Beton = "626E78",
-			Bardage = "202B36",
-			Bardage2 = "314252",
-			Bardage3 = "21434A",
-			Galva = "536576",
-			Equipement = "414F60",
-			Acier = "304252",
-			Verriere = "142634",
-			Neon_Fenetres = "394F63",
-			Neon_Tiede = "B58258",
-			Neon_LedCyan = "3BBBCB",
-		}
-		for _, p in usine:GetChildren() do
-			local ton = tons[p.Name]
-			if ton and p:IsA("BasePart") then
-				local rev = p:FindFirstChildOfClass("SurfaceAppearance")
-				if rev then
-					rev.Color = hex(ton)
-				else
-					p.Color = hex(ton)
-				end
-			end
-		end
+	if forge then
 		for _, p in forge:GetChildren() do
 			if p.Name == "Sol" and p:IsA("BasePart") then
 				p.Material = Enum.Material.Asphalt
@@ -4725,40 +4695,6 @@ do
 				if l then
 					l.Range = if p.Name == "LumiereAnnexe" then 9 else 13
 					l.Brightness = if p.Name == "LumiereAnnexe" then 0.35 else 1.2
-				end
-			end
-		end
-		local pivot = usine:GetPivot()
-		local k = placements.Forge[4]
-		local function bande(x, y, z, w, h, d, c, lit)
-			local p = deco(
-				part(
-					forge,
-					Vector3.new(w, h, d) * k,
-					pivot * CFrame.new(x * k, y * k, z * k),
-					hex(c),
-					if lit then Enum.Material.Neon else Enum.Material.Metal
-				)
-			)
-			p.Name = "BandeauTetsu"
-			return p
-		end
-		-- Arrêt avant l'enseigne verticale. Quelques tubes hors service entre les baies.
-		for _, y in { 14, 20 } do
-			bande(-13.55, y, -0.31, 11.3, 0.82, 0.44, "182634", false)
-			bande(-13.55, y + 0.45, -0.39, 11.5, 0.12, 0.68, "536577", false)
-			for i, x in { -17.5, -14, -10.5 } do
-				local on = if y == 14 then i ~= 2 else i == 2
-				local c = if y == 14 then "3ECFEA" else "FE4585"
-				local tube = bande(x, y, -0.56, 3.14, 0.15, 0.08, if on then c else "374657", on)
-				if on and i ~= 1 then
-					local l = Instance.new("SurfaceLight")
-					l.Face = Enum.NormalId.Bottom
-					l.Angle = 110
-					l.Range = 7
-					l.Color = tube.Color
-					l.Brightness = 0.85
-					l.Parent = tube
 				end
 			end
 		end

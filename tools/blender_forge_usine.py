@@ -39,7 +39,7 @@ MATIERES = {
     "Fond": ("14162A", "SmoothPlastic"),       # niche, trous
     "Verre": ("1C3166", "Glass"),              # verre bleu nuit (reflectance 0,25)
     "Vitre": ("7290B2", "Glass"),              # vitrine, garde-corps (transparence 0,6)
-    "Lumiere": ("DA9052", "Neon"),             # fenêtres et vitrine allumées, ambre
+    "Lumiere": ("B8703C", "Neon"),             # fenêtres et vitrine allumées, ambre
     "LED": ("4EAECA", "Neon"),                 # nez d'étage, couvertines
     "Neon_LedOrange": ("FF7A2F", "Neon"),      # porte de quai, banque, bagues des cheminées
     "Neon_Balise": ("FF3B5C", "Neon"),
@@ -778,7 +778,8 @@ def exporter(res, suffixe="v5"):
                           "triangles": sum(len(p.vertices) - 2 for p in o.data.polygons),
                           "couleur": MATIERES[o.name[6:]][0], "matiere": MATIERES[o.name[6:]][1]}
     for o in bpy.context.view_layer.objects:
-        o.select_set(False)
+        if o:
+            o.select_set(False)
     for o in res:
         o.select_set(True)
     os.makedirs(DOSSIER_EXPORT, exist_ok=True)

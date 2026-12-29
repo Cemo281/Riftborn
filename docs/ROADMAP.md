@@ -246,3 +246,5 @@ Sprint V4 actif dans Studio. Source locale Rig15ik.blend de https://github.com/T
 En Studio, ReposHybride joue au sol à l'arrêt sans arme, la garde prend le relais avec l'épée et SprintV4 reste la course. Export via blender -b --factory-startup -Y blender/Repos_Hybride.blend -P tools/export_repos_hybride.py puis copie de ReposHybride.rbxmx du dossier temporaire dans src/shared. Animation publiée inchangée.
 
 Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position des genoux devant l'axe hanche-cheville sur chaque image dans tools/repos_hybride.py.
+
+> T2c.29g — TETSU FORGE v5 au style Shibuya, posée et testée en Édition et en Play. Les machines gardent leur ancien style.

@@ -524,3 +524,5 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] Repos hybride et sprint V4 en Play R15. Transitions marche, sprint, arrêt et garde testées.
 
 - [x] Repos hybride corrigé en Play, genoux en avant et chevilles stables sur le cycle.
+
+- [x] **T2c.29g — TETSU FORGE au style de la ville**. Usine v5 refaite dans Blender, même forme, habillage Shibuya (détail : `docs/NEXUS.md` § 5.3). Rendus validés par le développeur. Testé en Play : trajet du départ au comptoir sans saut (8 s), touche F, collisions de l'angle arrondi, 60 i/s devant la forge. Place non sauvegardée dans le cloud.

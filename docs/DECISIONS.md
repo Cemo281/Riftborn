@@ -82,3 +82,7 @@ Tous les joueurs ont le même corps R6 aminci : largeur 86 %, profondeur 93 %, h
 
 Les joueurs apparaissent en R15 : Roblox respecte les proportions de l'avatar de chacun (corps fin, etc.), ce qui remplace l'essai du R6 aminci (gardé dans `CharacterService`, `RIG_TYPE`). Les animations restent faites sur le rig R6 du projet puis converties par `tools/r6_vers_r15.py` : bras d'un seul bloc comme en R6, genoux qui plient un peu (15° à la marche, 25° à la course), torse qui tourne autour du même point qu'en R6. Les packs d'animations des avatars sont ignorés. Les ennemis et les mannequins d'entraînement restent en R6. Les anciens ID R6 sont gardés en commentaire dans `Data/Animations`.
 Pourquoi : demande du développeur, d'après un jeu de référence (bras qui bougent comme en R6, jambes légèrement articulées en courant) ; en R6, Roblox ignore les proportions des avatars.
+
+## 2026-12-29 — La forge prend le style de la ville
+
+TETSU FORGE garde sa forme mais prend les panneaux clairs, le verre et les angles arrondis des immeubles du Nexus. Elle se distingue par la lumière du feu (LED orange, enseigne ambre), plus par des matériaux d'usine. Demande du développeur : son style était trop différent de celui de la ville.
