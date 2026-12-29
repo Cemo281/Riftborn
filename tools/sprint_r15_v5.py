@@ -17,7 +17,11 @@ from mathutils import Euler, Matrix, Vector
 N = 40  # images par cycle (deux pas)
 SPEED = 24 / 60  # recul du sol par image
 STANCE = 7  # images d'appui
-CONTACT_Y = 1.0  # cheville devant la hanche au contact
+CONTACT_Y = 1.05  # cheville devant la hanche au contact
+# Proportions du R15 en jeu (relevées sur l'avatar) : le mannequin Blender est plus haut
+# (hanches à 2,19). Les poses sont calculées pour le jeu, l'aperçu Blender est un peu décalé.
+HIP, THIGH, SHIN, ANKLE = 2.0, .822, .926, .252
+K = HIP / 2.192
 
 scene = bpy.context.scene
 rig = bpy.data.objects["__Rig"]
@@ -63,7 +67,7 @@ def rotation(x=0, y=0, z=0):
 
 # Hauteur des hanches, sur un pas (0 = contact)
 hip_z = spline({0: 1.84, 1.5: 1.735, 3: 1.70, 4.5: 1.77, 6: 1.90, 9: 2.09,
-                13: 2.19, 16.5: 2.09, 18.5: 1.95}, N / 2)
+                13: 2.19, 16.5: 2.09, 18.5: 1.95}, N / 2)  # avant réduction par K
 
 # Pied : tangage (talon levé > 0), puis trajet de la cheville (u = 0 au contact)
 pitch_keys = {0: -4, 1: 0, 2: 3, 3: 8, 4: 16, 5: 27, 6: 41, 7: 56,
@@ -76,6 +80,9 @@ ankle_z = {9: .95, 11: 1.24, 13.5: 1.55, 16: 1.68, 19: 1.62, 22: 1.36, 26: 1.18,
 foot_bone = rig.matrix_world @ bones["LeftFoot"].matrix
 sole = [axes["LeftFoot"] @ (foot_bone.inverted() @ (bpy.data.objects["LeftFoot"].matrix_world @ v.co))
         for v in bpy.data.objects["LeftFoot"].data.vertices]
+sole = [Vector((v.x, v.y, v.z * ANKLE / -min(w.z for w in sole))) for v in sole]
+ankle_y = {u: K * y for u, y in ankle_y.items()}
+ankle_z = {u: K * z for u, z in ankle_z.items()}
 
 
 def turned(v, deg):
@@ -120,9 +127,7 @@ def pose(name, matrix, offset=(0, 0, 0)):
 
 def leg(side, u, hip, pelvis):
     """IK à deux os dans le plan de la course, genou vers l'avant."""
-    a, b = head(side + "UpperLeg"), head(side + "LowerLeg")
-    c = head(side + "Foot")
-    l1, l2 = a.z - b.z, b.z - c.z
+    l1, l2 = THIGH, SHIN
     dy, dz = ankle_y(u) - hip.y, ankle_z(u) - hip.z
     dist = (dy * dy + dz * dz) ** .5
     stretch = max(0, dist - (l1 + l2) * .998)
@@ -137,7 +142,7 @@ def leg(side, u, hip, pelvis):
     ky, kz = hip.y + l1 * sin(thigh), hip.z - l1 * cos(thigh)
     shin = atan2(ankle_y(u) - ky, kz - ankle_z(u))
     thigh, shin = thigh * 180 / pi, shin * 180 / pi
-    rest = a - head("LowerTorso")
+    rest = Vector((-.5 if side == "Left" else .5, 0, 0))
     root = root_pos
     pose(side + "UpperLeg", pelvis.transposed() @ rotation(thigh),
          pelvis.transposed() @ (hip - root) - rest)
@@ -174,8 +179,8 @@ for i in range(N + 1):
     chest = tilt @ rotation(z=21 * drag)
 
     side_shift = -.08 * cos(phase - tau * 3 / N)
-    root_pos = Vector((side_shift, 0, hip_z(f % 20)))
-    pose("LowerTorso", pelvis, root_pos - head("LowerTorso"))
+    root_pos = Vector((side_shift, 0, K * hip_z(f % 20)))
+    pose("LowerTorso", pelvis, root_pos - Vector((0, 0, HIP)))
     pose("UpperTorso", pelvis.transposed() @ chest)
     pose("Head", chest.transposed() @ rotation(-17 - 3 * cos(step - tau * 5 / 20), 0, 3 * late))
 

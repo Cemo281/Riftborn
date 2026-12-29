@@ -3521,7 +3521,9 @@ end
 do
 	local ambiance = Instance.new("Configuration")
 	ambiance.Name = "Ambiance"
-	ambiance:SetAttribute("ClockTime", 0.2)
+	-- Roblox noircit tout skybox la nuit : l'horloge est à midi, le soleil est masqué et vient de
+	-- la même direction que la lune de 0 h 12. La nuit est faite par les couleurs et la luminosité.
+	ambiance:SetAttribute("ClockTime", 12.2)
 	ambiance:SetAttribute("Brightness", 1)
 	ambiance:SetAttribute("ExposureCompensation", 0.5)
 	ambiance:SetAttribute("Ambient", Color3.fromRGB(62, 62, 76))
@@ -3546,6 +3548,13 @@ do
 	local ciel = Instance.new("Sky")
 	ciel.StarCount = 0
 	ciel.CelestialBodiesShown = false
+	-- Nuages bas éclairés par la ville, enroulés autour de la faille au nord (tools/ciel_nexus.py)
+	ciel.SkyboxFt = "rbxassetid://94164667725093"
+	ciel.SkyboxBk = "rbxassetid://84303005522320"
+	ciel.SkyboxLf = "rbxassetid://120734934656927"
+	ciel.SkyboxRt = "rbxassetid://120842423894624"
+	ciel.SkyboxUp = "rbxassetid://104048480028751"
+	ciel.SkyboxDn = "rbxassetid://85234916312909"
 	ciel.Parent = ambiance
 	ambiance.Parent = nexus
 end

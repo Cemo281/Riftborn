@@ -261,12 +261,6 @@ local function studioClip(name: string): string?
 end
 
 local function animationId(name: string): string?
-	if name == "run" then
-		local sprint = studioClip("SprintV5")
-		if sprint then
-			return sprint
-		end
-	end
 	local id = Animations.Locomotion[name]
 	if id ~= "" then
 		return id

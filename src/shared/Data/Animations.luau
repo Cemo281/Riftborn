@@ -19,7 +19,8 @@ local Animations = {
 		-- Marche et course R6 de godofsun95 (devforum « R6 Run/Walk Animations »), choisies par le
 		-- développeur le 2026-12-19 ; fichier vérifié (aucun script). Genou : 15° (marche), 25° (course).
 		walk = "rbxassetid://123540559819488", -- R6 : "rbxassetid://116091487536422"
-		run = "rbxassetid://122527725278642", -- R6 : "rbxassetid://104151157365963"
+		-- Course : sprint V5, faite dans Blender (tools/sprint_r15_v5.py, source animations/SprintV5.rbxmx).
+		run = "rbxassetid://93497930888187", -- avant : "rbxassetid://122527725278642" (R6 : "rbxassetid://104151157365963")
 	},
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)
