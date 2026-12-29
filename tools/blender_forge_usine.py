@@ -253,8 +253,9 @@ def construire():
     g.boite("Alu", -20.8, X1, -0.45, 0.2, HA, HA + 0.15)
     g.arc("Alu", C1, R1 + 0.15, HA, HA + 0.15, A1_)
     g.anneau("Alu", C1, 0.0, R1 + 0.15, HA + 0.15, A1_)
+    g.anneau("Alu", C1, 0.0, R1 + 0.15, HA, A1_, haut=False)
     g.boite("Alu", XF - 0.15, XF + 0.35, 1.2, D, HA, HA + 0.15, sans=("avant",))
-    fr("Corps2", XF, X1, H, HA, 0.2, AR)
+    fr("Corps2", XF + 0.55, X1, H, HA, 0.2, AR)  # s'arrête avant l'arrondi
     cote("Corps2", XF + 0.35, 1.2, D, H, HA, DR)
     fr("LED", -20.8, X1 - 0.6, HA + 0.03, HA + 0.12, -0.46)
     g.arc("LED", C1, R1 + 0.16, HA + 0.03, HA + 0.12, A1_)
