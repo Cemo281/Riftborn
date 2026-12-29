@@ -526,3 +526,4 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] Repos hybride corrigé en Play, genoux en avant et chevilles stables sur le cycle.
 
 - [x] **T2c.29g — TETSU FORGE au style de la ville**. Usine v5 refaite dans Blender, même forme, habillage Shibuya (détail : `docs/NEXUS.md` § 5.3). Rendus validés par le développeur. Testé en Play : trajet du départ au comptoir sans saut (8 s), touche F, collisions de l'angle arrondi, 60 i/s devant la forge. Place non sauvegardée dans le cloud.
+- [x] **T2c.29h — TETSU FORGE redressée, cour ouverte**. Retour du développeur : forge de travers, marteau-pilon coincé entre trois murs. Détail : `docs/NEXUS.md` § 5.3. Testé en Play : départ → cour → impasse des Cuves → derrière le marteau → annexe → comptoir sans saut, touche F, 60 i/s. Aucune pièce changée à plus de 110 studs de la forge. Place non sauvegardée dans le cloud.

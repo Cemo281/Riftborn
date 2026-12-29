@@ -248,3 +248,5 @@ En Studio, ReposHybride joue au sol à l'arrêt sans arme, la garde prend le rel
 Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position des genoux devant l'axe hanche-cheville sur chaque image dans tools/repos_hybride.py.
 
 > T2c.29g — TETSU FORGE v5 au style Shibuya, posée et testée en Édition et en Play. Les machines gardent leur ancien style.
+
+> T2c.29h — Forge parallèle à la rue, avec une cour ouverte autour du marteau-pilon. Testée en Play.

@@ -325,6 +325,69 @@ def facades(il) -> list[tuple[float, float]]:
 for il in ilots:
     il['facades'] = facades(il)
 
+# --- Retouche du quartier de la forge (T2c.29h) ----------------------------------------------
+# TETSU FORGE est parallèle au segment B→A qui passe devant elle, avec une cour ouverte à sa gauche.
+# Faite après la pose automatique : le tirage, donc le reste de la ville, ne change pas. Chaque îlot déplacé
+# garde son rang et son état d'origine (`avant`), que nexus.luau rejoue pour garder ses propres tirages.
+# Repère local : u le long de la rue (B→A), n vers la forge, origine au coude B.
+FU = dBA
+FN = exterieur(dBA, axe_bout(B, C))
+FORGE_U, FORGE_N = 2, 38      # milieu de la forge ; début de son emprise (façade 6 studs plus loin)
+COUR_G, COUR_FOND = -56, 51.5   # bord gauche et fond de la cour
+
+
+def local(u, n):
+    return (B[0] + FU[0] * u + FN[0] * n, B[1] + FU[1] * u + FN[1] * n)
+
+
+A_RUE = angle_facade(-FN[0], -FN[1])      # façade vers la rue
+A_COUR = angle_facade(FU[0], FU[1])       # façade vers la cour et la halle
+FORGE_L = LIEUX['Forge'][2]
+_c = local(FORGE_U, FORGE_N + FORGE_L[1] / 2)
+LIEUX['Forge'] = ((round(_c[0], 1), 0, round(_c[1], 1)), A_RUE, FORGE_L)
+_g, _d = FORGE_U - FORGE_L[0] / 2, FORGE_U + FORGE_L[0] / 2
+cours = [
+    ('Cour de la Forge', [local(COUR_G, 8.4), local(_d, 8.4), local(_d, FORGE_N - 0.4), local(COUR_G, FORGE_N - 0.4)]),
+    ('Cour du Marteau', [local(COUR_G, FORGE_N - 0.4), local(_g - 0.4, FORGE_N - 0.4), local(_g - 0.4, COUR_FOND), local(COUR_G, COUR_FOND)]),
+    # l'impasse des Cuves débouche dans la cour : deuxième accès, depuis la rue de la Fêlure
+    ('Passage des Cuves', [local(-49, 0), local(-37.5, 0), local(-37.5, 8.4), local(-49, 8.4)]),
+]
+PLACES = [p for p in PLACES if p[0] != 'Cour de la Forge']
+PLACES[2:2] = cours
+places = [Polygon(c) for _, c in PLACES]
+marchable = unary_union(emprise_rue + places)
+lieux_poly['Forge'] = rect(_c[0], _c[1], A_RUE, *FORGE_L)
+lieux_union = unary_union([p for n, p in lieux_poly.items() if n != 'Fontaine'])
+_fond = FORGE_N + FORGE_L[1] + 1
+_bord = _g - 1.2
+_s = axe_bout(B, C)                       # le long du segment C→B
+_imm4 = (-48.88, -31.89)                 # immeuble voisin sur ce segment
+RETOUCHES = {
+    # (centre d'origine) : centre, angle, taille (None = inchangée)
+    (-94.15, -40.69): (local(COUR_G - 12.4, 18.6), A_COUR, (26.48, 24)),
+    (-79, -62.63): (local(COUR_G - 8.4, 42), A_COUR, (19.5, 16)),
+    (-62.55, -51.61): (ajoute(_imm4, _s, -16.1), -1.0475, None),
+    (-108.38, -68.96): (local(_bord - 15.2, COUR_FOND + 8.4), A_RUE, None),
+    (-126.86, -87.61): (local(_bord - 14.8, COUR_FOND + 27), A_COUR, None),
+    (-144.01, -104.12): (local(_bord - 20.4, COUR_FOND + 50), A_COUR, None),
+    (-151.1, -129.07): (local(_bord - 15.1, COUR_FOND + 75.4), A_COUR, None),
+    (-126.38, -147.99): (local(-18, _fond + 18.1), A_RUE, None),
+    (-100.74, -162.33): (local(11.6, _fond + 17.7), A_RUE, None),
+    (-81.77, -177.62): (local(35.9, _fond + 21.5), A_RUE, None),
+}
+for (ox, oz), (c, a, t) in RETOUCHES.items():
+    il = next(i for i in ilots if math.hypot(i['centre'][0] - ox, i['centre'][1] - oz) < 0.02)
+    il['avant'] = dict(il)
+    il.update(centre=c, angle=a, taille=t or il['taille'])
+    il['poly'] = rect(*c, a, *il['taille'])
+    il['facades'] = facades(il)
+_touches = [il for il in ilots if 'avant' in il]
+for il in _touches:
+    for b in ilots:
+        x = il['poly'].intersection(b['poly']).area if b is not il else 0
+        if x > 1:
+            print(f"  chevauchement {x:.0f} : {il['genre']} ({il['centre'][0]:.0f}, {il['centre'][1]:.0f}) / {b['genre']} ({b['centre'][0]:.0f}, {b['centre'][1]:.0f})")
+
 # --- Départ et orbite de l'écran titre -------------------------------------------------------
 sx, _, sz = DEPART['spawn']
 cible = (0, 14, 0)
@@ -576,6 +639,13 @@ def ang(a):
     return f'{a:.4f}'
 
 
+def ilot_luau(il):
+    fac = ', '.join(f'Vector3.new({f(nx)}, 0, {f(nz)})' for nx, nz in il['facades'])
+    avant = f', avant = {ilot_luau(il["avant"])}' if 'avant' in il else ''
+    return (f'{{ centre = {v2(il["centre"])}, taille = {v2(il["taille"])}, angle = {ang(il["angle"])}, genre = "{il["genre"]}", '
+            f'hauteur = {{ {il["hauteur"][0]}, {il["hauteur"][1]} }}, facades = {{ {fac} }}{avant} }}')
+
+
 L = []
 L.append('PLAN.rues = {')
 for nom, genre, larg, trot, pts in RUES:
@@ -593,9 +663,7 @@ L.append('}')
 L.append('-- genre "Coeur" = cœur d\'îlot sans façade (blocs bas vus d\'en haut) ; "Lointain" = hors de la ville jouable')
 L.append('PLAN.ilots = {')
 for il in ilots:
-    fac = ', '.join(f'Vector3.new({f(nx)}, 0, {f(nz)})' for nx, nz in il['facades'])
-    L.append(f'\t{{ centre = {v2(il["centre"])}, taille = {v2(il["taille"])}, angle = {ang(il["angle"])}, genre = "{il["genre"]}", '
-             f'hauteur = {{ {il["hauteur"][0]}, {il["hauteur"][1]} }}, facades = {{ {fac} }} }},')
+    L.append(f'\t{ilot_luau(il)},')
 L.append('}')
 L.append('PLAN.depart = {')
 L.append(f'\tspawn = {v3(DEPART["spawn"])},')

@@ -66,7 +66,9 @@ PLAN.rues = {
 	{ nom = "Impasse du Bouilleur", genre = "venelle", largeur = 10, trottoir = 0, points = { Vector2.new(22, 104), Vector2.new(56, 132) } },
 	{ nom = "Place de la Statue", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(0, 0) }, rayon = 38 },
 	{ nom = "Parvis du Terminal", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(42.69, -62.91), Vector2.new(60.49, -81.31), Vector2.new(-25.74, -164.76), Vector2.new(-43.54, -146.36) } },
-	{ nom = "Cour de la Forge", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(-21.39, -73.09), Vector2.new(-49.31, -93.47), Vector2.new(-80.49, -75.48), Vector2.new(-52.57, -55.1) } },
+	{ nom = "Cour de la Forge", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(-82.96, -31.43), Vector2.new(-17.59, -98.98), Vector2.new(-38.57, -119.28), Vector2.new(-103.94, -51.74) } },
+	{ nom = "Cour du Marteau", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(-103.94, -51.74), Vector2.new(-88.92, -67.26), Vector2.new(-98.91, -76.92), Vector2.new(-113.93, -61.4) } },
+	{ nom = "Passage des Cuves", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(-72.05, -30.62), Vector2.new(-64.06, -38.88), Vector2.new(-70.09, -44.72), Vector2.new(-78.09, -36.46) } },
 	{ nom = "Seuil du Konbini", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(36.24, 80.92), Vector2.new(61.67, 99.06), Vector2.new(90.86, 77.98), Vector2.new(65.42, 59.84) } },
 	{ nom = "Seuil de la Casse", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(-39.32, 108.72), Vector2.new(-55.75, 125.66), Vector2.new(1.68, 181.35), Vector2.new(18.11, 164.41) } },
 	{ nom = "Seuil de la Cour", genre = "place", largeur = 0, trottoir = 0, points = { Vector2.new(-116, 11), Vector2.new(-138.6, 11), Vector2.new(-138.6, 33), Vector2.new(-116, 33) } },
@@ -74,7 +76,7 @@ PLAN.rues = {
 PLAN.lieux = {
 	Fontaine = { centre = Vector3.new(0, 0, 0), angle = math.pi, emprise = Vector2.new(22, 22) },
 	Portes = { centre = Vector3.new(37.1, 0, -143.4), angle = 2.3726, emprise = Vector2.new(124, 56) },
-	Forge = { centre = Vector3.new(-81.6, 0, -113.4), angle = -2.6183, emprise = Vector2.new(72, 66) },
+	Forge = { centre = Vector3.new(-87.6, 0, -116.6), angle = -2.3398, emprise = Vector2.new(72, 66) },
 	Boutique = { centre = Vector3.new(86.5, 0, 102.6), angle = 0.6255, emprise = Vector2.new(60, 34) },
 	Casse = { centre = Vector3.new(-49.6, 0, 176.8), angle = -0.7700, emprise = Vector2.new(84, 64) },
 	Entrainement = { centre = Vector3.new(-171, 0, 22), angle = -math.pi / 2, emprise = Vector2.new(64, 64) },
@@ -102,13 +104,13 @@ PLAN.ilots = {
 	{ centre = Vector2.new(50.55, 9.59), taille = Vector2.new(19.93, 16), angle = -2.5536, genre = "Commerce", hauteur = { 31, 50 }, facades = { Vector3.new(0.55, 0, 0.83) } },
 	{ centre = Vector2.new(64.87, -16.14), taille = Vector2.new(32.44, 42.94), angle = -2.5536, genre = "Commerce", hauteur = { 31, 50 }, facades = {  } },
 	{ centre = Vector2.new(21.36, -47.04), taille = Vector2.new(20.12, 16), angle = 0.5248, genre = "Commerce", hauteur = { 31, 50 }, facades = { Vector3.new(-0.5, 0, -0.87) } },
-	{ centre = Vector2.new(-94.15, -40.69), taille = Vector2.new(26.48, 39.89), angle = -1.4219, genre = "Habitat", hauteur = { 40, 69 }, facades = {  } },
+	{ centre = Vector2.new(-98.91, -29.61), taille = Vector2.new(26.48, 24), angle = -0.7690, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(0.7, 0, -0.72) }, avant = { centre = Vector2.new(-94.15, -40.69), taille = Vector2.new(26.48, 39.89), angle = -1.4219, genre = "Habitat", hauteur = { 40, 69 }, facades = {  } } },
 	{ centre = Vector2.new(-45.31, -157.05), taille = Vector2.new(24.91, 16), angle = -2.3398, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.72, 0, 0.7) } },
 	{ centre = Vector2.new(-36.76, -187.58), taille = Vector2.new(18.86, 40.18), angle = -2.3398, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(0.72, 0, 0.7) } },
 	{ centre = Vector2.new(86.79, -84.77), taille = Vector2.new(24.97, 40.15), angle = 2.3726, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(-0.72, 0, -0.7) } },
 	{ centre = Vector2.new(67.85, -58.9), taille = Vector2.new(17.97, 38.34), angle = 0.8018, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(-0.72, 0, -0.7) } },
 	{ centre = Vector2.new(51.42, -49.36), taille = Vector2.new(18.59, 24), angle = 0.8018, genre = "Commerce", hauteur = { 31, 50 }, facades = {  } },
-	{ centre = Vector2.new(-62.55, -51.61), taille = Vector2.new(12, 16), angle = -0.6305, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(0.59, 0, -0.81) } },
+	{ centre = Vector2.new(-56.93, -45.84), taille = Vector2.new(12, 16), angle = -1.0475, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(0.87, 0, -0.5), Vector3.new(-0.87, 0, 0.5) }, avant = { centre = Vector2.new(-62.55, -51.61), taille = Vector2.new(12, 16), angle = -0.6305, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(0.59, 0, -0.81) } } },
 	{ centre = Vector2.new(84.88, 55.66), taille = Vector2.new(26.82, 24), angle = 2.5221, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(-0.58, 0, 0.81) } },
 	{ centre = Vector2.new(23.87, 182.46), taille = Vector2.new(17.89, 32.01), angle = 0.8008, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(-0.72, 0, -0.7) } },
 	{ centre = Vector2.new(-80.77, 128.18), taille = Vector2.new(24.4, 35.05), angle = -0.7700, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.72, 0, 0.7) } },
@@ -123,13 +125,13 @@ PLAN.ilots = {
 	{ centre = Vector2.new(104.67, -141.95), taille = Vector2.new(19.69, 29.1), angle = 2.3726, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(-0.7, 0, 0.72) } },
 	{ centre = Vector2.new(126.17, -126.27), taille = Vector2.new(33.02, 38.46), angle = 2.3726, genre = "Habitat", hauteur = { 40, 69 }, facades = {  } },
 	{ centre = Vector2.new(113.25, -99.49), taille = Vector2.new(15.59, 43.71), angle = 0.8018, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(-0.72, 0, -0.7) } },
-	{ centre = Vector2.new(-108.38, -68.96), taille = Vector2.new(30.17, 16), angle = -1.0475, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.87, 0, -0.5) } },
-	{ centre = Vector2.new(-126.86, -87.61), taille = Vector2.new(20.61, 29.37), angle = -1.0475, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.87, 0, -0.5) } },
-	{ centre = Vector2.new(-144.01, -104.12), taille = Vector2.new(25.12, 40.6), angle = -1.0475, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.87, 0, -0.5) } },
-	{ centre = Vector2.new(-151.1, -129.07), taille = Vector2.new(25.2, 29.94), angle = -1.0475, genre = "Industrie", hauteur = { 22, 31 }, facades = {  } },
-	{ centre = Vector2.new(-126.38, -147.99), taille = Vector2.new(31.39, 35.88), angle = -2.6183, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.5, 0, 0.87) } },
-	{ centre = Vector2.new(-100.74, -162.33), taille = Vector2.new(27.36, 35.1), angle = -2.6183, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.5, 0, 0.87) } },
-	{ centre = Vector2.new(-81.77, -177.62), taille = Vector2.new(20.78, 42.63), angle = -2.6183, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.5, 0, 0.87) } },
+	{ centre = Vector2.new(-116.07, -71.27), taille = Vector2.new(30.17, 16), angle = -2.3398, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.72, 0, 0.7), Vector3.new(0.7, 0, -0.72) }, avant = { centre = Vector2.new(-108.38, -68.96), taille = Vector2.new(30.17, 16), angle = -1.0475, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.87, 0, -0.5) } } },
+	{ centre = Vector2.new(-129.16, -84.49), taille = Vector2.new(20.61, 29.37), angle = -0.7690, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.7, 0, -0.72) }, avant = { centre = Vector2.new(-126.86, -87.61), taille = Vector2.new(20.61, 29.37), angle = -1.0475, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.87, 0, -0.5) } } },
+	{ centre = Vector2.new(-149.58, -96.46), taille = Vector2.new(25.12, 40.6), angle = -0.7690, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.7, 0, -0.72) }, avant = { centre = Vector2.new(-144.01, -104.12), taille = Vector2.new(25.12, 40.6), angle = -1.0475, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.87, 0, -0.5) } } },
+	{ centre = Vector2.new(-164.15, -117.93), taille = Vector2.new(25.2, 29.94), angle = -0.7690, genre = "Industrie", hauteur = { 22, 31 }, facades = {  }, avant = { centre = Vector2.new(-151.1, -129.07), taille = Vector2.new(25.2, 29.94), angle = -1.0475, genre = "Industrie", hauteur = { 22, 31 }, facades = {  } } },
+	{ centre = Vector2.new(-138.96, -138.5), taille = Vector2.new(31.39, 35.88), angle = -2.3398, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.72, 0, 0.7) }, avant = { centre = Vector2.new(-126.38, -147.99), taille = Vector2.new(31.39, 35.88), angle = -2.6183, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.5, 0, 0.87) } } },
+	{ centre = Vector2.new(-118.08, -159.49), taille = Vector2.new(27.36, 35.1), angle = -2.3398, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.72, 0, 0.7) }, avant = { centre = Vector2.new(-100.74, -162.33), taille = Vector2.new(27.36, 35.1), angle = -2.6183, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.5, 0, 0.87) } } },
+	{ centre = Vector2.new(-103.92, -179.6), taille = Vector2.new(20.78, 42.63), angle = -2.3398, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.72, 0, 0.7) }, avant = { centre = Vector2.new(-81.77, -177.62), taille = Vector2.new(20.78, 42.63), angle = -2.6183, genre = "Industrie", hauteur = { 22, 31 }, facades = { Vector3.new(0.5, 0, 0.87) } } },
 	{ centre = Vector2.new(-64.84, -184.39), taille = Vector2.new(15.31, 31.43), angle = -2.6183, genre = "Industrie", hauteur = { 22, 31 }, facades = {  } },
 	{ centre = Vector2.new(121.64, 67.2), taille = Vector2.new(32.15, 35.62), angle = 2.1963, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(-0.81, 0, 0.59) } },
 	{ centre = Vector2.new(137.85, 86.61), taille = Vector2.new(18.31, 39.18), angle = 2.1963, genre = "Habitat", hauteur = { 40, 69 }, facades = { Vector3.new(-0.81, 0, 0.59) } },
@@ -181,7 +183,7 @@ PLAN.ilots = {
 	{ centre = Vector2.new(-99, 113.37), taille = Vector2.new(24, 8), angle = 0, genre = "Coeur", hauteur = { 31, 40 }, facades = {  } },
 	{ centre = Vector2.new(-91, 105.37), taille = Vector2.new(24, 8), angle = 0, genre = "Coeur", hauteur = { 31, 40 }, facades = {  } },
 	{ centre = Vector2.new(-87, 97.37), taille = Vector2.new(16, 8), angle = 0, genre = "Coeur", hauteur = { 31, 40 }, facades = {  } },
-	{ centre = Vector2.new(-79, -62.63), taille = Vector2.new(16, 8), angle = 0, genre = "Coeur", hauteur = { 31, 40 }, facades = {  } },
+	{ centre = Vector2.new(-112.95, -48.76), taille = Vector2.new(19.5, 16), angle = -0.7690, genre = "Coeur", hauteur = { 31, 40 }, facades = {  }, avant = { centre = Vector2.new(-79, -62.63), taille = Vector2.new(16, 8), angle = 0, genre = "Coeur", hauteur = { 31, 40 }, facades = {  } } },
 	{ centre = Vector2.new(-79, 85.37), taille = Vector2.new(16, 16), angle = 0, genre = "Coeur", hauteur = { 31, 40 }, facades = {  } },
 	{ centre = Vector2.new(-51, 57.37), taille = Vector2.new(40, 8), angle = 0, genre = "Coeur", hauteur = { 31, 40 }, facades = {  } },
 	{ centre = Vector2.new(-55, 65.37), taille = Vector2.new(32, 8), angle = 0, genre = "Coeur", hauteur = { 31, 40 }, facades = {  } },
@@ -1627,9 +1629,9 @@ morceau("Rues", function(f)
 	deco(part(f,Vector3.new(.18,7,.18),signal*CFrame.new(0,3.5,0),BLANC,M.Metal))
 	local rappel = panneau(f,"TETSU  FORGE",signal*CFrame.new(-4,6.7,0),8.2,1.8,hex("FFB453"),false)
 	rappel.Name = "RappelTetsu"
-	-- fourgon de livraison garé (gabarit : 15 de long, 7 de haut), sur le parvis de la forge
+	-- fourgon de livraison garé au fond de la cour, contre le mur de gauche (gabarit : 15 de long, 7 de haut)
 	local fourgon = modele(f, "Fourgon")
-	local chassis = PLAN.repere(PLAN.lieux.Forge) * CFrame.new(-24, 0, -PLAN.lieux.Forge.emprise.Y / 2 - 9) * CFrame.Angles(0, 1.25, 0)
+	local chassis = PLAN.repere(PLAN.lieux.Forge) * CFrame.new(53, 0, -PLAN.lieux.Forge.emprise.Y / 2 + 3)
 	part(fourgon, Vector3.new(6.6, 5.6, 10.4), chassis * CFrame.new(0, 1.4 + 2.8, 2.3), hex("D9DCE2"), M.SmoothPlastic)
 	part(fourgon, Vector3.new(6.6, 4.2, 4.6), chassis * CFrame.new(0, 1.4 + 2.1, -5.2), hex("C8CCD4"), M.SmoothPlastic)
 	part(fourgon, Vector3.new(6.3, 1.9, 0.2), chassis * CFrame.new(0, 4.6, -7.4) * CFrame.Angles(math.rad(-18), 0, 0), C.vitre, M.Glass)
@@ -1846,7 +1848,7 @@ morceau("Forge", function(f)
 	local kForge = placements.Forge[4]
 	part(f, Vector3.new(emprise.Y / kForge, 4, emprise.X / kForge), P(-104, -1.98, 0), hex("423E40"), M.Concrete).Name = "Sol"
 	for _, z in {-18, 15} do
-		lampadaire(f, Vector3.new(-76, 0, z), 10)
+		lampadaire(f, Vector3.new(-76, 0, if z > 0 then 29 else -22), 10) -- hors de l'axe de la porte et du marteau-pilon
 		for i = 0, 3 do
 			deco(part(f, Vector3.new(4, .04, .52), P(-78, .06, z + i * 1.4) * CFrame.Angles(0, .52, 0), hex("CA9049"), M.Metal))
 		end
@@ -3393,7 +3395,19 @@ morceau("Ville", function(f)
 		end
 		-- l'Éclair n'a que des rues principales : toute façade sur rue est détaillée
 		-- Modules sur les rues, silhouettes légères au loin.
-		volumeShibuya(f, ilot)
+		if ilot.avant then
+			-- Îlot déplacé après coup (plan_nexus.py, « Retouche ») : rejouer celui d'origine à blanc, puis poser le
+			-- nouveau avec ses propres tirages. Les immeubles suivants gardent ainsi la même allure.
+			local brouillon = dossier("Brouillon")
+			volumeShibuya(brouillon, ilot.avant)
+			brouillon:Destroy()
+			local d, p, paquet, lumieres = rngD, rngP, paquetPubs, nbLumieresPub
+			rngD, rngP, paquetPubs = Random.new(GRAINE * 1000 + i), Random.new(GRAINE * 2000 + i), {}
+			volumeShibuya(f, ilot)
+			rngD, rngP, paquetPubs, nbLumieresPub = d, p, paquet, lumieres
+		else
+			volumeShibuya(f, ilot)
+		end
 		if i%40 == 0 then task.wait() end
 	end
 	f:SetAttribute("Immeubles", #PLAN.ilots)
