@@ -1,63 +1,50 @@
-# Bâtiment de l'usine TETSU FORGE (Nexus, forge), modélisé dans Blender. Non visitable (DA § 2.4 bis) :
+# Bâtiment de TETSU FORGE (Nexus, forge), modélisé dans Blender. Non visitable (DA § 2.4 bis) :
 # seule la cour devant reste libre ; l'intérieur visible n'est qu'une niche de 6 studs derrière la porte de quai.
 #
-# v4 (2026-12-16) : la v3 (tôle rouillée, toit en sheds) a été refusée (« trop rouillé », « tout en triangle »).
-# Usine plus moderne, cyberpunk comme le reste du Nexus, mais pauvre : bardage de panneaux composites sombres à
-# joints nets, béton banché (mêmes cartes photo que les murs v5), toit plat à acrotère chargé de matériel (groupes de
-# ventilation, gaines, réservoirs, écran holo, antenne, câbles), bandes LED fines (orange près de la porte, cyan
-# ailleurs). Usure sans rouille : panneaux dépareillés, une plaque tordue, un panneau manquant, autocollants, tags,
-# suie sous les grilles ; rouille seulement en points (bas des montants, vis du coffre).
-# Inchangés : ancres, plan de façade (y 0), pivot, niche et volet (7,5), annexe, passerelle, escalier, cheminées
-# (bouches et balises aux mêmes points).
+# v5 (2026-12-29) : même forme que la v4, habillage refait dans le style Shibuya de la ville (kit T2c.30).
+# Panneaux clairs à joints fins, angles arrondis, bandeaux de verre bleu nuit à meneaux d'aluminium, nez d'étage à
+# LED, vitrine derrière le guichet, garde-corps vitrés. Plus de béton brut, de tuyaux en façade, de tags ni de rouille.
+# La forge se reconnaît à son feu : porte de quai, LED orange, cheminées, enseigne ambre sur bandeau sombre.
+# Inchangés : ancres, plan de façade (y 0), pivot, niche et volet (7,5), annexe, passerelle, escalier, cheminées.
+# Couleurs : celles des immeubles posés dans le Nexus (panneaux 909BA9, aluminium 758396, menuiseries 2A3040...).
 #
-# En arrière-plan (fichier Riftborn-modeles\nexus\forge-usine\forge-usine-v4.blend, copie du fichier v3) :
-#   blender -b --disable-autoexec forge-usine-v4.blend --python-expr "exec(open(r'<worktree>\tools\blender_forge_usine.py', encoding='utf-8').read()); tout('v4')"
+# En arrière-plan (fichier Riftborn-modeles\nexus\forge-usine\forge-usine-v5.blend, copie du fichier v4) :
+#   blender -b --disable-autoexec forge-usine-v5.blend --python-expr "exec(open(r'<worktree>\tools\blender_forge_usine.py', encoding='utf-8').read()); tout('v5')"
 #
-# 1 unité = 1 stud. Pivot : au sol, au milieu de la façade (x = 0 : axe du Comptoir), y = 0 = plan de la façade.
-# La façade regarde -Y dans Blender (-Z dans Roblox, vers la place). Une MeshPart par matière Roblox ; seul le béton
-# a des UV (projection en boîte, 1 carreau = 8 studs) pour recevoir les cartes de béton en SurfaceAppearance.
+# 1 unité = 1 stud avant pose ; nexus.luau pose l'usine à l'échelle 1,5 (étage de 7 ici = 10,5 en jeu).
+# Pivot : au sol, au milieu de la façade (x = 0 : axe du Comptoir), y = 0 = plan de la façade.
+# La façade regarde -Y dans Blender (-Z dans Roblox, vers la place). Une MeshPart par matière, sans texture.
 #
 # Plan (x de -22 à 22) :
 #   halle   x -22..8, profondeur 34, murs de 15, toit plat, acrotère jusqu'à 16,35
 #   porte   de quai x -20,5..-8,5, haute de 10, volet roulant descendu jusqu'à 7,5 ; niche de 6 derrière
-#   auvent  du guichet x -6..6, jusqu'à y -8 (le Comptoir est en x 0, y -7,5..-4,5)
-#   annexe  x 8..22, profondeur 22, 3 niveaux (21) ; passerelle à z 7 devant, escalier sur le flanc +X
+#   auvent  du guichet x -6..6, jusqu'à y -8 (le Comptoir est en x 0, y -7,5..-4,5 ; habillé ici par la banque)
+#   annexe  x 8..22, profondeur 22, 3 niveaux (21), angle avant arrondi de rayon 4 ; passerelle à z 7, escalier côté +X
 #   cheminées x -17 et -9, y 28, jusqu'à 36, balise rouge
 import bpy, bmesh, math, json, os, random
 from mathutils import Vector, Matrix
 
 DOSSIER_EXPORT = r"C:\Users\alice\Documents\Roblox\Riftborn-uploads\nexus\forge-usine"
 DOSSIER_RENDUS = r"C:\Users\alice\Documents\Roblox\Riftborn-references\visuels\forge\rendus\Q"
-TEXTURES = r"C:\Users\alice\Documents\Roblox\Riftborn-modeles\textures\polyhaven"
 MACHINES = r"C:\Users\alice\Documents\Roblox\Riftborn-modeles\nexus\forge-machines\forge-machines.blend"
+KIT_SHIBUYA = r"C:\Users\alice\Documents\Roblox\Riftborn-modeles\nexus\kit-shibuya\kit-shibuya.blend"
 COLL = "Usine"
-CARREAU = 8.0  # studs par répétition de la texture de béton
 
-# teintes (rendus Blender ; dans Roblox : Color + Material, voir MATIERES)
+# rôle : (couleur, matière Roblox)
 MATIERES = {
-    "Beton": ("8C8782", "Concrete"),         # béton banché photo (cartes des murs v5), teinte par SurfaceAppearance.Color
-    "Bardage": ("2F3239", "Metal"),          # panneaux composites anthracite
-    "Bardage2": ("3B3F48", "Metal"),         # panneaux remplacés, dépareillés
-    "Bardage3": ("2A383C", "Metal"),         # quelques-uns d'un autre lot, vert de gris
-    "Fond": ("17171B", "Concrete"),          # joints, niche, trous
-    "Toit": ("222226", "Concrete"),          # membrane du toit plat
-    "Acier": ("3B4252", "Metal"),
-    "AcierFonce": ("262A31", "Metal"),       # conduits des cheminées
-    "Galva": ("7C838C", "Metal"),            # passerelle, escalier, échelles, gaines, tuyaux
-    "Equipement": ("596170", "Metal"),       # groupes de ventilation, réservoirs
-    "Verriere": ("2C3A3C", "Glass"),
-    "Rayures": ("E0B020", "SmoothPlastic"),
-    "Suie": ("121214", "Concrete"),
-    "Rouille": ("5A3322", "CorrodedMetal"),  # en points seulement
-    "Autocollants": ("C9C1AC", "SmoothPlastic"),
-    "Graffiti": ("8E3A82", "SmoothPlastic"), # tags magenta passés
-    "Graffiti2": ("2F7F8E", "SmoothPlastic"),# tags cyan passés
+    "Corps": ("909BA9", "SmoothPlastic"),      # panneaux clairs
+    "Corps2": ("758293", "SmoothPlastic"),     # deuxième ton de la ville (soubassements, édicules)
+    "Alu": ("758396", "Metal"),                # meneaux, nez, couvertines, garde-corps
+    "Cadre": ("2A3040", "SmoothPlastic"),      # menuiseries, joints, bandeau d'enseigne, toits
+    "Fond": ("14162A", "SmoothPlastic"),       # niche, trous
+    "Verre": ("1C3166", "Glass"),              # verre bleu nuit (reflectance 0,25)
+    "Vitre": ("7290B2", "Glass"),              # vitrine, garde-corps (transparence 0,6)
+    "Lumiere": ("DA9052", "Neon"),             # fenêtres et vitrine allumées, ambre
+    "LED": ("4EAECA", "Neon"),                 # nez d'étage, couvertines
+    "Neon_LedOrange": ("FF7A2F", "Neon"),      # porte de quai, banque, bagues des cheminées
     "Neon_Balise": ("FF3B5C", "Neon"),
-    "Neon_Fenetres": ("6A7C98", "Neon"),
-    "Neon_Tiede": ("8C6E52", "Neon"),
-    "Neon_LedOrange": ("FF7A2F", "Neon"),    # près de la porte et bagues des cheminées
-    "Neon_LedCyan": ("5CE1FF", "Neon"),      # bord du toit, antenne
-    "Ecran": ("2E8BFF", "Neon"),             # écran holo du toit (une SurfaceGui le remplace dans Roblox)
+    "Rayures": ("E0B020", "SmoothPlastic"),    # bas du volet et seuil seulement
+    "Ecran": ("2E8BFF", "Neon"),               # écran du toit (une SurfaceGui le remplace dans Roblox)
 }
 
 ANCRES = {
@@ -87,13 +74,6 @@ def _lin(h):
     return tuple(((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92 for v in c) + (1.0,)
 
 
-def _image(nom):
-    chemin = os.path.join(TEXTURES, nom)
-    if not os.path.exists(chemin):
-        return None
-    return bpy.data.images.load(chemin, check_existing=True)
-
-
 def materiau(nom):
     h, kind = MATIERES[nom]
     m = bpy.data.materials.get("Usine_" + nom) or bpy.data.materials.new("Usine_" + nom)
@@ -104,42 +84,17 @@ def materiau(nom):
     if kind == "Neon":
         em = nt.nodes.new("ShaderNodeEmission")
         em.inputs["Color"].default_value = _lin(h)
-        em.inputs["Strength"].default_value = 2.0 if nom == "Ecran" else 4.0
+        em.inputs["Strength"].default_value = {"Ecran": 0.6, "Lumiere": 1.3}.get(nom, 3.5)
         nt.links.new(em.outputs[0], out.inputs["Surface"])
         return m
     b = nt.nodes.new("ShaderNodeBsdfPrincipled")
     b.inputs["Base Color"].default_value = _lin(h)
-    b.inputs["Roughness"].default_value = {"Glass": 0.3, "Metal": 0.5}.get(kind, 0.85)
-    b.inputs["Metallic"].default_value = 0.5 if kind in ("Metal", "CorrodedMetal") else 0.0
+    b.inputs["Roughness"].default_value = {"Glass": 0.12, "Metal": 0.4}.get(kind, 0.55)
+    b.inputs["Metallic"].default_value = 0.5 if kind == "Metal" else 0.0
+    if nom == "Vitre":  # transparence 0,6 dans Roblox
+        b.inputs["Alpha"].default_value = 0.2
+        m.surface_render_method = "BLENDED"
     nt.links.new(b.outputs[0], out.inputs["Surface"])
-    if nom == "Beton":
-        diff, rough, nor = (_image(f"concrete_wall_008_{k}_2k.jpg") for k in ("diff", "rough", "nor_gl"))
-        uv = nt.nodes.new("ShaderNodeUVMap")
-        if diff:
-            t = nt.nodes.new("ShaderNodeTexImage")
-            t.image = diff
-            nt.links.new(uv.outputs[0], t.inputs["Vector"])
-            mix = nt.nodes.new("ShaderNodeMix")
-            mix.data_type = "RGBA"
-            mix.blend_type = "MULTIPLY"
-            mix.inputs["Factor"].default_value = 1.0
-            nt.links.new(t.outputs["Color"], mix.inputs[6])
-            mix.inputs[7].default_value = _lin(h)
-            nt.links.new(mix.outputs[2], b.inputs["Base Color"])
-        if rough:
-            rough.colorspace_settings.name = "Non-Color"
-            t = nt.nodes.new("ShaderNodeTexImage")
-            t.image = rough
-            nt.links.new(uv.outputs[0], t.inputs["Vector"])
-            nt.links.new(t.outputs["Color"], b.inputs["Roughness"])
-        if nor:
-            nor.colorspace_settings.name = "Non-Color"
-            t = nt.nodes.new("ShaderNodeTexImage")
-            t.image = nor
-            nt.links.new(uv.outputs[0], t.inputs["Vector"])
-            nm = nt.nodes.new("ShaderNodeNormalMap")
-            nt.links.new(t.outputs["Color"], nm.inputs["Color"])
-            nt.links.new(nm.outputs[0], b.inputs["Normal"])
     return m
 
 
@@ -211,297 +166,385 @@ class G:
                 if xb + sk <= x1:
                     self.quad("Rayures", [(xa, y, z0), (xb, y, z0), (xb + sk, y, z1), (xa + sk, y, z1)])
 
-    def cable(self, a, b, fleche, r=0.045):
-        a, b = Vector(a), Vector(b)
-        pts = [a.lerp(b, i / 8) - Vector((0, 0, fleche * 4 * (i / 8) * (1 - i / 8))) for i in range(9)]
-        for p, q in zip(pts, pts[1:]):
-            self.tube("Acier", p, q, r, 4)
+    def face(self, mat, pts, n, double=False):
+        """Face tournée vers n, quel que soit l'ordre des points."""
+        pts = [Vector(p) for p in pts]
+        nn = Vector((0, 0, 0))
+        for p, q in zip(pts, pts[1:] + pts[:1]):
+            nn += p.cross(q)
+        if nn.dot(Vector(n)) < 0:
+            pts.reverse()
+        bm = self.bm[mat]
+        bm.faces.new([bm.verts.new(p) for p in pts])
+        if double:
+            bm.faces.new([bm.verts.new(p) for p in reversed(pts)])
+
+    def arc(self, mat, c, r, z0, z1, A):
+        for a, b in zip(A, A[1:]):
+            m = (a + b) / 2
+            P = lambda t, z: (c[0] + r * math.cos(t), c[1] + r * math.sin(t), z)
+            self.face(mat, [P(a, z0), P(b, z0), P(b, z1), P(a, z1)], (math.cos(m), math.sin(m), 0))
+
+    def anneau(self, mat, c, r0, r1, z, A, haut=True):
+        for a, b in zip(A, A[1:]):
+            P = lambda r, t: (c[0] + r * math.cos(t), c[1] + r * math.sin(t), z)
+            pts = [P(r0, a), P(r0, b), P(r1, b), P(r1, a)] if r0 else [(c[0], c[1], z), P(r1, b), P(r1, a)]
+            self.face(mat, pts, (0, 0, 1 if haut else -1))
+
+    def montant(self, mat, c, r, a, hw, saillie, z0, z1):
+        """Meneau radial sur un mur courbe."""
+        n, u = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+        o = Vector((c[0], c[1], 0)) + n * r
+        P = lambda s, d, z: o + u * s * hw + n * d + Vector((0, 0, z))
+        self.face(mat, [P(-1, saillie, z0), P(1, saillie, z0), P(1, saillie, z1), P(-1, saillie, z1)], n)
+        self.face(mat, [P(-1, 0, z0), P(-1, saillie, z0), P(-1, saillie, z1), P(-1, 0, z1)], -u)
+        self.face(mat, [P(1, 0, z0), P(1, saillie, z0), P(1, saillie, z1), P(1, 0, z1)], u)
 
 
-def construire(graine=11):
-    rnd = random.Random(graine)
+def angs(a0, a1, n):
+    return [a0 + (a1 - a0) * i / n for i in range(n + 1)]
+
+
+def construire():
     g = G()
     X0, X1, D, H = -22.0, 8.0, 34.0, 15.0
     PX0, PX1, PH = -20.5, -8.5, 10.0  # porte de quai
     NICHE = 6.0
     HA = H + 1.2                      # haut de l'acrotère (couvertine au-dessus)
+    XF = X0 - 0.3                     # flanc -X
+    AV, GA, DR, AR, HT, BS = (0, -1, 0), (-1, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1)
 
-    # ---------------- bardage : panneaux composites à joints nets ----------------
-    def panneaux(x0, x1, z0, z1, nx, nz, plan="y", pos=0.0, tordu=None, manque=None):
-        """Grille de panneaux devant un fond sombre (les joints). plan 'y' : façade (face -Y) ;
-        plan 'x' : flanc -X (x0, x1 sont alors des y). tordu / manque = (i, j) d'un panneau."""
-        e, jt = 0.08, 0.05
-        if plan == "y":
-            g.quad("Fond", [(x0, pos, z0), (x1, pos, z0), (x1, pos, z1), (x0, pos, z1)])
-        else:
-            g.quad("Fond", [(pos, x1, z0), (pos, x0, z0), (pos, x0, z1), (pos, x1, z1)])
-        dx, dz = (x1 - x0) / nx, (z1 - z0) / nz
-        for i in range(nx):
-            for j in range(nz):
-                if manque == (i, j):
-                    continue
-                t = rnd.random()
-                mat = "Bardage2" if t < 0.16 else ("Bardage3" if t < 0.24 else "Bardage")
-                a, b = x0 + i * dx + jt, x0 + (i + 1) * dx - jt
-                c, d = z0 + j * dz + jt, z0 + (j + 1) * dz - jt
-                if tordu == (i, j):  # plaque tordue : un coin décollé
-                    if plan == "y":
-                        g.quad(mat, [(a, pos - e, c), (b, pos - e, c), (b, pos - 0.5, d), (a, pos - e, d)])
-                    else:
-                        g.quad(mat, [(pos - e, b, c), (pos - e, a, c), (pos - 0.5, a, d), (pos - e, b, d)])
-                    continue
-                if plan == "y":
-                    g.boite(mat, a, b, pos - e, pos, c, d, sans=("arriere",))
-                else:
-                    g.boite(mat, pos - e, pos, a, b, c, d, sans=("droite",))
+    def fr(mat, x0, x1, z0, z1, y=0.0, n=AV):
+        g.face(mat, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], n)
 
-    # ---------------- halle ----------------
-    # flanc -X : plinthe de béton, panneaux au-dessus ; arrière et flanc +X (caché par l'annexe) en bardage simple
-    g.boite("Beton", X0 - 0.3, X0, 0.3, D, 0, 3.5, sans=("bas", "droite", "haut", "avant"))
-    g.boite("Beton", X0 - 0.3, X0, 0.3, D, 3.45, 3.5, sans=("bas", "droite", "avant", "arriere", "gauche"))
-    panneaux(0.4, D, 3.5, H, 12, 4, plan="x", pos=X0, tordu=(7, 1))
-    g.quad("Bardage", [(X1, D, 0), (X0, D, 0), (X0, D, H), (X1, D, H)])
-    g.quad("Bardage", [(X1, 22.0, 0), (X1, D, 0), (X1, D, H), (X1, 22.0, H)])
-    # façade : plinthe de béton, panneaux au-dessus, pilastres de béton
-    g.boite("Beton", PX1, X1, -0.25, 0.0, 0, 3.5, sans=("bas", "arriere"))
-    panneaux(PX1 + 0.9, X1 - 0.9, 3.5, H, 5, 4, tordu=None, manque=(4, 0))
-    panneaux(PX0, PX1, PH + 1.0, H, 4, 2)
-    for x0, x1 in ((X0 - 0.3, X0 + 0.9), (PX0 - 0.9, PX0), (PX1, PX1 + 0.9), (X1 - 0.9, X1)):
-        g.boite("Beton", x0, x1, -0.35, 0.3, 0, HA + 0.15, sans=("bas", "arriere"))
-    # toit plat, acrotère bardé et couvertine d'acier
-    g.quad("Toit", [(X0, 0.0, H), (X1, 0.0, H), (X1, D, H), (X0, D, H)])
-    g.boite("Bardage", X0, X1, -0.3, 0.1, H, HA, sans=("bas",))
-    g.boite("Bardage", X0 - 0.3, X0 + 0.1, 0.1, D, H, HA, sans=("bas", "avant"))
-    g.boite("Bardage", X0, X1, D - 0.4, D, H, HA, sans=("bas", "avant", "gauche", "droite"))
-    g.boite("Acier", X0 - 0.4, X1, -0.45, 0.2, HA, HA + 0.15)
-    g.boite("Acier", X0 - 0.45, X0 + 0.2, 0.2, D, HA, HA + 0.15, sans=("avant",))
-    # bande LED cyan sous la couvertine, côté guichet (au-dessus de la porte, l'enseigne orange suffit)
-    g.boite("Neon_LedCyan", PX1 + 0.9, X1 - 0.9, -0.38, -0.3, HA - 0.28, HA - 0.2, sans=("arriere",))
+    def cote(mat, x, y0, y1, z0, z1, n):
+        g.face(mat, [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)], n)
 
-    # ---------------- porte de quai ----------------
-    g.boite("Fond", PX0, PX1, 0.3, NICHE, -0.05, 0.0, sans=("bas", "avant", "arriere", "gauche", "droite"))
-    g.quad("Fond", [(PX0, 0.0, 0), (PX0, NICHE, 0), (PX0, NICHE, PH), (PX0, 0.0, PH)])
-    g.quad("Fond", [(PX1, NICHE, 0), (PX1, 0.0, 0), (PX1, 0.0, PH), (PX1, NICHE, PH)])
-    g.quad("Fond", [(PX0, NICHE, 0), (PX1, NICHE, 0), (PX1, NICHE, PH), (PX0, NICHE, PH)])
-    g.quad("Fond", [(PX0, 0.0, PH), (PX0, NICHE, PH), (PX1, NICHE, PH), (PX1, 0.0, PH)])
+    def hz(mat, x0, x1, y0, y1, z, n=HT):
+        g.face(mat, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], n)
+
+    # ---------------- halle : enveloppe ----------------
+    # angle avant gauche arrondi (rayon 1,5), du flanc à la porte
+    C1, R1, A1_ = (-20.8, 1.2), 1.5, angs(math.pi, 1.5 * math.pi, 4)
+    g.arc("Cadre", C1, R1 + 0.06, 0, 0.4, A1_)
+    g.arc("Corps", C1, R1, 0.4, HA, A1_)
+    fr("Corps", -20.8, PX0 - 0.5, 0, HA, -0.3)
+    # flanc -X : panneaux clairs, socle, deux nez d'aluminium, bandeau vitré en hauteur
+    cote("Cadre", XF - 0.06, 1.2, D, 0, 0.4, GA)
+    cote("Corps2", XF, 1.2, D, 0.4, 5.0, GA)
+    cote("Corps", XF, 1.2, D, 5.0, 10.0, GA)
+    cote("Corps", XF, 1.2, D, 13.0, HA, GA)
+    g.boite("Alu", XF - 0.2, XF, 1.2, D, 4.85, 5.15, sans=("droite",))
+    YB0, YB1 = 4.0, 30.0
+    cote("Corps", XF, 1.2, YB0, 10.0, 13.0, GA)
+    cote("Corps", XF, YB1, D, 10.0, 13.0, GA)
+    for i in range(8):
+        a = YB0 + i * (YB1 - YB0) / 8
+        cote("Lumiere" if i in (2, 5) else "Verre", XF + 0.02, a, a + (YB1 - YB0) / 8, 10.0, 13.0, GA)
+        g.boite("Alu", XF - 0.12, XF, a - 0.07, a + 0.07, 10.0, 13.0, sans=("droite", "bas", "haut"))
+    g.boite("Alu", XF - 0.18, XF, YB0, YB1, 9.86, 10.0, sans=("droite",))
+    for y in (1.3, 9.8, 18.3, 26.8):
+        cote("Cadre", XF - 0.01, y, y + 0.08, 0.4, 10.0, GA)
+    # arrière et flanc +X (derrière l'annexe)
+    g.face("Corps2", [(X1, D, 0), (XF, D, 0), (XF, D, HA), (X1, D, HA)], AR)
+    cote("Corps2", X1, 22.0, D, 0, HA, DR)
+    # toit, acrotère, couvertine continue avec sa LED (suit l'arrondi)
+    hz("Cadre", XF + 0.2, X1, 0.0, D, H)
+    g.boite("Alu", -20.8, X1, -0.45, 0.2, HA, HA + 0.15)
+    g.arc("Alu", C1, R1 + 0.15, HA, HA + 0.15, A1_)
+    g.anneau("Alu", C1, 0.0, R1 + 0.15, HA + 0.15, A1_)
+    g.boite("Alu", XF - 0.15, XF + 0.35, 1.2, D, HA, HA + 0.15, sans=("avant",))
+    fr("Corps2", XF, X1, H, HA, 0.2, AR)
+    cote("Corps2", XF + 0.35, 1.2, D, H, HA, DR)
+    fr("LED", -20.8, X1 - 0.6, HA + 0.03, HA + 0.12, -0.46)
+    g.arc("LED", C1, R1 + 0.16, HA + 0.03, HA + 0.12, A1_)
+    cote("LED", XF - 0.16, 1.2, D, HA + 0.03, HA + 0.12, GA)
+
+    # ---------------- façade de la halle ----------------
+    # bandeau d'enseigne sombre encadré d'aluminium : l'enseigne ambre ressort dessus
+    fr("Corps", PX0 - 0.5, X1 - 0.6, 14.9, HA, -0.3)
+    fr("Cadre", PX0 - 0.3, X1 - 0.8, 11.0, 14.9, -0.22)
+    g.boite("Alu", PX0 - 0.5, X1 - 0.6, -0.42, -0.2, 14.8, 14.95, sans=("arriere",))
+    g.boite("Alu", PX0 - 0.5, X1 - 0.6, -0.42, -0.2, 10.95, 11.1, sans=("arriere",))
+    for x in (PX0 - 0.5, X1 - 0.75):
+        g.boite("Alu", x, x + 0.15, -0.42, -0.2, 11.1, 14.8, sans=("arriere", "bas", "haut"))
+    # pilastre entre la porte et le guichet, joint creux avec LED entre la halle et l'annexe
+    GX0, GX1 = PX1 + 0.9, X1 - 0.6
+    g.boite("Corps", PX1, GX0, -0.3, 0.3, 0, 11.0, sans=("bas", "arriere", "haut"))
+    fr("Cadre", GX1, X1, 0, HA, 0.15)
+    cote("Corps", GX1, -0.3, 0.15, 9.0, HA, DR)
+    fr("LED", GX1 + 0.26, GX1 + 0.34, 0.4, HA - 0.5, 0.13)
+    # guichet : vitrine derrière la banque, éclairée par le feu ; lames exposées
+    n, pas = 10, (GX1 - GX0) / 10
+    g.boite("Cadre", GX0, GX1, -0.18, 0.0, 0, 0.35, sans=("bas", "arriere"))
+    fr("Vitre", GX0, GX1, 0.35, 4.5, 0.0)
+    P = 1.3
+    hz("Cadre", GX0, GX1, 0, P, 0.35)
+    hz("Cadre", GX0, GX1, 0, P, 4.5, BS)
+    cote("Cadre", GX0, 0, P, 0.35, 4.5, DR)
+    cote("Cadre", GX1, 0, P, 0.35, 4.5, GA)
+    fr("Cadre", GX0, GX1, 0.35, 4.5, P)
+    for i in (1, 2, 4, 5, 7, 8):       # caissons lumineux du fond, un cadre sombre autour
+        fr("Lumiere", GX0 + i * pas + (0.12 if i in (1, 4, 7) else 0), GX0 + (i + 1) * pas - (0.12 if i in (2, 5, 8) else 0), 2.1, 4.25, P - 0.02)
+    for i in (2, 5, 8):                 # trois lames par caisson : silhouettes sombres
+        xc = GX0 + i * pas
+        for k, dx in enumerate((-0.85, 0.0, 0.85)):
+            l = (1.25, 1.6, 1.4)[k]
+            g.face("Cadre", [(xc + dx - 0.09, P - 0.1, 2.75), (xc + dx + 0.09, P - 0.1, 2.75), (xc + dx + 0.09, P - 0.1, 2.6 + l), (xc + dx - 0.09, P - 0.1, 2.8 + l - 0.4)], AV)
+            fr("Cadre", xc + dx - 0.26, xc + dx + 0.26, 2.65, 2.77, P - 0.11)
+            fr("Cadre", xc + dx - 0.05, xc + dx + 0.05, 2.25, 2.65, P - 0.11)
+    for i in range(n + 1):
+        x = GX0 + i * pas
+        g.boite("Alu", x - 0.06, x + 0.06, -0.14, 0.0, 0.35, 4.5, sans=("arriere", "bas", "haut"))
+    # nez d'étage et mur-rideau bleu nuit au-dessus de l'auvent
+    g.boite("Alu", GX0, GX1, -0.32, 0.0, 4.5, 5.0, sans=("arriere",))
+    fr("LED", GX0, GX1, 4.86, 4.95, -0.33)
+    for i in range(n):
+        a = GX0 + i * pas
+        fr("Verre", a, a + pas, 5.0, 5.9, 0.0)
+        fr("Lumiere" if i in (0, 6, 7) else "Verre", a, a + pas, 5.9, 9.0, 0.05)
+    for i in range(n + 1):
+        x = GX0 + i * pas
+        g.boite("Alu", x - 0.06, x + 0.06, -0.22, 0.05, 5.0, 9.0, sans=("arriere", "bas", "haut"))
+    g.boite("Alu", GX0, GX1, -0.12, 0.05, 5.84, 5.96, sans=("arriere",))
+    # panneaux clairs entre le mur-rideau et l'enseigne
+    g.boite("Corps", GX0, GX1, -0.3, 0.05, 9.0, 10.95, sans=("arriere", "haut"))
+    for i in (2, 5, 8):
+        fr("Cadre", GX0 + i * pas - 0.03, GX0 + i * pas + 0.03, 9.0, 10.95, -0.31)
+
+    # ---------------- porte de quai : portail lisse, LED orange ----------------
+    hz("Fond", PX0, PX1, 0.3, NICHE, 0.02)
+    cote("Fond", PX0, 0.0, NICHE, 0, PH, DR)
+    cote("Fond", PX1, 0.0, NICHE, 0, PH, GA)
+    fr("Fond", PX0, PX1, 0, PH, NICHE)
+    hz("Fond", PX0, PX1, 0.0, NICHE, PH, BS)
     VB = 7.5
     nl = 6
-    for i in range(nl):
+    for i in range(nl):               # volet à lames
         za = VB + 0.25 + i * (PH - VB - 0.25) / nl
         zb = za + (PH - VB - 0.25) / nl
-        g.quad("Acier", [(PX0, 0.35, za), (PX1, 0.35, za), (PX1, 0.25, (za + zb) / 2), (PX0, 0.25, (za + zb) / 2)])
-        g.quad("Acier", [(PX0, 0.25, (za + zb) / 2), (PX1, 0.25, (za + zb) / 2), (PX1, 0.35, zb), (PX0, 0.35, zb)])
-    g.boite("Acier", PX0, PX1, 0.15, 0.4, VB, VB + 0.25, sans=("arriere", "haut"))
+        g.quad("Alu", [(PX0, 0.35, za), (PX1, 0.35, za), (PX1, 0.25, (za + zb) / 2), (PX0, 0.25, (za + zb) / 2)])
+        g.quad("Alu", [(PX0, 0.25, (za + zb) / 2), (PX1, 0.25, (za + zb) / 2), (PX1, 0.35, zb), (PX0, 0.35, zb)])
+    g.boite("Cadre", PX0, PX1, 0.15, 0.4, VB, VB + 0.25, sans=("arriere", "haut"))
     g.rayures(PX0 + 0.1, PX1 - 0.1, VB, VB + 0.25, 0.14, larg=0.4, horizontal=True)
-    g.boite("Acier", PX0 - 0.2, PX1 + 0.2, -0.7, 0.3, PH, PH + 1.0, sans=("arriere",))
-    g.boite("Neon_LedOrange", PX0, PX1, -0.74, -0.66, PH + 0.02, PH + 0.1, sans=("arriere",))  # sous le coffre
+    g.boite("Cadre", PX0 - 0.5, PX1 + 0.5, -0.6, 0.3, PH, 10.95, sans=("arriere",))
     for x0, x1 in ((PX0 - 0.5, PX0), (PX1, PX1 + 0.5)):
-        g.boite("Acier", x0, x1, -0.5, 0.3, 0, PH, sans=("arriere", "bas"))
-        g.rayures(x0 + 0.02, x1 - 0.02, 0.2, PH - 0.3, -0.52, larg=0.35)
-        xl = x0 - 0.06 if x0 < PX0 else x1 + 0.0
-        g.boite("Neon_LedOrange", xl, xl + 0.06, -0.5, -0.42, 0.4, PH - 0.2, sans=("arriere",))
-        g.quad("Rouille", [(x0 + 0.03, -0.54, 0.0), (x1 - 0.03, -0.54, 0.0), (x1 - 0.15, -0.54, 0.55), (x0 + 0.12, -0.54, 0.35)])
-    g.boite("Acier", PX0, PX1, -1.0, 0.3, 0, 0.25, sans=("bas",))
-    g.rayures(PX0 + 0.1, PX1 - 0.1, 0.01, 0.24, -1.02, larg=0.45, horizontal=True)
-    for x in (-19.6, -16.4, -12.6, -9.4):  # vis du coffre, une petite coulure chacune
-        g.quad("Rouille", [(x - 0.05, -0.71, PH + 0.5), (x + 0.05, -0.71, PH + 0.5), (x + 0.02, -0.71, PH + 0.12), (x - 0.02, -0.71, PH + 0.12)])
+        g.boite("Cadre", x0, x1, -0.6, 0.3, 0, PH, sans=("arriere", "bas", "haut"))
+    fr("Neon_LedOrange", PX0 - 0.3, PX1 + 0.3, PH + 0.2, PH + 0.32, -0.62)
+    for x in (PX0 - 0.3, PX1 + 0.18):
+        fr("Neon_LedOrange", x, x + 0.12, 0.3, PH + 0.2, -0.62)
+    g.boite("Cadre", PX0, PX1, -1.0, 0.3, 0, 0.2, sans=("bas",))
+    g.rayures(PX0 + 0.1, PX1 - 0.1, 0.01, 0.19, -1.02, larg=0.45, horizontal=True)
 
-    # ---------------- auvent du guichet (x -6..6, jusqu'à y -8) : dalle de bardage, rive d'acier ----------------
-    AZ = 4.8
-    bm = g.bm["Bardage"]
-    v = [bm.verts.new(p) for p in ((-6, -8, AZ - 0.55), (6, -8, AZ - 0.55), (6, 0, AZ), (-6, 0, AZ),
-                                    (-6, -8, AZ - 0.8), (6, -8, AZ - 0.8), (6, 0, AZ - 0.25), (-6, 0, AZ - 0.25))]
-    for f in ((0, 1, 2, 3), (7, 6, 5, 4), (4, 5, 1, 0), (5, 6, 2, 1), (7, 4, 0, 3)):
-        bm.faces.new([v[i] for i in f])
-    g.boite("Acier", -6.1, 6.1, -8.15, -7.9, AZ - 0.85, AZ - 0.5)
-    g.boite("Neon_LedCyan", -6.0, 6.0, -8.19, -8.15, AZ - 0.72, AZ - 0.66, sans=("arriere",))
-    for x in (-5.8, 5.8):
-        g.tube("Galva", (x, 0.0, AZ + 3.2), (x, -7.9, AZ - 0.5), 0.05, 4)  # tirant
-    g.boite("Neon_Fenetres", -1.2, 1.2, -4.2, -3.9, AZ - 0.62, AZ - 0.5)  # lampe sous l'auvent
+    # ---------------- auvent : marquise fine à coins ronds, tirants ----------------
+    ZA, ZB = 4.35, 4.6
+    contour = [(-6.0, -0.3)] + [(-4.5 + 1.5 * math.cos(a), -6.6 + 1.5 * math.sin(a)) for a in angs(math.pi, 1.5 * math.pi, 4)]
+    contour += [(4.5 + 1.5 * math.cos(a), -6.6 + 1.5 * math.sin(a)) for a in angs(1.5 * math.pi, 2 * math.pi, 4)] + [(6.0, -0.3)]
+    g.face("Corps", [(x, y, ZB) for x, y in contour], HT)
+    g.face("Corps", [(x, y, ZA) for x, y in contour], BS)
+    for (xa, ya), (xb, yb) in zip(contour, contour[1:]):
+        nn = Vector((yb - ya, -(xb - xa), 0))
+        g.face("Alu", [(xa, ya, ZA), (xb, yb, ZA), (xb, yb, ZB), (xa, ya, ZB)], nn)
+        e = nn.normalized() * 0.02
+        g.face("LED", [(xa + e.x, ya + e.y, ZA + 0.05), (xb + e.x, yb + e.y, ZA + 0.05), (xb + e.x, yb + e.y, ZA + 0.13), (xa + e.x, ya + e.y, ZA + 0.13)], nn)
+    for x in (-5.2, 5.2):
+        g.tube("Alu", (x, -0.3, 9.4), (x, -6.6, ZB), 0.05, 4)
+    for x in (-3.2, 0.0, 3.2):         # réglettes sous l'auvent
+        hz("Lumiere", x - 0.8, x + 0.8, -4.3, -4.0, ZA - 0.02, BS)
 
-    # ---------------- tuyaux de façade (acier galvanisé, colliers) ----------------
-    for z, r, xc in ((9.4, 0.22, 8.35), (9.95, 0.16, 8.85)):
-        g.tube("Galva", (-8.0, -0.4, z), (xc, -0.4, z), r)
-        g.tube("Galva", (xc, -0.4, z), (xc, -0.4, 21.6), r)
-    g.tube("Galva", (6.6, -0.4, 9.4), (6.6, -0.4, 0.0), 0.22)
-    g.tube("Acier", (-21.4, -0.5, 0.0), (-21.4, -0.5, HA), 0.18)  # descente d'eau
-    for x in (-6.0, 0.0, 6.0):
-        g.boite("Acier", x - 0.06, x + 0.06, -0.62, 0.0, 9.1, 10.2, sans=("arriere",))
-    # grilles d'aération sur le bardage, suie en dessous
-    for xc, zc in ((-5.2, 8.0), (3.6, 8.4)):
-        g.boite("Acier", xc - 0.7, xc + 0.7, -0.2, -0.08, zc - 0.45, zc + 0.45, sans=("arriere",))
-        for k in range(4):
-            z = zc - 0.33 + k * 0.22
-            g.boite("Fond", xc - 0.6, xc + 0.6, -0.22, -0.2, z, z + 0.1, sans=("arriere",))
-        g.quad("Suie", [(xc - 0.55, -0.09, zc - 1.5), (xc + 0.5, -0.09, zc - 1.25), (xc + 0.62, -0.09, zc - 0.45), (xc - 0.62, -0.09, zc - 0.45)])
+    # ---------------- banque du guichet (habille le Comptoir x -5..5, y -7,5..-4,5, z 0..2) ----------------
+    rb = 0.9
+    bq = [(-5.05 + rb + rb * math.cos(a), -7.55 + rb + rb * math.sin(a)) for a in angs(math.pi, 1.5 * math.pi, 3)]
+    bq += [(5.05 - rb + rb * math.cos(a), -7.55 + rb + rb * math.sin(a)) for a in angs(1.5 * math.pi, 2 * math.pi, 3)]
+    bq += [(5.05, -4.45), (-5.05, -4.45)]
 
-    # ---------------- annexe (3 niveaux, béton banché) ----------------
-    A0, A1, AD, AH = 8.0, 22.0, 22.0, 21.0
-    g.boite("Beton", A0, A1, 0.0, AD, 0, AH, sans=("bas", "haut"))
-    g.quad("Toit", [(A0, 0.0, AH), (A1, 0.0, AH), (A1, AD, AH), (A0, AD, AH)])
-    g.boite("Beton", A0 - 0.2, A1 + 0.2, -0.3, 0.2, AH, AH + 0.8, sans=("bas",))  # acrotère
-    g.boite("Beton", A1 - 0.2, A1 + 0.2, 0.2, AD + 0.2, AH, AH + 0.8, sans=("bas", "avant"))
-    g.boite("Beton", A0 - 0.2, A1 - 0.2, AD - 0.2, AD + 0.2, AH, AH + 0.8, sans=("bas", "avant", "droite"))
-    g.boite("Neon_LedCyan", A0 - 0.2, A1 + 0.2, -0.34, -0.3, AH + 0.62, AH + 0.7, sans=("arriere",))
-    for z in (7.0, 14.0):
-        g.boite("Beton", A0, A1 + 0.15, -0.25, 0.0, z - 0.15, z + 0.2, sans=("arriere",))
-    for niveau, z0 in enumerate((2.0, 9.0, 16.0)):
-        for xc in (10.5, 14.0, 17.5):
-            if niveau == 0 and xc == 10.5:
-                g.boite("Acier", xc - 0.9, xc + 0.9, -0.15, 0.0, 0.0, 3.2, sans=("arriere", "bas"))  # porte de service
-                g.quad("Rouille", [(xc - 0.85, -0.17, 0.0), (xc + 0.85, -0.17, 0.0), (xc + 0.7, -0.17, 0.3), (xc - 0.6, -0.17, 0.45)])
-                continue
-            x0, x1 = xc - 1.1, xc + 1.1
-            g.boite("Acier", x0 - 0.15, x1 + 0.15, -0.2, 0.0, z0 - 0.15, z0, sans=("arriere",))
-            g.boite("Acier", x0 - 0.15, x1 + 0.15, -0.2, 0.0, z0 + 2.6, z0 + 2.75, sans=("arriere",))
-            g.boite("Acier", xc - 0.06, xc + 0.06, -0.12, 0.0, z0, z0 + 2.6, sans=("arriere", "bas", "haut"))
-            tirage = rnd.random()
-            lumiere = "Verriere"
-            if tirage < 0.5:
-                lumiere = "Neon_Tiede" if (niveau, xc) in ((1, 10.5), (2, 14.0)) else "Neon_Fenetres"
-            g.quad(lumiere, [(x0, -0.02, z0), (x1, -0.02, z0), (x1, -0.02, z0 + 2.6), (x0, -0.02, z0 + 2.6)])
-            if tirage < 0.5 and rnd.random() < 0.4:  # store à moitié baissé
-                g.quad("Bardage2", [(x0, -0.05, z0 + 1.3), (x1, -0.05, z0 + 1.3), (x1, -0.05, z0 + 2.6), (x0, -0.05, z0 + 2.6)])
-            if tirage > 0.8:  # fenêtre condamnée par une plaque de bardage vissée
-                g.boite("Bardage3", x0 - 0.1, x1 + 0.1, -0.12, -0.04, z0 - 0.05, z0 + 2.65, sans=("arriere",))
-    # toit de l'annexe : réservoir moderne sur pieds, groupes de ventilation, cabane de panneaux dépareillés
-    g.cylindre("Equipement", 18.0, 15.0, AH + 1.8, AH + 4.6, 1.5, n=8)
-    g.cylindre("Galva", 18.0, 15.0, AH + 4.6, AH + 4.8, 0.6, n=6)
-    for dx in (-1.0, 1.0):
-        for dy in (-1.0, 1.0):
-            g.boite("Galva", 18 + dx - 0.1, 18 + dx + 0.1, 15 + dy - 0.1, 15 + dy + 0.1, AH, AH + 1.8, sans=("bas", "haut"))
-    for x0, y0 in ((10.0, 3.0), (13.0, 6.5)):
-        g.boite("Equipement", x0, x0 + 2.2, y0, y0 + 1.6, AH, AH + 1.3, sans=("bas",))
-        g.cylindre("Fond", x0 + 1.1, y0 + 0.8, AH + 1.3, AH + 1.34, 0.6, n=8)
-    CX0, CX1, CY0, CY1 = 9.0, 13.5, 12.0, 17.0
-    g.boite("Bardage2", CX0, CX1, CY0, CY1, AH, AH + 2.6, sans=("bas", "haut"))
-    g.boite("Bardage3", CX0 + 0.2, CX0 + 2.0, CY0 - 0.06, CY0, AH + 0.2, AH + 2.4, sans=("arriere",))
-    g.quad("Acier", [(CX0 - 0.4, CY0 - 0.4, AH + 3.0), (CX1 + 0.4, CY0 - 0.4, AH + 2.7), (CX1 + 0.4, CY1 + 0.4, AH + 2.7), (CX0 - 0.4, CY1 + 0.4, AH + 3.0)])
-    g.quad("Neon_Fenetres", [(CX0 + 2.6, CY0 - 0.02, AH + 1.2), (CX0 + 3.8, CY0 - 0.02, AH + 1.2), (CX0 + 3.8, CY0 - 0.02, AH + 2.1), (CX0 + 2.6, CY0 - 0.02, AH + 2.1)])
-    # passerelle galvanisée à z 7 devant l'annexe, garde-corps
-    PZ = 7.0
-    g.boite("Galva", A0, A1 + 2.2, -1.7, 0.0, PZ - 0.15, PZ, sans=("arriere",))
-    for x in [A0 + 0.1 + i * (A1 + 2.1 - A0) / 6 for i in range(7)]:
-        g.boite("Galva", x - 0.05, x + 0.05, -1.7, -1.6, PZ, PZ + 1.1, sans=("arriere", "bas", "haut"))
-    g.boite("Galva", A0, A1 + 2.2, -1.72, -1.6, PZ + 1.0, PZ + 1.1, sans=("arriere",))
-    g.boite("Galva", A0, A1 + 2.2, -1.72, -1.6, PZ + 0.5, PZ + 0.56, sans=("arriere",))
-    g.rayures(A0 + 0.1, A1 + 2.1, PZ - 0.15, PZ, -1.72, larg=0.4, horizontal=True)
-    for x in (A0 + 0.3, 15.0, A1 + 1.9):
-        g.tube("Acier", (x, -1.6, PZ - 0.15), (x, -0.05, PZ - 1.6), 0.06, 4)  # consoles
-    # escalier sur le flanc +X : monte de y 13 (sol) à y 0 (z 7)
-    SX0, SX1 = A1 + 0.1, A1 + 2.2
+    def ceinture(mat, z0, z1, e):
+        """Bande verticale autour de la banque, décalée de e vers l'extérieur."""
+        c = Vector((0, -6.0))
+        pts = [(x + e * (1 if x > 0 else -1), y + e * (1 if y > c.y else -1)) for x, y in bq]
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:] + pts[:1]):
+            g.face(mat, [(xa, ya, z0), (xb, yb, z0), (xb, yb, z1), (xa, ya, z1)], (yb - ya, -(xb - xa), 0))
+        return pts
+    ceinture("Cadre", 0, 0.25, -0.12)
+    ceinture("Corps", 0.25, 1.72, 0.0)
+    ceinture("Neon_LedOrange", 1.72, 1.8, -0.02)
+    haut = ceinture("Alu", 1.8, 2.05, 0.12)
+    g.face("Cadre", [(x, y, 2.05) for x, y in haut], HT)
+    g.face("Alu", [(x, y, 1.8) for x, y in haut], BS)
+    fr("Cadre", -3.9, 3.9, 0.5, 1.5, -7.56)   # panneau creux et ses joints
+    for x in (-1.3, 1.3):
+        fr("Alu", x - 0.03, x + 0.03, 0.5, 1.5, -7.57)
+
+    # ---------------- annexe : 3 niveaux, angle avant arrondi ----------------
+    A0, A1, AD, AH, R = 8.0, 22.0, 22.0, 21.0, 4.0
+    CA = (A1 - R, R)
+    ARC = angs(1.5 * math.pi, 2 * math.pi, 6)
+    XD = A1 - R                        # fin de la partie droite
+
+    def mur(mat, z0, z1, e=0.0, x0=A0, yfin=AD):
+        """Bande de mur qui suit la façade, l'angle rond et le flanc, à e de saillie."""
+        fr(mat, x0, XD, z0, z1, -e)
+        g.arc(mat, CA, R + e, z0, z1, ARC)
+        cote(mat, A1 + e, R, yfin, z0, z1, DR)
+
+    def tablette(mat, z, e0, e1, n=HT):
+        hz(mat, A0, XD, -e1, -e0, z, n)
+        g.anneau(mat, CA, R + e0, R + e1, z, ARC, n == HT)
+        hz(mat, A1 + e0, A1 + e1, R, AD, z, n)
+
+    def nez(z, e, h, led=True, mat="Alu"):
+        mur(mat, z, z + h, e)
+        tablette(mat, z, 0, e, BS)
+        tablette(mat, z + h, 0, e)
+        cote(mat, A0, -e, 0, z, z + h, GA)
+        if led:
+            mur("LED", z + h - 0.16, z + h - 0.07, e + 0.01)
+
+    # rez-de-chaussée : socle, porte éclairée, vitrine sombre qui tourne avec l'angle
+    mur("Cadre", 0, 0.35, 0.12)
+    tablette("Cadre", 0.35, 0, 0.12)
+    mur("Corps", 5.0, 7.0)
+    fr("Corps", A0, 9.4, 0.35, 5.0)
+    fr("Corps", 11.6, 12.2, 0.35, 5.0)
+    fr("Lumiere", 9.5, 11.5, 0.35, 4.7, 0.0)
+    fr("Cadre", 9.4, 11.6, 4.7, 5.0, 0.0)
+    for x in (9.4, 10.45, 11.5):
+        g.boite("Alu", x, x + 0.1, -0.12, 0, 0.35, 4.75, sans=("arriere", "bas"))
+    fr("Verre", 12.2, XD, 0.35, 5.0)
+    g.arc("Verre", CA, R, 0.35, 5.0, ARC)
+    cote("Corps", A1, R, AD, 0.35, 5.0, DR)
+    for i in range(5):
+        x = 12.2 + i * (XD - 12.2) / 4
+        g.boite("Alu", x - 0.06, x + 0.06, -0.14, 0, 0.35, 5.0, sans=("arriere", "bas", "haut"))
+    for a in ARC[2::2]:
+        g.montant("Alu", CA, R, a, 0.06, 0.14, 0.35, 5.0)
+    # étages : nez à LED, allège claire, bandeau de fenêtres en retrait, linteau clair
+    allume = {7.0: {"f": (1, 2, 5), "a": (3,), "c": (2,)}, 14.0: {"f": (3, 4), "a": (), "c": (0, 5)}}
+    nf, nc = 7, 7
+    for z0, lum in allume.items():
+        nez(z0, 0.3, 0.42)
+        za, zb, p = z0 + 2.1, z0 + 5.5, 0.22
+        mur("Corps", z0 + 0.42, za)
+        mur("Corps", zb, z0 + 7.0)
+        lf, lc = (XD - A0) / nf, (AD - R) / nc
+        for i in range(nf):
+            fr("Lumiere" if i in lum["f"] else "Verre", A0 + i * lf, A0 + (i + 1) * lf, za, zb, p)
+            if i:
+                g.boite("Alu", A0 + i * lf - 0.07, A0 + i * lf + 0.07, -0.08, p, za, zb, sans=("arriere", "bas", "haut"))
+        for i in range(len(ARC) - 1):
+            g.arc("Lumiere" if i in lum["a"] else "Verre", CA, R - p, za, zb, ARC[i:i + 2])
+        for a in ARC[::2]:
+            g.montant("Alu", CA, R - p, a, 0.07, p + 0.08, za, zb)
+        for i in range(nc):
+            cote("Lumiere" if i in lum["c"] else "Verre", A1 - p, R + i * lc, R + (i + 1) * lc, za, zb, DR)
+            if i:
+                g.boite("Alu", A1 - p, A1 + 0.08, R + i * lc - 0.07, R + i * lc + 0.07, za, zb, sans=("gauche", "bas", "haut"))
+        tablette("Corps", zb, -p, 0, BS)
+        mur("Alu", za - 0.14, za, 0.16)          # appui filant
+        tablette("Alu", za, -p, 0.16)
+        tablette("Alu", za - 0.14, 0, 0.16, BS)
+        cote("Corps", A0, 0, p, za, zb, DR)
+        # joints des panneaux
+        for x in (A0 + 2 * lf, A0 + 5 * lf):
+            fr("Cadre", x - 0.03, x + 0.03, z0 + 0.42, za - 0.14, -0.01)
+            fr("Cadre", x - 0.03, x + 0.03, zb, z0 + 7.0, -0.01)
+    # flanc -X de l'annexe, vu au-dessus de la halle, et arrière
+    cote("Corps2", A0, 0, AD, 0, AH + 0.8, GA)
+    fr("Corps2", A0, A1, 0, AH + 0.8, AD, AR)
+    # acrotère et couvertine
+    mur("Corps", AH, AH + 0.8, 0.2)
+    tablette("Corps", AH, 0, 0.2, BS)
+    mur("Alu", AH + 0.8, AH + 0.95, 0.35)
+    tablette("Alu", AH + 0.8, 0.2, 0.35, BS)
+    tablette("Alu", AH + 0.95, -0.2, 0.35)
+    mur("LED", AH + 0.83, AH + 0.92, 0.36)
+    g.face("Cadre", [(A0, 0, AH + 0.4), (XD, 0, AH + 0.4)] + [(CA[0] + R * math.cos(a), CA[1] + R * math.sin(a), AH + 0.4) for a in ARC[1:]] + [(A1, AD, AH + 0.4), (A0, AD, AH + 0.4)], HT)
+    # attaches de l'enseigne verticale sur l'angle rond
+    for z in (10.0, 14.6, 19.4):
+        g.boite("Cadre", 19.7, 19.9, -0.75, 1.0, z - 0.1, z + 0.1, sans=("arriere",))
+        g.boite("Cadre", 20.9, 21.1, -0.75, 1.6, z - 0.1, z + 0.1, sans=("arriere",))
+
+    # toit de l'annexe : édicule de la ville, deux groupes, réservoir
+    ZT = AH + 0.4
+    g.boite("Corps2", 9.0, 13.5, 11.0, 17.0, ZT, ZT + 2.8, sans=("bas",))
+    g.boite("Alu", 8.85, 13.65, 10.85, 17.15, ZT + 2.8, ZT + 2.95)
+    for k in range(4):
+        fr("Cadre", 11.2, 13.1, ZT + 0.7 + k * 0.42, ZT + 0.9 + k * 0.42, 10.99)
+    fr("Cadre", 9.4, 10.6, ZT, ZT + 2.3, 10.99)
+    for x0, y0 in ((10.0, 3.0), (13.4, 6.0)):
+        g.boite("Alu", x0, x0 + 2.2, y0, y0 + 1.6, ZT, ZT + 1.3, sans=("bas",))
+        g.cylindre("Cadre", x0 + 1.1, y0 + 0.8, ZT + 1.3, ZT + 1.34, 0.6, n=8)
+    g.cylindre("Alu", 18.0, 15.0, ZT + 0.6, ZT + 3.6, 1.5, n=12)
+    g.cylindre("Cadre", 18.0, 15.0, ZT, ZT + 0.6, 1.2, n=8, haut=False)
+    g.cylindre("LED", 18.0, 15.0, ZT + 3.1, ZT + 3.2, 1.52, n=12, haut=False)
+
+    # passerelle à z 7 : dalle fine, garde-corps vitré, LED en rive
+    PZ, PX = 7.0, A1 + 2.2
+    g.boite("Alu", A0, PX, -1.7, 0.0, PZ - 0.2, PZ)
+    g.boite("Alu", XD, PX, 0.0, R, PZ - 0.2, PZ, sans=("avant", "gauche"))
+    fr("LED", A0, PX, PZ - 0.14, PZ - 0.06, -1.71)
+    g.face("Vitre", [(A0, -1.62, PZ), (PX, -1.62, PZ), (PX, -1.62, PZ + 1.3), (A0, -1.62, PZ + 1.3)], AV, True)
+    g.face("Vitre", [(PX - 0.08, -1.62, PZ), (PX - 0.08, 0.0, PZ), (PX - 0.08, 0.0, PZ + 1.3), (PX - 0.08, -1.62, PZ + 1.3)], DR, True)
+    g.boite("Alu", A0, PX, -1.7, -1.56, PZ + 1.3, PZ + 1.42)
+    for i in range(5):
+        x = A0 + 0.05 + i * (PX - A0 - 0.15) / 4
+        g.boite("Alu", x, x + 0.08, -1.68, -1.58, PZ, PZ + 1.3, sans=("bas", "haut"))
+    for x in (A0 + 0.4, 15.0, PX - 0.4):
+        g.tube("Cadre", (x, -1.5, PZ - 0.2), (x, -0.05, PZ - 1.4), 0.07, 4)
+    # escalier sur le flanc +X : monte de y 13 (sol) à y 0 (z 7) ; limons sombres, garde-corps vitré
+    SX0, SX1 = A1 + 0.1, PX
     nm = 14
     for i in range(nm):
         y = 13.0 - (i + 1) * 13.0 / nm
         z = (i + 1) * PZ / nm
-        g.boite("Galva", SX0, SX1, y, y + 13.0 / nm, z - 0.12, z, sans=("arriere",) if i else ())
-    for x in (SX0, SX1 - 0.08):
-        g.quad("Galva", [(x, 13.0, 0.0), (x, 0.0, PZ - 0.2), (x, 0.0, PZ + 0.0), (x, 13.0, 0.4)])
-    g.tube("Galva", (SX1 - 0.05, 13.0, 1.1), (SX1 - 0.05, 0.0, PZ + 1.1), 0.05, 4)
+        g.boite("Alu", SX0, SX1, y, y + 13.0 / nm, z - 0.12, z, sans=("arriere",) if i else ())
+    for x in (SX0, SX1):
+        g.face("Cadre", [(x, 13.0, 0.0), (x, 12.4, 0.0), (x, 0.0, PZ - 0.45), (x, 0.0, PZ + 0.05), (x, 13.0, 0.55)], DR, True)
+    g.face("Vitre", [(SX1 - 0.03, 13.0, 0.55), (SX1 - 0.03, 0.0, PZ + 0.05), (SX1 - 0.03, 0.0, PZ + 1.35), (SX1 - 0.03, 13.0, 1.85)], DR, True)
+    g.tube("Alu", (SX1 - 0.05, 13.0, 1.9), (SX1 - 0.05, 0.0, PZ + 1.4), 0.07, 4)
 
-    # ---------------- toit de la halle : matériel moderne ----------------
-    # groupes de ventilation (ventilateurs en dessus, grille sur le côté) et leurs gaines
+    # ---------------- toit de la halle ----------------
     for x0, y0 in ((-5.0, 7.0), (0.5, 12.0)):
-        g.boite("Equipement", x0, x0 + 4.0, y0, y0 + 2.6, H, H + 1.9, sans=("bas",))
+        g.boite("Alu", x0, x0 + 4.0, y0, y0 + 2.6, H, H + 1.9, sans=("bas",))
         for k in range(2):
-            g.cylindre("Fond", x0 + 1.0 + 2.0 * k, y0 + 1.3, H + 1.9, H + 1.95, 0.8, n=8)
-            g.boite("Acier", x0 + 0.95 + 2.0 * k, x0 + 1.05 + 2.0 * k, y0 + 0.5, y0 + 2.1, H + 1.95, H + 2.0)
-        for k in range(4):
-            g.boite("Fond", x0 + 0.4, x0 + 3.6, y0 - 0.03, y0, H + 0.3 + k * 0.35, H + 0.45 + k * 0.35, sans=("arriere",))
-        g.boite("Galva", x0 + 1.4, x0 + 2.6, y0 + 2.6, D - 3.0, H + 0.6, H + 1.6, sans=("avant",))
-        g.boite("Galva", x0 + 1.4, x0 + 2.6, D - 3.0, D - 1.8, H, H + 1.6, sans=("bas",))
-    # réservoirs entre les cheminées (sur berceaux)
-    for cx, cy, r, h in ((-13.0, 31.0, 1.2, 3.4), (-20.0, 31.5, 1.0, 2.8), (-5.0, 27.0, 1.0, 2.6)):
-        g.boite("Galva", cx - r, cx + r, cy - 0.15, cy + 0.15, H, H + 0.5)
-        g.cylindre("Equipement", cx, cy, H + 0.5, H + 0.5 + h, r, n=8)
-        g.cylindre("Galva", cx, cy, H + 0.5 + h * 0.3, H + 0.5 + h * 0.3 + 0.12, r + 0.03, n=8, haut=False)
-    g.tube("Galva", (-13.0, 31.0, H + 3.9), (-13.0, 31.0, H + 4.6), 0.15)
-    g.tube("Galva", (-13.0, 31.0, H + 4.6), (-9.0, 31.0, H + 4.6), 0.15)
-    # écran holo sur pieds, tourné vers la place (une SurfaceGui le remplit dans Roblox), un coin mort
+            g.cylindre("Cadre", x0 + 1.0 + 2.0 * k, y0 + 1.3, H + 1.9, H + 1.95, 0.8, n=8)
+        for k in range(3):
+            fr("Cadre", x0 + 0.4, x0 + 3.6, H + 0.4 + k * 0.45, H + 0.6 + k * 0.45, y0 - 0.02)
+        g.boite("Corps2", x0 + 1.4, x0 + 2.6, y0 + 2.6, D - 2.0, H, H + 1.5, sans=("avant", "bas"))
+    for cx, cy, r, h in ((-13.0, 31.0, 1.2, 3.9), (-20.0, 31.5, 1.0, 3.3), (-5.0, 27.0, 1.0, 3.1)):
+        g.cylindre("Alu", cx, cy, H, H + h, r, n=10)
+        g.cylindre("Cadre", cx, cy, H + h * 0.7, H + h * 0.7 + 0.2, r + 0.03, n=10, haut=False)
+    # écran du toit, cadre fin de la ville (ouverture 7,5 x 3,3 : la pub de nexus.luau ne bouge pas)
     EX0, EX1, EZ0, EZ1, EY = -4.5, 3.5, H + 1.8, H + 5.6, 3.0
-    g.boite("Acier", EX0, EX1, EY, EY + 0.3, EZ0, EZ1)
-    g.quad("Fond", [(EX0 + 0.25, EY - 0.01, EZ0 + 0.25), (EX1 - 0.25, EY - 0.01, EZ0 + 0.25), (EX1 - 0.25, EY - 0.01, EZ1 - 0.25), (EX0 + 0.25, EY - 0.01, EZ1 - 0.25)])
-    for za, zb, xa, xb in ((EZ1 - 1.15, EZ1 - 0.45, EX0 + 0.6, EX1 - 2.6), (EZ0 + 1.5, EZ0 + 1.9, EX0 + 0.6, EX1 - 0.6),
-                           (EZ0 + 0.75, EZ0 + 1.05, EX0 + 0.6, EX1 - 3.4), (EZ1 - 1.2, EZ1 - 0.4, EX1 - 2.0, EX1 - 0.6)):
-        g.quad("Ecran", [(xa, EY - 0.02, za), (xb, EY - 0.02, za), (xb, EY - 0.02, zb), (xa, EY - 0.02, zb)])
-    for x in (EX0 + 0.6, EX1 - 0.6):
-        g.boite("Galva", x - 0.12, x + 0.12, EY + 0.05, EY + 0.29, H, EZ0, sans=("bas",))
-        g.tube("Galva", (x, EY + 0.2, EZ0 + 1.6), (x, EY + 2.6, H), 0.06, 4)
-    # antenne et parabole
-    g.boite("Galva", 5.4, 5.56, 28.0, 28.16, H, H + 11.0, sans=("bas",))
-    for z in (H + 7.0, H + 9.5):
-        g.boite("Galva", 4.7, 6.26, 28.04, 28.12, z, z + 0.08)
-    g.boite("Neon_LedCyan", 5.38, 5.58, 27.98, 28.18, H + 11.0, H + 11.2)
-    for dx, dy in ((-2.5, -2.0), (2.0, -1.5), (0.0, 2.5)):
-        g.tube("Acier", (5.48, 28.08, H + 8.0), (5.48 + dx, 28.08 + dy, H), 0.025, 4)  # haubans
-    g.cylindre("Galva", -0.5, 22.0, H, H + 1.2, 0.1, n=4, haut=False)
-    bm = g.bm["Galva"]
-    c0 = Vector((-0.5, 21.75, H + 1.9))
-    cercle = [bm.verts.new(c0 + Vector((0.9 * math.cos(2 * math.pi * i / 8), 0.25 * math.sin(2 * math.pi * i / 8) - 0.1, 0.9 * math.sin(2 * math.pi * i / 8)))) for i in range(8)]
-    bm.faces.new(cercle)
-    # câbles : antenne → écran, toit → annexe, toit → balises
-    g.cable((5.48, 28.08, H + 10.4), (EX1 - 0.6, EY + 0.3, EZ1 - 0.2), 1.6)
-    g.cable((7.8, 20.0, H + 1.1), (8.2, 14.0, AH + 0.6), 0.6)
-    g.cable((2.5, 14.6, H + 1.6), (-9.0, 26.3, 27.0), 1.8)
-    g.cable((-3.0, 9.6, H + 1.6), (-17.0, 26.3, 25.0), 2.2)
+    g.boite("Cadre", EX0, EX1, EY, EY + 0.4, EZ0, EZ1)
+    fr("Ecran", EX0 + 0.25, EX1 - 0.25, EZ0 + 0.25, EZ1 - 0.25, EY - 0.02)
+    f = 0.2
+    g.boite("Alu", EX0 - 0.05, EX1 + 0.05, EY - 0.15, EY, EZ1 - f, EZ1 + 0.05, sans=("arriere",))
+    g.boite("Alu", EX0 - 0.05, EX1 + 0.05, EY - 0.15, EY, EZ0 - 0.05, EZ0 + f, sans=("arriere",))
+    for x in (EX0 - 0.05, EX1 - f + 0.05):
+        g.boite("Alu", x, x + f, EY - 0.15, EY, EZ0 + f, EZ1 - f, sans=("arriere", "bas", "haut"))
+    fr("LED", EX0, EX1, EZ1 - 0.06, EZ1 + 0.02, EY - 0.16)
+    for x in (EX0 + 0.8, EX1 - 0.8):
+        g.boite("Cadre", x - 0.15, x + 0.15, EY + 0.05, EY + 0.35, H, EZ0, sans=("bas", "haut"))
+        g.tube("Cadre", (x, EY + 0.3, EZ0 + 1.6), (x, EY + 2.6, H), 0.08, 4)
+    # antenne
+    g.boite("Alu", 5.38, 5.58, 28.0, 28.2, H, H + 11.0, sans=("bas",))
+    g.boite("LED", 5.28, 5.68, 27.9, 28.3, H + 11.0, H + 11.35)
 
-    # ---------------- cheminées : conduits industriels modernes ----------------
-    for k, cx in enumerate((-17.0, -9.0)):
+    # ---------------- cheminées : fûts clairs, bagues lumineuses, tête sombre ----------------
+    for cx in (-17.0, -9.0):
         cy = 28.0
-        g.cylindre("AcierFonce", cx, cy, H, 26.0, 1.6, n=8, haut=False)
-        g.cylindre("Galva", cx, cy, 25.7, 26.1, 1.8, n=8)          # bride et plateforme
-        g.cylindre("AcierFonce", cx, cy, 26.1, 36.0, 1.3, n=8, haut=False)
-        for z in (29.0, 33.2):                                       # bagues avec feux orange
-            g.cylindre("Galva", cx, cy, z - 0.15, z + 0.15, 1.42, n=8, haut=False)
-            for a in (math.pi * 1.5, math.pi * 0.25, math.pi * 0.75):
-                px, py = cx + 1.46 * math.cos(a), cy + 1.46 * math.sin(a)
-                g.boite("Neon_LedOrange", px - 0.09, px + 0.09, py - 0.09, py + 0.09, z - 0.09, z + 0.09)
-        g.cylindre("Suie", cx, cy, 34.6, 35.6, 1.32, n=8, haut=False)  # haut noirci par la fumée
-        g.cylindre("Fond", cx, cy, 35.6, 36.0, 1.31, n=8)
-        g.cylindre("Galva", cx, cy, 35.6, 36.2, 1.45, n=8, haut=False)
-        for ang in (0.6, 2.6, 4.4):                                   # haubans
-            g.tube("Acier", (cx + 1.3 * math.cos(ang), cy + 1.3 * math.sin(ang), 31.2),
-                   (cx + 6 * math.cos(ang), cy + 6 * math.sin(ang), H), 0.04, 4)
-        g.boite("Acier", cx - 0.08, cx + 0.08, cy - 1.9, cy - 1.3, 35.9, 36.05)  # balise rouge
+        g.cylindre("Corps", cx, cy, H, 26.0, 1.6, n=12, haut=False)
+        g.cylindre("Alu", cx, cy, 25.8, 26.2, 1.8, n=12)
+        g.cylindre("Corps", cx, cy, 26.2, 33.4, 1.3, n=12, haut=False)
+        g.cylindre("Cadre", cx, cy, 33.4, 36.0, 1.32, n=12)
+        g.cylindre("Alu", cx, cy, 35.7, 36.2, 1.45, n=12, haut=False)
+        for z in (20.5,):
+            g.cylindre("Cadre", cx, cy, z, z + 0.12, 1.61, n=12, haut=False)
+        for z in (29.8, 33.3):
+            g.cylindre("Neon_LedOrange", cx, cy, z, z + 0.16, 1.36, n=12, haut=False)
+        g.boite("Cadre", cx - 0.08, cx + 0.08, cy - 1.9, cy - 1.3, 35.9, 36.05)
         g.boite("Neon_Balise", cx - 0.2, cx + 0.2, cy - 2.1, cy - 1.7, 36.05, 36.45)
-        if k == 1:  # échelle côté place, du toit à la bouche
-            for y_, z0, z1 in ((cy - 1.85, H, 25.7), (cy - 1.55, 26.1, 35.4)):
-                for dx in (-0.4, 0.4):
-                    g.boite("Galva", cx + dx - 0.06, cx + dx + 0.06, y_ - 0.06, y_ + 0.06, z0, z1, sans=("bas",))
-                z = z0 + 0.6
-                while z < z1 - 0.2:
-                    g.boite("Galva", cx - 0.4, cx + 0.4, y_ - 0.04, y_ + 0.04, z, z + 0.08)
-                    z += 0.8
-
-    # ---------------- usure : autocollants et tags (pas de rouille) ----------------
-    def autocollants(x0, x1, z0, z1, y, n):
-        for _ in range(n):
-            w, h = rnd.uniform(0.22, 0.55), rnd.uniform(0.18, 0.45)
-            cx, cz = rnd.uniform(x0, x1), rnd.uniform(z0, z1)
-            a = rnd.uniform(-0.25, 0.25)
-            ca, sa = math.cos(a), math.sin(a)
-            pts = [(cx + ca * dx - sa * dz, y, cz + sa * dx + ca * dz) for dx, dz in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))]
-            g.quad("Autocollants", pts)
-
-    def tag(x0, z0, w, h, mat, y):
-        n = 7
-        pts = [(x0 + w * i / (n - 1), z0 + (h if i % 2 else 0) * rnd.uniform(0.5, 1.0) + rnd.uniform(0, 0.15)) for i in range(n)]
-        for (xa, za), (xb, zb) in zip(pts, pts[1:]):
-            g.quad(mat, [(xa, y, za - 0.07), (xb, y, zb - 0.07), (xb, y, zb + 0.07), (xa, y, za + 0.07)])
-        g.quad(mat, [(x0, y, z0 - 0.35), (x0 + w, y, z0 - 0.3), (x0 + w, y, z0 - 0.2), (x0, y, z0 - 0.25)])  # soulignement
-
-    autocollants(-6.5, -1.8, 0.9, 2.8, -0.27, 7)
-    autocollants(2.0, 6.5, 0.9, 2.6, -0.27, 5)
-    autocollants(PX1 + 0.05, PX1 + 0.45, 1.0, 2.4, -0.53, 3)
-    autocollants(A0 + 2.5, A0 + 5.0, 0.8, 2.2, -0.02, 4)
-    tag(-7.2, 1.6, 3.0, 1.0, "Graffiti", -0.27)
-    tag(3.2, 0.9, 2.4, 0.8, "Graffiti2", -0.27)
-    tag(14.2, 1.0, 3.4, 1.1, "Graffiti", -0.02)
-    for y0, w, mat in ((5.0, 3.5, "Graffiti2"), (14.0, 4.0, "Graffiti")):
-        n = 7
-        pts = [(y0 + w * i / (n - 1), 1.2 + rnd.uniform(0, 1.0) * (i % 2)) for i in range(n)]
-        for (ya, za), (yb, zb) in zip(pts, pts[1:]):
-            g.quad(mat, [(X0 - 0.32, yb, zb - 0.07), (X0 - 0.32, ya, za - 0.07), (X0 - 0.32, ya, za + 0.07), (X0 - 0.32, yb, zb + 0.07)])
 
     # ---------------- objets Blender ----------------
     coll = bpy.data.collections.get(COLL) or bpy.data.collections.new(COLL)
@@ -515,15 +558,6 @@ def construire(graine=11):
             bm.free()
             continue
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
-        if nom == "Beton":  # UV en boîte : 1 carreau de texture = CARREAU studs
-            uv = bm.loops.layers.uv.new("UVMap")
-            for f in bm.faces:
-                n = f.normal
-                ax = max(range(3), key=lambda i: abs(n[i]))
-                for lp in f.loops:
-                    p = lp.vert.co
-                    a, b = ((p.y, p.z), (p.x, p.z), (p.x, p.y))[ax]
-                    lp[uv].uv = (a / CARREAU, b / CARREAU)
         me = bpy.data.meshes.new("Usine_" + nom)
         bm.to_mesh(me)
         bm.free()
@@ -610,7 +644,51 @@ def machines(cr):
         o.matrix_world = m @ Matrix.Translation((-decale[modele], 0, 0)) @ o.matrix_world
 
 
-def rendre(res, suffixe="v4"):
+def voisins(cr):
+    """Un immeuble du kit Shibuya de chaque côté (échelle 1 / 1,5) : contrôle du style, rendus seulement."""
+    noms = ["Angle_R6_RDC", "Angle_R6_Bandeau", "Angle_R6_Acrotere", "RDC_Vitrine_8", "Etage_Bandeau_8", "Acrotere_8"]
+    with bpy.data.libraries.load(KIT_SHIBUYA, link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.split("__")[0] in noms and not n.startswith("AP_")]
+    kit = {}
+    for o in dst.objects:
+        kit.setdefault(o.name.split("__")[0], []).append(o)
+    couleurs = {"Corps": "828E9E", "Alu": "758396", "Cadre": "2A3040", "Verre": "1C3166", "Lumiere": "121E2D", "LED": "4EAECA"}
+    mats = {}
+    for role, h in couleurs.items():
+        m = mats[role] = bpy.data.materials.new("Voisin_" + role)
+        m.use_nodes = True
+        b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Base Color"].default_value = _lin(h)
+        if role == "LED":
+            b.inputs["Emission Color"].default_value = _lin(h)
+            b.inputs["Emission Strength"].default_value = 3.0
+    k = 1 / 1.5
+
+    def poser(nom, base, x, z):
+        for o in kit.get(nom, []):
+            c = o.copy()
+            c.data = o.data.copy()
+            role = o.name.split("__")[1].split(".")[0]
+            if role in mats:
+                c.data.materials.clear()
+                c.data.materials.append(mats[role])
+            c.matrix_world = base @ Matrix.Scale(k, 4) @ Matrix.Translation((x, 0, z))
+            cr.objects.link(c)
+    for base in (Matrix.Translation((-50, -4, 0)), Matrix.Translation((34, -4, 0))):
+        for i in range(3):
+            x = 4 + 8 * i
+            poser("RDC_Vitrine_8", base, x, 0)
+            for e in range(3):
+                poser("Etage_Bandeau_8", base, x, 12 + 9.5 * e)
+            poser("Acrotere_8", base, x, 12 + 28.5)
+        coin = base @ Matrix.Translation((24 * k, 6 * k, 0))
+        poser("Angle_R6_RDC", coin, 0, 0)
+        for e in range(3):
+            poser("Angle_R6_Bandeau", coin, 0, 12 + 9.5 * e)
+        poser("Angle_R6_Acrotere", coin, 0, 12 + 28.5)
+
+
+def rendre(res, suffixe="v5", seules=()):
     sc = bpy.context.scene
     try:
         sc.render.engine = "BLENDER_EEVEE_NEXT"
@@ -645,10 +723,11 @@ def rendre(res, suffixe="v4"):
     me.materials.append(ms)
     cr.objects.link(sol)
     machines(cr)
-    # lune froide, feu du four dans la niche, lueur rose de la rue, lampe du guichet (comme dans le Nexus)
-    for nom, typ, e, pos, rot, coul in (("Lune", "SUN", 0.8, (0, 0, 50), (0.7, 0.3, -0.6), "8FA8FF"),
+    voisins(cr)
+    # lune froide, feu du four dans la niche, lumière froide de la rue (neutre, pour juger les teintes), lampe du guichet (comme dans le Nexus)
+    for nom, typ, e, pos, rot, coul in (("Lune", "SUN", 1.6, (0, 0, 50), (0.7, 0.3, -0.6), "8FA8FF"),
                                          ("Four", "POINT", 2500, (-15.5, 3.6, 3.5), (0, 0, 0), "FF7A2F"),
-                                         ("Rue", "AREA", 2200, (0, -28, 12), (1.2, 0, 0), "FF4FD8"),
+                                         ("Rue", "AREA", 5000, (0, -45, 16), (1.3, 0, 0), "B8C6F0"),
                                          ("Guichet", "POINT", 300, (0, -3.0, 4.0), (0, 0, 0), "DCEBFF"),
                                          ("Feu_Fut1", "POINT", 150, (-17, 25.4, 34.6), (0, 0, 0), "FF7A2F"),
                                          ("Feu_Fut2", "POINT", 150, (-9, 25.4, 34.6), (0, 0, 0), "FF7A2F")):
@@ -670,7 +749,10 @@ def rendre(res, suffixe="v4"):
     cam_d.lens = 30
     vues = [("face", (0, -60, 8), (0, 10, 13)), ("trois_quarts", (-45, -45, 12), (-2, 10, 13)),
             ("place", (30, -50, 2.5), (-4, 6, 12)), ("porte", (-12, -16, 2.5), (-14, 4, 4)),
-            ("toit", (35, -25, 40), (-6, 18, 16))]
+            ("toit", (35, -25, 40), (-6, 18, 16)), ("guichet", (4, -19, 3.4), (-1, 0, 4.2)),
+            ("angle_gauche", (-34, -14, 13), (-21, 0, 13)), ("angle_droit", (32, -20, 10), (18, 0, 11))]
+    if seules:
+        vues = [v for v in vues if v[0] in seules]
     sc.render.resolution_x, sc.render.resolution_y = 1600, 1000
     fichiers = []
     for nom, pos, cible in vues:
@@ -683,7 +765,7 @@ def rendre(res, suffixe="v4"):
 
 
 # --- export --------------------------------------------------------------------------------------------
-def exporter(res, suffixe="v4"):
+def exporter(res, suffixe="v5"):
     pieces = {}
     for o in res:
         bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
@@ -705,8 +787,8 @@ def exporter(res, suffixe="v4"):
     print(chemin, os.path.getsize(chemin))
 
 
-def tout(suffixe="v4"):
+def tout(suffixe="v5"):
+    """Construit et rend ; l'export (exporter) se lance après la validation des rendus."""
     res = construire()
     rendre(res, suffixe)
-    exporter(res, suffixe)
     bpy.ops.wm.save_mainfile()
