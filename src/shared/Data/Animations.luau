@@ -20,8 +20,8 @@ local Animations = {
 		-- tools/marche_epee_r15.py (sources animations/marche-epee/).
 		walk = "rbxassetid://118027779981498", -- avant : "rbxassetid://123540559819488" (R6 : "rbxassetid://116091487536422")
 		walkSword = "rbxassetid://76650233724324", -- marche, épée en main
-		-- Course : sprint V5, faite dans Blender (tools/sprint_r15_v5.py, source animations/SprintV5.rbxmx).
-		run = "rbxassetid://93497930888187", -- avant : "rbxassetid://122527725278642" (R6 : "rbxassetid://104151157365963")
+		-- Course : sprint V6, faite dans Blender (tools/sprint_r15_v6.py, source animations/SprintV6.rbxmx).
+		run = "rbxassetid://127333501584051", -- avant : V5 "rbxassetid://93497930888187", "rbxassetid://122527725278642" (R6 : "rbxassetid://104151157365963")
 	},
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)

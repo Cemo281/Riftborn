@@ -9,7 +9,7 @@ sys.path.insert(0, str(project / "tools"))
 from r6_vers_r15 import pose_xml, ref
 
 rig = d.objects["__Rig"]
-# « Sprint R15 V5 » -> SprintV5 : l'action active du rig donne le nom du fichier
+# « Sprint R15 V6 » -> SprintV6 : l'action active du rig donne le nom du fichier
 name = "Sprint" + rig.animation_data.action.name.split()[-1]
 scene = b.context.scene
 basis = Matrix(((1,0,0),(0,0,1),(0,-1,0)))

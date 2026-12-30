@@ -278,7 +278,7 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
 - [x] **T2b.14 : Marche et garde à l'épée refaites en R15**
   - Contenu : marche, marche à l'épée (`walkSword`) et garde qui respire, faites dans Blender (`tools/marche_epee_r15.py`) et publiées. La pose « bras tendu » de Roblox en R15 (507768375), qui se mélangeait à la garde, est coupée.
   - Testé en Play : 16 studs/s, un pied au sol à chaque image, passages marche ↔ épée ↔ garde ↔ combo. Le pied posé recule à 10,7 studs/s : il glisse encore un peu.
-  - Retouche (2026-12-30) : poses validées par le développeur ; bassin et buste ont maintenant le même balancement (un seul bloc). 3 animations republiées, vérifiées sur le personnage en jeu.
+  - Retouche (2026-12-30) : poses validées par le développeur ; bassin et buste ont maintenant le même balancement (un seul bloc). 3 animations republiées, vérifiées sur le personnage en jeu. Même correction pour la course (sprint V6, `tools/sprint_r15_v6.py`), testée en Play à 24 studs/s.
 
 - [ ] **T2b.8 : Validation du ressenti**
   - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers

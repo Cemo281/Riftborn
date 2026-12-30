@@ -1,5 +1,5 @@
 """Marche, garde à l'épée et marche à l'épée (R15), à lancer dans Blender sur une copie de
-course-v5.blend (rig « __Rig », même rig et mêmes proportions que tools/sprint_r15_v5.py).
+course-v5.blend (rig « __Rig », même rig et mêmes proportions que tools/sprint_r15_v6.py).
 
     exec(compile(open(chemin, encoding="utf-8").read(), chemin, "exec"), {"__file__": chemin, "__name__": "x"})
 

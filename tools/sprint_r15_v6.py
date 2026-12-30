@@ -1,10 +1,10 @@
-"""Sprint R15 V5, à lancer dans Blender sur une copie de Sprint_V4.blend (rig « __Rig »).
+"""Sprint R15 V6, à lancer dans Blender sur une copie de Sprint_V4.blend (rig « __Rig »).
 
 Différences avec la V4 :
 - le pied posé recule exactement à la vitesse du jeu (24 studs/s), il ne patine plus ;
 - le bassin est au plus bas à l'écrasement et au plus haut pendant l'envol ;
 - la grande foulée est tenue pendant l'envol, la bascule des bras se fait pendant l'appui ;
-- les épaules tournent à l'opposé du bassin.
+- V6 : bassin et buste ont le même balancement, d'un seul bloc (choix du développeur, 2026-12-30).
 
 Unités : 1 = 1 stud, avant du personnage = +Y, 40 images à 60 i/s, image 41 = image 1.
 """
@@ -152,12 +152,12 @@ def leg(side, u, hip, pelvis):
 
 # Repartir d'une action neuve ; celle de la V4 reste dans le fichier.
 bpy.data.actions["Sprint R15 V4"].use_fake_user = True
-old = bpy.data.actions.get("Sprint R15 V5")
+old = bpy.data.actions.get("Sprint R15 V6")
 if old:
     bpy.data.actions.remove(old)
 if not rig.animation_data:
     rig.animation_data_create()
-rig.animation_data.action = bpy.data.actions.new("Sprint R15 V5")
+rig.animation_data.action = bpy.data.actions.new("Sprint R15 V6")
 for p in bones:
     for c in p.constraints:
         c.mute = True
@@ -167,16 +167,15 @@ reach = []
 for i in range(N + 1):
     f = i % N  # 0 = contact du pied gauche, 20 = contact du pied droit
     phase = tau * f / N
-    swing = held(phase + tau * 5 / N)  # +1 : jambe gauche et bras droit devant
-    drag = held(phase + tau * 3.6 / N)  # bras, un peu en retard
+    drag = held(phase + tau * 3.6 / N)  # +1 : bras droit devant (jambe gauche devant), un peu en retard
     late = held(phase + tau * 2.4 / N)  # tête
     step = 2 * phase
 
     lean = 42 + 5 * cos(step - tau * 3 / 20)  # plonge à l'écrasement
     roll = 4 * cos(phase - tau * 3 / N)  # épaule qui tombe côté appui
     tilt = rotation(-lean, -roll)
-    pelvis = tilt @ rotation(z=-7 * swing)
-    chest = tilt @ rotation(z=21 * drag)
+    turn = 16 * drag  # bassin et buste ensemble
+    pelvis = chest = tilt @ rotation(z=turn)
 
     side_shift = -.08 * cos(phase - tau * 3 / N)
     root_pos = Vector((side_shift, 0, K * hip_z(f % 20)))
@@ -185,7 +184,7 @@ for i in range(N + 1):
     pose("Head", chest.transposed() @ rotation(-17 - 3 * cos(step - tau * 5 / 20), 0, 3 * late))
 
     for side, sign, u in (("Left", -1, f), ("Right", 1, (f + 20) % N)):
-        yaw = rotation(z=-7 * swing) @ Vector((sign * .5, 0, 0))
+        yaw = rotation(z=turn) @ Vector((sign * .5, 0, 0))
         leg(side, u, root_pos + Vector((sign * .5, yaw.y, 0)), pelvis)
 
         back = -sign * drag  # +1 : bras derrière
