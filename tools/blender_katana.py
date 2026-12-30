@@ -22,9 +22,8 @@ def cambre(x, z):
         x *= FINESSE
         z = -0.42 + (z + 0.42) * ALLONGE
     elif z < -0.95:
-        # Manche en S : creusé au milieu pour la main, évasé et ramené vers le tranchant au bout.
-        t = (-0.95 - z) / 1.6
-        x = x * (1 - 0.2 * math.sin(math.pi * min(t, 1)) + 0.16 * t ** 3) - 0.07 * math.sin(math.pi * t) + 0.17 * t ** 2.5
+        # Manche légèrement creusé au milieu, pour la main.
+        x *= 1 - 0.09 * math.sin(math.pi * min((-0.95 - z) / 1.3, 1))
     return x - COURBE * (z - Z0) ** 2, z
 
 
@@ -87,15 +86,6 @@ class Piece:
                 j = (i + 1) % n
                 self.bm.faces.new((a[i], a[j], b[j], b[i]))
 
-    def picots(self, pts, r, y0, y1):
-        """Petites pyramides de grip sur les deux faces (4 triangles chacune)."""
-        for x, z in pts:
-            for s in (1, -1):
-                b = [self.point(x + dx, s * y0, z + dz) for dx, dz in ((r, 0), (0, r), (-r, 0), (0, -r))]
-                h = self.point(x, s * y1, z)
-                for i in range(4):
-                    self.bm.faces.new((b[i], b[(i + 1) % 4], h) if s < 0 else (b[(i + 1) % 4], b[i], h))
-
     def finir(self, scene, mat):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
@@ -122,6 +112,15 @@ def matiere(nom, couleur, metal=0.0, rug=0.5, lum=0.0, alpha=1.0):
     b.inputs["Emission Strength"].default_value = lum
     m.diffuse_color = (*rgb, 1)
     return m
+
+
+def oval(l, e, z, n=12, p=2.0):
+    """Section ovale ; p > 2 la rend plus carrée."""
+    pts = []
+    for i in range(n):
+        c, s = math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)
+        pts.append((l * math.copysign(abs(c) ** (2 / p), c), e * math.copysign(abs(s) ** (2 / p), s), z))
+    return pts
 
 
 def pas(a, b, n):
@@ -170,7 +169,7 @@ def lame(noir, neon, coeur, halo):
                  + [aura(2.62, -0.05, 0.25), aura(2.84, -0.17, 0.19), aura(3.04, -0.235, 0.07), aura(3.2, -0.255, -0.1, 0.04)])
 
 
-def manche(noir, orange):
+def manche(noir, tresse, fond):
     # Tsuba : disque ovale fin et ajouré, bord épaissi, comme sur un katana traditionnel.
     n = 28
 
@@ -183,57 +182,36 @@ def manche(noir, orange):
     # Fuchi : bague ovale entre la garde et le manche.
     noir.boucles([[(x * k, y * k, z) for x, y in ((-0.23, -0.07), (-0.16, -0.145), (0.15, -0.145), (0.22, -0.07), (0.22, 0.07), (0.15, 0.145), (-0.16, 0.145), (-0.23, 0.07))]
                   for z, k in ((-0.48, 1.0), (-0.62, 1.0), (-0.66, 0.92))])
-    # Cadre ajouré court : deux longerons et trois traverses en biais.
-    H, B = -0.6, -2.2
-    def longeron(piece, g, d, y0, y1):
-        piece.boucles([[(g, y0, z), (d, y0, z), (d, y1, z), (g, y1, z)] for z in pas(H, B, 10)])
-    for g, d in ((-0.19, -0.1), (0.09, 0.18)):
-        longeron(noir, g, d, -0.1, 0.1)
-        for f in (1, -1):
-            longeron(orange, g + 0.012, d - 0.012, f * 0.095, f * 0.12)
-    # Traverses arrondies, en vague.
-    for z, sens in ((-1.2, 1), (-1.52, -1), (-1.84, 1)):
-        vague = [(-0.11 + 0.21 * u, z + sens * 0.075 * math.cos(math.pi * u)) for u in pas(0, 1, 5)]
-        noir.trait(vague, 0.075, 0.0, 0.1)
-        orange.trait(vague, 0.06, 0.095, 0.12)
-    # Noyau visible dans les jours.
-    longeron(noir, -0.03, 0.03, -0.035, 0.035)
-    # Plaquette courbe sous la garde.
-    orange.deux_faces([(-0.178, -1.0), (-0.178, -0.68), (0.168, -0.68), (0.168, -0.78), (0.1, -0.8), (0.03, -0.85), (-0.03, -0.92), (-0.07, -1.0)], 0.115, 0.14)
-    for x, z in ((-0.12, -0.76), (0.11, -0.735)):
-        noir.vis(x, z, 0.03, 0.135, 0.155)
-    # Grip : pointes de diamant.
-    orange.picots([(-0.145, -1.05 - 0.078 * i) for i in range(14)] + [(0.135, -0.86 - 0.078 * i) for i in range(16)], 0.034, 0.119, 0.137)
-    orange.picots([(-0.13, -0.85), (-0.06, -0.85), (-0.13, -0.93), (-0.03, -0.75), (0.03, -0.75)], 0.032, 0.139, 0.155)
-    # Bague puis pommeau biseauté.
-    noir.plaque([(-0.215, B + 0.03), (0.205, B + 0.03), (0.205, B - 0.04), (-0.215, B - 0.04)], -0.135, 0.135)
-    noir.plaque([(-0.2, B), (0.19, B), (0.2, B - 0.12), (0.16, B - 0.22), (0.07, B - 0.28), (-0.05, B - 0.28), (-0.15, B - 0.22), (-0.2, B - 0.12)], -0.105, 0.105)
-    orange.deux_faces([(-0.165, B - 0.06), (0.1, B - 0.06), (0.09, B - 0.14), (0.03, B - 0.21), (-0.06, B - 0.23), (-0.13, B - 0.18), (-0.165, B - 0.11)], 0.1, 0.128)
-    noir.vis(-0.05, B - 0.125, 0.032, 0.12, 0.14)
+    # Tsuka : âme ovale rouge sombre, visible dans les losanges de la tresse.
+    H, B, L, E = -0.6, -2.2, 0.175, 0.125
+    fond.boucles([oval(L, E, z) for z in (H, -0.95, -1.3, -1.6, -1.95, B)])
+    # Tresse : deux rubans en hélices opposées, croisés au milieu de chaque face.
+    tour, demi, n = 0.36, 0.093, 12
+    for sens, ep in ((1, 1.12), (-1, 1.17)):
+        rangs = []
+        for i in range(int((H - B) / tour * n) + 1):
+            z, a = H - 0.06 - i * tour / n, math.pi / 2 + sens * 2 * math.pi * i / n
+            if z - demi < B - 0.04:
+                break
+            c, s = math.cos(a), math.sin(a)
+            rangs.append([(L * k * c, E * k * s, z + d) for k, d in ((0.96, -demi), (ep, -demi), (ep, demi), (0.96, demi))])
+        tresse.boucles(rangs)
+    # Kashira : embout arrondi du manche.
+    noir.boucles([oval(l, e, z) for l, e, z in ((0.2, 0.145, B + 0.05), (0.215, 0.155, B), (0.21, 0.15, B - 0.1), (0.16, 0.11, B - 0.17), (0.08, 0.05, B - 0.195))])
 
 
-def fourreau(corps, embouts, rouge, cyan):
-    def sec(z, l, e, dx=0.0, bg=0.0):
-        """Section à 6 pans ; bg décale en hauteur le côté tranchant (coupe en biais)."""
-        c = 0.07
-        pts = [(-l, -e * 0.45), (-l + c, -e), (l - c, -e), (l, -e * 0.45), (l, e * 0.45), (l - c, e), (-l + c, e), (-l, e * 0.45)]
-        return [(x if z + bg > -0.42 else x * FINESSE, y * 0.85, z + bg * (x + l) / (2 * l)) for x, y in pts]
-    corps.boucles([sec(z, 0.27, 0.115) for z in pas(-0.3, 3.3, 7)])
-    # Embouts coupés en biais, bouche creuse.
-    embouts.boucles([sec(-0.41, 0.31, 0.15), sec(-0.1, 0.31, 0.15), sec(0.12, 0.31, 0.15, bg=0.16)])
-    embouts.boucles([sec(2.78, 0.31, 0.15, bg=0.2), sec(3.2, 0.31, 0.15), sec(3.34, 0.29, 0.13, bg=0.12)])
-    corps.plaque([(-0.2, -0.418), (0.19, -0.418), (0.19, -0.4), (-0.2, -0.4)], -0.06, 0.06)  # fente
-    # Circuits en relief léger, sur les deux faces.
-    y0, y1 = 0.09, 0.106
-    for p in ([(-0.12, 0.2), (-0.12, 0.62), (0.0, 0.8), (0.0, 1.3), (-0.13, 1.5), (-0.13, 2.05), (-0.03, 2.2), (-0.03, 2.85)],
-              [(0.13, 0.3), (0.13, 0.68)],
-              [(0.07, 1.62), (0.07, 2.02), (0.15, 2.14), (0.15, 2.9)],
-              [(-0.17, 0.78), (-0.17, 1.22)]):
-        rouge.trait(p, 0.022, y0, y1)
-    for p in ([(-0.05, 0.22), (-0.05, 0.56), (0.07, 0.74), (0.07, 1.36), (-0.06, 1.56), (-0.06, 2.0), (0.05, 2.17), (0.05, 2.5)],
-              [(0.14, 0.86), (0.14, 1.5)],
-              [(-0.17, 1.66), (-0.17, 2.1), (-0.11, 2.2), (-0.11, 2.86)]):
-        cyan.trait(p, 0.022, y0, y1)
+def fourreau(corps, embouts, cordon):
+    """Saya : bois laqué noir, bouche et bout arrondis, cordon noué près de la bouche."""
+    def sec(l, e, z):
+        return [(x * (1 if z > -0.42 else FINESSE), y, z) for x, y, _ in oval(l, e, z, 14, 3.0)]
+    corps.boucles([sec(0.272, 0.102, z) for z in pas(-0.3, 3.24, 8)])
+    embouts.boucles([sec(l, e, z) for l, e, z in ((0.3, 0.12, -0.415), (0.31, 0.127, -0.38), (0.31, 0.127, -0.22), (0.285, 0.112, -0.19))])
+    embouts.boucles([sec(l, e, z) for l, e, z in ((0.285, 0.112, 2.96), (0.3, 0.122, 3.0), (0.3, 0.122, 3.22), (0.27, 0.1, 3.32), (0.18, 0.06, 3.37))])
+    corps.plaque([(-0.24, -0.422), (0.23, -0.422), (0.23, -0.4), (-0.24, -0.4)], -0.07, 0.07)  # fente
+    # Kurigata : passant du cordon, puis quatre tours de cordon.
+    embouts.boucles([[(x, y, z) for y, z in ((-0.045, 0.3), (0.045, 0.3), (0.045, 0.46), (-0.045, 0.46))] for x in (0.24, 0.36)])
+    for z in (0.12, 0.2, 0.56, 0.64):
+        cordon.boucles([sec(0.262, 0.095, z - 0.027), sec(0.295, 0.118, z - 0.02), sec(0.295, 0.118, z + 0.02), sec(0.262, 0.095, z + 0.027)])
 
 
 def construire():
@@ -244,20 +222,20 @@ def construire():
         bpy.data.meshes.remove(me)
     mats = {
         "Noir": matiere("KT_noir", (30, 31, 38), 0.8, 0.38),
-        "Orange": matiere("KT_orange", (232, 78, 28), 0.1, 0.55),
+        "Tresse": matiere("KT_tresse", (26, 26, 32), 0, 0.85),
+        "Fond": matiere("KT_fond", (120, 16, 26), 0, 0.6),
+        "Cordon": matiere("KT_cordon", (120, 16, 26), 0, 0.8),
         "Neon": matiere("KT_neon", (255, 16, 26), 0, 0.4, 3.0),
         "Coeur": matiere("KT_coeur", (255, 205, 195), 0, 0.4, 3.0),
         "Halo": matiere("KT_halo", (255, 20, 30), 0, 1, 1.2, 0.16),
         "Corps": matiere("KT_laque", (14, 14, 20), 0.3, 0.16),
         "Embouts": matiere("KT_embouts", (40, 42, 52), 0.7, 0.4),
-        "Rouge": matiere("KT_rouge", (255, 30, 45), 0, 0.4, 2.0),
-        "Cyan": matiere("KT_cyan", (92, 225, 255), 0, 0.4, 1.5),
     }
-    k = {n: Piece("Katana_" + n) for n in ("Noir", "Orange", "Neon", "Coeur", "Halo")}
-    f = {n: Piece("Fourreau_" + n) for n in ("Corps", "Embouts", "Rouge", "Cyan")}
+    k = {n: Piece("Katana_" + n) for n in ("Noir", "Tresse", "Fond", "Neon", "Coeur", "Halo")}
+    f = {n: Piece("Fourreau_" + n) for n in ("Corps", "Embouts", "Cordon")}
     lame(k["Noir"], k["Neon"], k["Coeur"], k["Halo"])
-    manche(k["Noir"], k["Orange"])
-    fourreau(f["Corps"], f["Embouts"], f["Rouge"], f["Cyan"])
+    manche(k["Noir"], k["Tresse"], k["Fond"])
+    fourreau(f["Corps"], f["Embouts"], f["Cordon"])
     obs = [p.finir(scene, mats[n]) for d in (k, f) for n, p in d.items()]
     for ob in obs:
         if ob.name.startswith("Fourreau_"):
