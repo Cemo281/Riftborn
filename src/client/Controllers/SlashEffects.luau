@@ -12,6 +12,7 @@
 	   derrière elle (flou de vitesse) et de petites lueurs se détachent de la pointe.
 	3. Sol : bouffée de poussière qui part sur les côtés et onde qui s'élargit.
 	Le dernier coup du combo est plus grand ; pour le joueur lui-même, la caméra s'ouvre brièvement.
+	Une arme simple (look.rich = false dans Data/Swings) n'a qu'une traînée mate et la poussière du coup final.
 	SwordAnimations appelle start() pendant la fenêtre de traînée de chaque coup.
 ]]
 
@@ -20,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Swings = require(ReplicatedStorage.Shared.Data.Swings)
 local Vfx = require(ReplicatedStorage.Shared.Data.Vfx)
 
 local SlashEffects = {}
@@ -28,8 +30,7 @@ local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local COLORS = Vfx.colors
 
 -- Croissant, en studs le long de la lame à partir de la pointe.
-local CRESCENT_CENTER = 1.0 -- centre de la bande du croissant, au-delà de la pointe
-local CRESCENT_WIDTH = 3.0 -- largeur au milieu du coup
+-- (centre et largeur : look.center et look.width)
 local GLOW_EXTRA = 0.8 -- la lueur déborde de chaque côté du cœur
 local WIND_OFFSET = 1.0 -- filets de vent : au-delà du bord extérieur
 local WIND_WIDTH = 1.6
@@ -124,7 +125,7 @@ local function makeGhost(handle: BasePart): BasePart
 	return ghost
 end
 
-local function getBlade(handle: BasePart): Blade
+local function getBlade(handle: BasePart, look: Swings.Look): Blade
 	local existing = blades[handle]
 	if existing then
 		return existing
@@ -152,20 +153,20 @@ local function getBlade(handle: BasePart): Blade
 	glow.trail.Lifetime = 0.3
 	glow.trail.LightEmission = 1
 
-	-- Cœur : blanc plein (sans texture), le plus visible.
-	local core = newBand(handle, "SlashCore", "")
-	core.trail.Color = ColorSequence.new(COLORS.core, COLORS.glow:Lerp(COLORS.core, 0.6))
+	-- Cœur : plein et blanc pour une belle arme, voile doux aux bords pour une arme simple.
+	local core = newBand(handle, "SlashCore", if look.rich then "" else "slashGlow")
+	core.trail.Color = ColorSequence.new(look.color, COLORS.glow:Lerp(look.color, 0.6))
 	core.trail.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.6, 0.3),
+		NumberSequenceKeypoint.new(0, look.transparency),
+		NumberSequenceKeypoint.new(0.6, look.transparency + (1 - look.transparency) * 0.3),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	core.trail.WidthScale = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(1, 0.25),
 	})
-	core.trail.Lifetime = 0.22
-	core.trail.LightEmission = 1
+	core.trail.Lifetime = look.lifetime
+	core.trail.LightEmission = if look.rich then 1 else 0.3
 
 	-- Filets de vitesse : par-dessus le cœur, un peu plus longs à s'effacer.
 	local lines = newBand(handle, "SlashLines", "slashTrail")
@@ -235,8 +236,10 @@ local function getBlade(handle: BasePart): Blade
 	motes.Parent = tip
 
 	local ghosts = {}
-	for _ in GHOST_DELAYS do
-		table.insert(ghosts, makeGhost(handle))
+	if look.rich then
+		for _ in GHOST_DELAYS do
+			table.insert(ghosts, makeGhost(handle))
+		end
 	end
 
 	local blade: Blade = {
@@ -269,9 +272,10 @@ local function placeBand(blade: Blade, band: Band, from: number, to: number)
 	band.a1.Position = blade.axis * to
 end
 
-local function setTrails(blade: Blade, on: boolean)
-	blade.glow.trail.Enabled = on
+local function setTrails(blade: Blade, on: boolean, rich: boolean)
 	blade.core.trail.Enabled = on
+	on = on and rich
+	blade.glow.trail.Enabled = on
 	blade.lines.trail.Enabled = on
 	blade.wind.trail.Enabled = on
 	blade.motes.Enabled = on
@@ -337,7 +341,8 @@ local function getGroundEffects(): (Attachment, ParticleEmitter, ParticleEmitter
 	return attachment, dust, wave
 end
 
-local function groundBurst(character: Model, scale: number)
+-- `ahead` : distance devant le personnage (là où la pointe touche le sol).
+function SlashEffects.groundBurst(character: Model, scale: number, ahead: number?)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
 		return
@@ -345,7 +350,8 @@ local function groundBurst(character: Model, scale: number)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
-	local hit = workspace:Raycast(root.Position, Vector3.new(0, -GROUND_RAY, 0), params)
+	local origin = (root.CFrame * CFrame.new(0, 0, -(ahead or 0))).Position
+	local hit = workspace:Raycast(origin, Vector3.new(0, -GROUND_RAY, 0), params)
 	if not hit then
 		return -- en l'air : rien au sol
 	end
@@ -407,18 +413,18 @@ end
 
 -- Allume les effets de l'épée `tool` portée par `character` pendant `duration` secondes.
 -- isFinisher : dernier coup du combo, effets plus grands.
-function SlashEffects.start(character: Model, tool: Tool, duration: number, isFinisher: boolean?)
+function SlashEffects.start(character: Model, tool: Tool, duration: number, isFinisher: boolean, look: Swings.Look)
 	local handle = tool:FindFirstChild("Handle")
 	if not (handle and handle:IsA("BasePart")) or duration <= 0 then
 		return
 	end
-	local blade = getBlade(handle)
+	local blade = getBlade(handle, look)
 	blade.token += 1
 	local token = blade.token
 	local scale = if isFinisher then FINISHER_SCALE else 1
 
-	local center = blade.tipOffset + CRESCENT_CENTER * scale
-	local maxWidth = CRESCENT_WIDTH * scale
+	local center = blade.tipOffset + look.center * scale
+	local maxWidth = look.width * scale
 	local function placeAll(progress: number)
 		-- Largeur en cloche : nulle au début et à la fin du coup, pleine un peu avant le milieu.
 		local p = math.clamp(progress, 0, 1)
@@ -432,9 +438,11 @@ function SlashEffects.start(character: Model, tool: Tool, duration: number, isFi
 	end
 
 	placeAll(0)
-	blade.glint:Emit(1)
-	setTrails(blade, true)
-	groundBurst(character, scale)
+	setTrails(blade, true, look.rich)
+	if look.rich then
+		blade.glint:Emit(1)
+		SlashEffects.groundBurst(character, scale)
+	end
 	if isFinisher and character == Players.LocalPlayer.Character then
 		fovKick()
 	end
@@ -454,7 +462,7 @@ function SlashEffects.start(character: Model, tool: Tool, duration: number, isFi
 		if not ended and elapsed >= duration then
 			ended = true
 			placeAll(1)
-			setTrails(blade, false)
+			setTrails(blade, false, look.rich)
 		elseif not ended then
 			placeAll(elapsed / duration)
 		end

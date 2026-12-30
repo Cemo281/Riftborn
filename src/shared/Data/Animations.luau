@@ -26,10 +26,12 @@ local Animations = {
 
 	-- T2b.11 : combo d'épée (un coup par entrée, dans l'ordre du combo)
 	Combat = {
-		swing1 = "rbxassetid://82376549741853", -- R6 : "rbxassetid://91109047696981"
-		swing2 = "rbxassetid://111338600170155", -- R6 : "rbxassetid://109814499776728"
-		swing3 = "rbxassetid://131543511557710", -- R6 : "rbxassetid://108290980207877"
-		swing4 = "rbxassetid://89001749403105", -- R6 : "rbxassetid://71511660352271"
+		-- Épée émoussée, faite directement en R15 (tools/combo_epee_r15.py). Avant : 82376549741853,
+		-- 111338600170155, 131543511557710, 89001749403105 (converties du R6).
+		swing1 = "rbxassetid://77090069950082",
+		swing2 = "rbxassetid://115977032747349",
+		swing3 = "rbxassetid://99689001068189",
+		swing4 = "rbxassetid://122324059788129",
 		stance = "rbxassetid://134530461721888", -- garde, épée en main ; avant : "rbxassetid://107788052334535" ; R6 : "rbxassetid://121339130297209"
 	},
 

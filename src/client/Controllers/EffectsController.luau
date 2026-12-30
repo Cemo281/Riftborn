@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 
 local Fists = require(ReplicatedStorage.Shared.Data.Fists)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Swings = require(ReplicatedStorage.Shared.Data.Swings)
 local Vfx = require(ReplicatedStorage.Shared.Data.Vfx)
 local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
 
@@ -62,6 +63,7 @@ local EffectsController = {}
 
 local impactAttachment: Attachment
 local sparkEmitter: ParticleEmitter
+local dustEmitter: ParticleEmitter
 local flashEmitter: ParticleEmitter
 local starEmitter: ParticleEmitter
 local cutEmitter: ParticleEmitter
@@ -205,6 +207,19 @@ local function createImpactEffects()
 	sparkEmitter.Drag = 7
 	sparkEmitter.Acceleration = Vector3.new(0, -35, 0)
 
+	-- Poussière : choc sourd d'une arme émoussée.
+	dustEmitter = newEmitter("Dust", "rbxasset://textures/particles/smoke_main.dds")
+	dustEmitter.Color = ColorSequence.new(COLORS.dust)
+	dustEmitter.LightEmission = 0.2
+	dustEmitter.LightInfluence = 1
+	dustEmitter.Size = NumberSequence.new(0.8, 2.6)
+	dustEmitter.Transparency = NumberSequence.new(0.45, 1)
+	dustEmitter.Lifetime = NumberRange.new(0.25, 0.45)
+	dustEmitter.Speed = NumberRange.new(5, 11)
+	dustEmitter.SpreadAngle = Vector2.new(180, 180)
+	dustEmitter.Drag = 5
+	dustEmitter.Rotation = NumberRange.new(0, 360)
+
 	-- Éclaircissement bref de l'écran au coup final.
 	screenFlash = Instance.new("ColorCorrectionEffect")
 	screenFlash.Name = "ImpactFlash"
@@ -218,9 +233,32 @@ local function createImpactEffects()
 	impactSound.Parent = SoundService
 end
 
+-- Couleurs et son de l'arme en main (nil : poings, ou arme sans réglage).
+local function currentLook(): Swings.Look?
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	local set = tool and Swings[tool:GetAttribute("WeaponId") :: string]
+	return set and set.look
+end
+
 local function emitImpact(position: Vector3, isFinisher: boolean)
+	local look = currentLook()
+	local spark = if look then look.spark else COLORS.spark
+	local sparks = if isFinisher then FINISHER_SPARK_COUNT else SPARK_COUNT
 	impactAttachment.WorldPosition = position + Vector3.new(0, IMPACT_HEIGHT, 0)
 	local scale = if isFinisher then FINISHER_SCALE else 1
+	if look and not look.cut then
+		-- Arme émoussée : elle cogne, elle ne tranche pas. Moitié moins d'étincelles, et de la poussière.
+		sparkEmitter.Color = ColorSequence.new(spark)
+		sparkEmitter:Emit(sparks // 2)
+		dustEmitter:Emit(if isFinisher then 10 else 5)
+		if isFinisher then
+			ringEmitter:Emit(1)
+		end
+		return
+	end
+	sparkEmitter.Color = ColorSequence.new(COLORS.core, spark)
+	sparkEmitter:Emit(sparks)
 	flashEmitter:Emit(1)
 	starEmitter.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 3 * scale),
@@ -228,7 +266,6 @@ local function emitImpact(position: Vector3, isFinisher: boolean)
 	})
 	starEmitter:Emit(1)
 	ringEmitter:Emit(if isFinisher then 2 else 1)
-	sparkEmitter:Emit(if isFinisher then FINISHER_SPARK_COUNT else SPARK_COUNT)
 	-- Entaille en diagonale (sens au hasard) ; au coup final, une deuxième qui la croise.
 	local angle = (if math.random() < 0.5 then 1 else -1) * math.random(25, 55)
 	cutEmitter.Rotation = NumberRange.new(angle)
@@ -252,7 +289,11 @@ end
 
 local function playImpactSound(isFinisher: boolean)
 	-- Plus grave au coup final ; légère variation pour ne pas lasser.
-	impactSound.PlaybackSpeed = (if isFinisher then 1.1 else 1.5) + (math.random() - 0.5) * 0.15
+	local look = currentLook()
+	impactSound.SoundId = if look then look.impactSound else IMPACT_SOUND_ID
+	impactSound.Volume = if look then look.impactVolume else IMPACT_VOLUME
+	local base = if look then 1.1 else 1.5
+	impactSound.PlaybackSpeed = (if isFinisher then base - 0.3 else base) + (math.random() - 0.5) * 0.15
 	SoundService:PlayLocalSound(impactSound)
 end
 

@@ -181,6 +181,14 @@ local function onAttackRequest(player: Player)
 	if typeof(strength) == "number" and strength > 0 then
 		damage *= strength
 	end
+
+	-- Les dégâts tombent quand la lame arrive, pas au clic. Mort ou arme rangée entre-temps : rien.
+	if hit.delay then
+		task.wait(hit.delay)
+		if humanoid.Health <= 0 or not root.Parent or character:FindFirstChildOfClass("Tool") ~= tool then
+			return
+		end
+	end
 	for _, target in findTargets(character, root, weapon.range) do
 		CombatService.damageHumanoid(target, damage)
 		applyKnockback(target, root.Position, hit.knockback)

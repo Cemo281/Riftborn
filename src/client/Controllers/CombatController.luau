@@ -2,7 +2,7 @@
 --[[
 	CombatController
 
-	Envoie la demande d'attaque au clic, joue l'animation du coup du combo (SwordAnimations)
+	Envoie la demande d'attaque au clic, joue le coup du combo (SwordAnimations)
 	et pousse le personnage vers l'avant. Sans outil en main, les coups de poing (FistCombat) prennent le relais.
 	Ne calcule aucun dégât : le serveur suit lui-même le combo.
 ]]
@@ -23,26 +23,10 @@ local player = Players.LocalPlayer
 
 local CombatController = {}
 
--- Un coup du combo vu par le client : son, tour sur soi-même, et l'animation de Roblox
--- (script « Animate ») gardée tant que le coup n'a pas sa propre animation publiée.
-type SwingStyle = { toolanim: string, sound: string, spin: boolean }
-
--- Les 4 coups du combo (l'animation fait elle-même tourner le corps).
-local SWING_STYLES: { SwingStyle } = {
-	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
-	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
-	{ toolanim = "Slash", sound = "SwordSlash", spin = false },
-	{ toolanim = "Lunge", sound = "SwordLunge", spin = false },
-}
-
--- Élan vers l'avant à chaque coup (studs), plus grand au coup final.
-local LUNGE_DISTANCE = 2.2
-local FINISHER_LUNGE_DISTANCE = 3.5
 -- Mains nues : l'animation fait déjà un pas, on pousse à peine.
 local PUNCH_LUNGE_DISTANCE = 0.5
 local PUNCH_FINISHER_LUNGE_DISTANCE = 0.8
-local LUNGE_DURATION = 0.12 -- secondes
-local SPIN_DURATION = 0.25 -- secondes pour le tour complet du coup final
+local PUNCH_LUNGE_DURATION = 0.12 -- secondes
 -- Rayon du corps pour les murs : l'élan s'arrête avant de toucher un obstacle.
 local BODY_RADIUS = 1.2
 
@@ -51,90 +35,44 @@ local lastAttack = 0
 local comboWeapon: Types.WeaponConfig? = nil -- arme du combo en cours
 local comboIndex = 0 -- dernier coup joué (le serveur garde son propre compte)
 
--- Animation et son du coup. Sans animation à nous, le script « Animate » du personnage
--- (fourni par Roblox) joue la sienne quand il voit une valeur « toolanim » dans l'outil.
-local function playSwing(tool: Tool, style: SwingStyle, index: number)
-	local character = player.Character
-	if not (character and SwordAnimations.play(character, index)) then
-		local anim = Instance.new("StringValue")
-		anim.Name = "toolanim"
-		anim.Value = style.toolanim
-		anim.Parent = tool
-	end
-
-	local handle = tool:FindFirstChild("Handle")
-	local sound = handle and handle:FindFirstChild(style.sound)
-	if sound and sound:IsA("Sound") then
-		sound:Play()
-	end
-end
-
--- Pousse le personnage vers l'avant (et le fait tourner au coup final).
+-- Pousse le personnage vers l'avant pendant `duration` secondes, après `delay` secondes.
 -- Le client possède la physique de son personnage : le mouvement est répliqué aux autres.
-local function lunge(distance: number, spin: boolean)
+local function lunge(distance: number, duration: number, delay: number?)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not (character and humanoid and root and root:IsA("BasePart")) then
 		return
 	end
-
-	local look = root.CFrame.LookVector
-	local forward = Vector3.new(look.X, 0, look.Z)
-	if forward.Magnitude < 0.01 then
-		return
-	end
-	forward = forward.Unit
-	local startYaw = CFrame.lookAt(Vector3.zero, forward)
-
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
 
-	local duration = if spin then math.max(LUNGE_DURATION, SPIN_DURATION) else LUNGE_DURATION
-	local moved = 0
-	local blocked = false
-	local elapsed = 0
-	if spin then
-		humanoid.AutoRotate = false -- sinon l'Humanoid remet le personnage face à la marche
-	end
-
+	local elapsed = -(delay or 0)
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function(dt)
-		elapsed = math.min(elapsed + dt, duration)
+		local before = math.clamp(elapsed / duration, 0, 1)
+		elapsed += dt
+		local progress = math.clamp(elapsed / duration, 0, 1)
 		if not root.Parent or humanoid.Health <= 0 then
 			connection:Disconnect()
-			humanoid.AutoRotate = true
 			return
 		end
-
-		-- Avance : on vérifie d'abord qu'aucun mur n'est devant (on ne traverse rien).
-		local position = root.Position
-		if not blocked and moved < distance then
-			local step = math.min(distance * math.min(elapsed / LUNGE_DURATION, 1) - moved, distance - moved)
-			if step > 0 then
-				local hit = workspace:Spherecast(position, BODY_RADIUS, forward * (step + 0.1), params)
-				if hit then
-					blocked = true
-					step = math.max(hit.Distance - 0.1, 0)
-				end
-				position += forward * step
-				moved += step
+		local look = root.CFrame.LookVector
+		local forward = Vector3.new(look.X, 0, look.Z)
+		local step = distance * (progress - before)
+		if step > 0 and forward.Magnitude > 0.01 then
+			forward = forward.Unit
+			-- On vérifie d'abord qu'aucun mur n'est devant (on ne traverse rien).
+			local hit = workspace:Spherecast(root.Position, BODY_RADIUS, forward * (step + 0.1), params)
+			if hit then
+				step = math.max(hit.Distance - 0.1, 0)
+				progress = 1
 			end
+			root.CFrame += forward * step
 		end
-
-		-- Orientation : face à l'avant, ou un tour complet pendant le coup final.
-		local rotation = startYaw
-		if spin and elapsed < duration then
-			rotation = startYaw * CFrame.Angles(0, -2 * math.pi * (elapsed / duration), 0)
-		end
-		if spin or moved > 0 then
-			root.CFrame = CFrame.new(position) * rotation
-		end
-
-		if elapsed >= duration then
+		if progress >= 1 then
 			connection:Disconnect()
-			humanoid.AutoRotate = true
 		end
 	end)
 end
@@ -172,7 +110,7 @@ local function punch()
 	local index = tryAttack(weapon)
 	if index then
 		FistCombat.play(character, index)
-		lunge(if index == #weapon.combo then PUNCH_FINISHER_LUNGE_DISTANCE else PUNCH_LUNGE_DISTANCE, false)
+		lunge(if index == #weapon.combo then PUNCH_FINISHER_LUNGE_DISTANCE else PUNCH_LUNGE_DISTANCE, PUNCH_LUNGE_DURATION)
 	end
 end
 
@@ -195,19 +133,14 @@ local function hookTool(child: Instance)
 	-- Activated : le joueur clique (ou touche l'écran) avec l'arme en main.
 	local tool = child :: Tool
 	tool.Activated:Connect(function()
-		local weapon = Weapons[tool:GetAttribute("WeaponId") :: string]
-		if not weapon then
-			return
+		local weaponId = tool:GetAttribute("WeaponId") :: string
+		local weapon = Weapons[weaponId]
+		local index = weapon and tryAttack(weapon)
+		local character = player.Character
+		local swing = index and character and SwordAnimations.play(character, weaponId, index)
+		if swing then
+			lunge(swing.lunge.distance, swing.lunge.duration, swing.lunge.delay)
 		end
-		local index = tryAttack(weapon)
-		if not index then
-			return
-		end
-		local swingIndex = (index - 1) % #SWING_STYLES + 1
-		local style = SWING_STYLES[swingIndex]
-		local isFinisher = index == #weapon.combo
-		playSwing(tool, style, swingIndex)
-		lunge(if isFinisher then FINISHER_LUNGE_DISTANCE else LUNGE_DISTANCE, style.spin)
 	end)
 end
 
@@ -219,7 +152,10 @@ end
 local function updateStance(character: Model)
 	local armed = false
 	for _, child in character:GetChildren() do
-		armed = armed or isWeapon(child)
+		if isWeapon(child) then
+			armed = true
+			SwordAnimations.prepare(character, child:GetAttribute("WeaponId") :: string)
+		end
 	end
 	SwordAnimations.setStance(character, armed)
 end

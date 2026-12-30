@@ -108,7 +108,7 @@ end
 
 -- Secoue la caméra du joueur local si `character` est le sien (décalage de caméra du Humanoid, qui s'amortit).
 local shakeToken = 0
-local function shake(character: Model, strength: number, duration: number)
+function PackEffects.shake(character: Model, strength: number, duration: number)
 	if character ~= Players.LocalPlayer.Character then
 		return
 	end
@@ -239,7 +239,7 @@ function PackEffects.rise(character: Model, tool: Tool, duration: number)
 		end
 		part.Parent = workspace
 		burst(part, part)
-		shake(character, RISE_SHAKE, RISE_SHAKE_TIME)
+		PackEffects.shake(character, RISE_SHAKE, RISE_SHAKE_TIME)
 	end)
 end
 
@@ -268,7 +268,7 @@ function PackEffects.slam(character: Model)
 	shock.CFrame = yaw * crush.CFrame.Rotation
 	shock.Parent = workspace
 	burst(shock, shock)
-	shake(character, SLAM_SHAKE, SLAM_SHAKE_TIME)
+	PackEffects.shake(character, SLAM_SHAKE, SLAM_SHAKE_TIME)
 
 	if big and big:IsA("Attachment") then
 		local part = holder(yaw + Vector3.new(0, 0.5, 0))

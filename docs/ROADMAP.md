@@ -257,6 +257,8 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 >
 > T2b.14 — Marche, marche à l'épée et garde refaites en R15, publiées, testées en Play. Ressenti à valider.
 
+> T2b.15 — Épée émoussée : combo, sons et effets en jeu, testés en Play. Restent le modèle et la validation.
+
 > T2c.29j — Ciel peint du Nexus et course V5 publiée, testés en Play.
 
 > T2c.29k — Déchetterie visitable : portique, hall et Kuzu à qui parler, testés en Play. La vente attend le butin et l'inventaire.

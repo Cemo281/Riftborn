@@ -19,6 +19,7 @@ export type RarityConfig = {
 export type ComboHit = {
 	damage: number, -- multiplicateur des dégâts de base (1 = normal)
 	knockback: number, -- vitesse du recul de l'ennemi, en studs/s (0 = pas de recul)
+	delay: number?, -- secondes entre la demande et les dégâts : le temps que la lame arrive (0 par défaut)
 }
 
 export type WeaponConfig = {

@@ -7,7 +7,7 @@ Les poses sont décrites dans le repère du personnage (avant = -Z, droite = +X,
 Les directions sont interpolées image par image le long d'un arc (vrai geste circulaire, pas un raccourci).
 Les jambes sont placées ensuite pour que les deux pieds restent au sol.
 
-Usage : python tools/epee_combo.py <sortie poses.json>  puis  python tools/epee_video_clips.py <poses.json> src/client/Controllers/SwordAnimations.luau
+Ancien combo R6, gardé comme exemple de méthode : le combo en jeu vient de tools/combo_epee_r15.py.
 """
 import json, sys
 import numpy as np

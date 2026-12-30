@@ -10,7 +10,7 @@ souhaitée du bras ; le bras est ramené perpendiculaire à la lame (tools/epee_
 az 0 = devant, > 0 = à droite ; el > 0 = vers le haut. Torse : lacet > 0 = tourné vers la gauche.
 Courbes continues (PCHIP) : la vitesse vient seulement de l'écart entre les clés.
 
-Usage : python tools/epee_coup.py <poses.json>  puis  python tools/epee_video_clips.py <poses.json> src/client/Controllers/SwordAnimations.luau
+Ancien combo R6, gardé comme exemple de méthode : le combo en jeu vient de tools/combo_epee_r15.py.
 """
 import json, sys
 import numpy as np

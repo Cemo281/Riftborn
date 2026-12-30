@@ -25,17 +25,19 @@ local Weapons: { [string]: Types.WeaponConfig } = {
 		comboWindow = 0.5,
 	},
 	Epee = {
-		displayName = "Épée",
+		displayName = "Épée émoussée",
 		rarity = "Commun",
 		baseDamage = 10,
 		range = 8,
 		cooldown = 0.5,
+		-- knockback : 9 = 1,35 stud, à peu près le pas du joueur (1,4) : la cible reste à portée du coup suivant.
+		-- delay : un peu avant l'image où la lame touche (0,22 s et 0,37 s), le réseau fait le reste.
 		-- 4 coups : diagonale, arc horizontal, tranche montante, coup final abattu au sol
 		combo = {
-			{ damage = 1, knockback = 20 },
-			{ damage = 1, knockback = 20 },
-			{ damage = 1.2, knockback = 30 },
-			{ damage = 1.8, knockback = 50 }, -- coup final : plus fort, recul plus grand
+			{ damage = 1, knockback = 9, delay = 0.17 },
+			{ damage = 1, knockback = 9, delay = 0.17 },
+			{ damage = 1.2, knockback = 12, delay = 0.17 },
+			{ damage = 1.8, knockback = 50, delay = 0.32 }, -- coup final : plus fort, recul plus grand
 		},
 		comboWindow = 0.6,
 	},
