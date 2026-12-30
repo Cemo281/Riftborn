@@ -86,9 +86,15 @@ class Piece:
                 j = (i + 1) % n
                 self.bm.faces.new((a[i], a[j], b[j], b[i]))
 
-    def finir(self, scene, mat):
+    def finir(self, scene, mat, lisse=None):
+        """lisse : angle (degrés) sous lequel deux faces se fondent en un arrondi."""
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
+        if lisse:
+            for f in self.bm.faces:
+                f.smooth = True
+            for a in self.bm.edges:
+                a.smooth = len(a.link_faces) == 2 and a.calc_face_angle(0) < math.radians(lisse)
         me = bpy.data.meshes.new(self.nom)
         self.bm.to_mesh(me)
         self.bm.free()
@@ -203,15 +209,15 @@ def manche(noir, tresse, fond):
 def fourreau(corps, embouts, cordon):
     """Saya : bois laqué noir, bouche et bout arrondis, cordon noué près de la bouche."""
     def sec(l, e, z):
-        return [(x * (1 if z > -0.42 else FINESSE), y, z) for x, y, _ in oval(l, e, z, 14, 3.0)]
-    corps.boucles([sec(0.272, 0.102, z) for z in pas(-0.3, 3.24, 8)])
-    embouts.boucles([sec(l, e, z) for l, e, z in ((0.3, 0.12, -0.415), (0.31, 0.127, -0.38), (0.31, 0.127, -0.22), (0.285, 0.112, -0.19))])
-    embouts.boucles([sec(l, e, z) for l, e, z in ((0.285, 0.112, 2.96), (0.3, 0.122, 3.0), (0.3, 0.122, 3.22), (0.27, 0.1, 3.32), (0.18, 0.06, 3.37))])
+        return [(x * (1 if z > -0.42 else FINESSE), y, z) for x, y, _ in oval(l, e, z, 24, 2.4)]
+    corps.boucles([sec(0.285, 0.112, z) for z in pas(-0.3, 3.24, 10)])
+    embouts.boucles([sec(l, e, z) for l, e, z in ((0.3, 0.125, -0.415), (0.315, 0.136, -0.39), (0.315, 0.136, -0.22), (0.3, 0.124, -0.19), (0.28, 0.108, -0.185))])
+    embouts.boucles([sec(l, e, z) for l, e, z in ((0.28, 0.108, 2.955), (0.3, 0.124, 2.96), (0.315, 0.134, 2.99), (0.315, 0.134, 3.2), (0.3, 0.122, 3.28), (0.255, 0.098, 3.34), (0.17, 0.06, 3.375), (0.07, 0.022, 3.385))])
     corps.plaque([(-0.24, -0.422), (0.23, -0.422), (0.23, -0.4), (-0.24, -0.4)], -0.07, 0.07)  # fente
     # Kurigata : passant du cordon, puis quatre tours de cordon.
     embouts.boucles([[(x, y, z) for y, z in ((-0.045, 0.3), (0.045, 0.3), (0.045, 0.46), (-0.045, 0.46))] for x in (0.24, 0.36)])
     for z in (0.12, 0.2, 0.56, 0.64):
-        cordon.boucles([sec(0.262, 0.095, z - 0.027), sec(0.295, 0.118, z - 0.02), sec(0.295, 0.118, z + 0.02), sec(0.262, 0.095, z + 0.027)])
+        cordon.boucles([sec(0.275, 0.105, z - 0.027), sec(0.303, 0.126, z - 0.014), sec(0.303, 0.126, z + 0.014), sec(0.275, 0.105, z + 0.027)])
 
 
 def construire():
@@ -228,15 +234,15 @@ def construire():
         "Neon": matiere("KT_neon", (255, 16, 26), 0, 0.4, 3.0),
         "Coeur": matiere("KT_coeur", (255, 205, 195), 0, 0.4, 3.0),
         "Halo": matiere("KT_halo", (255, 20, 30), 0, 1, 1.2, 0.16),
-        "Corps": matiere("KT_laque", (14, 14, 20), 0.3, 0.16),
-        "Embouts": matiere("KT_embouts", (40, 42, 52), 0.7, 0.4),
+        "Corps": matiere("KT_laque", (17, 17, 22), 0, 0.62),
+        "Embouts": matiere("KT_embouts", (30, 31, 38), 0.3, 0.6),
     }
     k = {n: Piece("Katana_" + n) for n in ("Noir", "Tresse", "Fond", "Neon", "Coeur", "Halo")}
     f = {n: Piece("Fourreau_" + n) for n in ("Corps", "Embouts", "Cordon")}
     lame(k["Noir"], k["Neon"], k["Coeur"], k["Halo"])
     manche(k["Noir"], k["Tresse"], k["Fond"])
     fourreau(f["Corps"], f["Embouts"], f["Cordon"])
-    obs = [p.finir(scene, mats[n]) for d in (k, f) for n, p in d.items()]
+    obs = [p.finir(scene, mats[n], 40 if d is f or n in ("Tresse", "Fond") else None) for d in (k, f) for n, p in d.items()]
     for ob in obs:
         if ob.name.startswith("Fourreau_"):
             ob.location.x = 1.1  # à côté pour la présentation ; à 0, la lame est rangée dedans
