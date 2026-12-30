@@ -280,13 +280,14 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Testé en Play : 16 studs/s, un pied au sol à chaque image, passages marche ↔ épée ↔ garde ↔ combo. Le pied posé recule à 10,7 studs/s : il glisse encore un peu.
   - Retouche (2026-12-30) : poses validées par le développeur ; bassin et buste ont maintenant le même balancement (un seul bloc). 3 animations republiées, vérifiées sur le personnage en jeu. Même correction pour la course (sprint V6, `tools/sprint_r15_v6.py`), testée en Play à 24 studs/s.
 
-- [ ] **T2b.15 : Épée émoussée, première arme**
+- [x] **T2b.15 : Épée émoussée, première arme**
   - Scripts : `Data/Swings` (nouveau : coups, élan, traînée, sons et aspect par arme), `SwordAnimations` (réécrit), `CombatController`, `SlashEffects`, `PackEffects`, `EffectsController`, `CombatService`, `Weapons`, `Types`
   - Fait (2026-12-30) : combo de 4 coups refait en R15 (`tools/combo_epee_r15.py`), validé par le développeur sur vidéo et publié ; 6 sons créés (`tools/sons_epee.py`) et publiés ; effets sobres (traînée mate, étincelles, poussière, choc au sol).
   - Les dégâts tombent quand la lame arrive (`delay`), plus au clic. Recul des coups 1 à 3 réduit (20 / 20 / 30 → 9 / 9 / 12) : avant, le coup 3 ne touchait pas.
   - Katana et Lance prennent les coups, les sons et les effets de l'épée en attendant les leurs.
   - Testé en Play : 4 clics → 4 coups, dégâts 10 / 10 / 12 / 18, poings toujours en état, aucune erreur de script.
-  - Reste : modèle de l'épée émoussée (choisi par le développeur), validation des effets et des sons.
+  - Modèle : asset 14625936515 choisi par le développeur, nettoyé par liste blanche (17 pièces gardées, 1 script supprimé), réduit à 67 % pour garder l'allonge de l'animation, soudé à un `Handle` invisible dans `ServerStorage.WeaponModels.Epee`. Pointe toujours au-dessus du sol pendant les 4 coups.
+  - Effets et sons validés par le développeur (2026-12-30).
 
 - [ ] **T2b.8 : Validation du ressenti**
   - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers
