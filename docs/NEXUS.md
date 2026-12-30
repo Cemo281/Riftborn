@@ -146,6 +146,7 @@ Modifier `tools/map/plan_nexus.py` puis lancer `python tools/map/plan_nexus.py` 
 - Enseigne holographique géante au-dessus de la terrasse : **PORTES DES FAILLES**.
 
 > **Règle (développeur, 2026-12-09) : les bâtiments du Nexus ne se visitent pas.** Seul l'**accueil** sert au jeu (le `Comptoir` où l'on passe commande, avec l'invite F). Tout le reste est **visuel** : pas d'intérieur où marcher, portes et vitrines fermées (collisions), et l'intérieur visible n'est qu'un décor peu profond (2 à 4 studs derrière le verre ou la porte), juste ce qu'on voit depuis la rue. On ne dépense pas de triangles dans ce qu'on ne voit pas.
+> **Exception (développeur, 2026-12-30) : la déchetterie se visite** (§ 5.5). On y entre pour parler à Kuzu.
 
 ### 5.3 Forge (ouest) : la fonderie **TETSU FORGE** (revu le 2026-12-09)
 > Remplace la halle ouverte au foyer bleu (ancienne idée « plateforme »). Demande du développeur : un style **usine cyberpunk / forge**, aussi imposant que le konbini.
@@ -193,6 +194,14 @@ Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `doc
 **Police NÉON et enseignes (FAIT le 2026-12-09, T2c.15)** : glyphes dans `tools/police_neon.py` (lignes médianes sur grille 7 × 10, trait de 2 ; le tube suit le contour de la lettre épaisse, coins en pans coupés, une coupure aux électrodes par boucle, inclinaison 0,14). Sortie : planche PNG et `neon_glyphes.json`, lu par `tools/blender_enseignes.py` (tubes à 6 faces sans bouchons, électrodes sombres, supports ajourés). Fichier Blender : `Riftborn-modeles\nexus\enseignes\`. Asset 74981436333360 (arrivé à l'échelle 79,34 et tourné : recalé sur les centres des pièces notés dans `enseignes.json`). `Enseigne_Nom` 25,8 × 4,47 (support en `#565E70` pour qu'il se lise de nuit), `Enseigne_Kana` 3,46 × 12,44 (équerres côté −X Roblox), `Picto_Ramen` 4,16 × 3,79. Pour une nouvelle enseigne : ajouter le texte dans `blender_enseignes.py` (`tubes_ligne` ou `tubes_colonne`), et les lettres manquantes au dict `G` de `police_neon.py`.
 
 ### 5.5 Déchetterie (sud-est)
+> **Depuis le 2026-12-30 (T2c.29k), la cour se visite.** Ce bloc remplace, plus bas, tout ce qui parle de la guérite, du portail nord et du Comptoir en façade.
+> - **Lieu** : portique KUZU YARD dans l'axe de la Grand-Rue, allée libre (x −7 à 7), grue et grand tas d'un côté, broyeur et tapis de l'autre, hall « RACHAT » au fond.
+> - **Modèles** : `tools/blender_dechetterie_hall.py` (Portique 3 708 triangles, Hall 8 610, Logo 252, Kuzu 1 242), asset 124266065520454, assemblés par `tools/map/dechetterie_hall.luau` dans `DecorModels.Nexus.DechetterieHall`, à l'échelle du jeu.
+> - **Pose** : `nexus.luau` section 6 (cour, `IMPLANTATION`, `GROUPES`, `SOLIDES`) et section 6 bis (portique, hall, lumières, collisions). Le Comptoir est posé dans le hall en section 9.
+> - **Derrière le comptoir** : un bloc de collision plein, du sol au plafond. Une paroi fine ne suffit pas, l'esquive la traverse.
+> - **Kuzu** : corps R6 invisible habillé par les pièces Blender, tag `Vendeur`, animé par `Controllers/VendeurController` (repos, tête vers le joueur, dialogue). `StationController` ouvre la fenêtre Vendre.
+> - **Captures** : `Riftborn-references\visuels\dechetterie\captures_v2\`.
+
 - Cour de 50 × 40 entourée de grilles et de tôles.
 - **Tas de ferraille** : débris de combat (plaques, tuyaux, morceaux d'armes cassées, carcasses de machines), avec quelques pièces néon cassées qui clignotent.
 - **Broyeur** : grande trémie, 2 rouleaux dentés qui **tournent**, lumière violette dans la fente.

@@ -2407,26 +2407,13 @@ end)
 
 -- 6. Déchetterie (sud-est) : la casse KUZU YARD (docs/NEXUS.md § 5.5, T2c.14) ----------------------------------
 -- Modèles Blender (ServerStorage.DecorModels.Nexus.Dechetterie, tools/blender_dechetterie.py) posés autour du repère
--- Nexus.Jeu.Stations.Dechetterie.Comptoir (section 9, qui ne bouge pas). IMPLANTATION est générée par
--- implantation_luau() du script Blender (même table que ses rendus de nuit) : { modèle, x, z, lacet (°), y },
--- x et z comptés depuis le Comptoir en axes du monde, ou dans le repère du Comptoir (comptoir = true). Pour
--- déplacer la casse, il suffit de déplacer COMPTOIR_DECHETTERIE. Mouvements côté client (Controllers/NexusDecor).
+-- COMPTOIR_DECHETTERIE (repère de pose seulement). Depuis le 2026-12-30 (T2c.29k), la cour se visite : allée libre
+-- (x −7 à 7) dans l'axe de la Grand-Rue, broyage à gauche, grue et grand tas à droite, hall au fond (section 6 bis).
+-- IMPLANTATION : { modèle, x, z, lacet (°), y } ; x et z comptés depuis ce repère en axes du monde, avant l'échelle
+-- 1,1 ; le centre de la cour est en (24, 21). groupe : ensemble déplacé d'un bloc (GROUPES), pour garder les gestes de
+-- la grue et l'alimentation du broyeur. Mouvements côté client (Controllers/NexusDecor).
 local COMPTOIR_DECHETTERIE = CFrame.lookAt(V(66, 1.7, 64), V(0, 1.7, 0))
 local IMPLANTATION: { any } = {
-	{ "Guerite", 0, 1.5, 0, 0.0, comptoir = true },
-	{ "Enseigne_Nom", 0, 2.2, 0, 0.0, comptoir = true },
-	{ "Enseigne_Kana", -11.0, 3.2, 0, 0.0, comptoir = true },
-	{ "Grillage", -8.4, 1.8, 0, 0.0, comptoir = true },
-	{ "Grillage", 8.4, 1.8, 0, 0.0, comptoir = true },
-	{ "Portail", 11.4, -6.0, 0, 0.0 },
-	{ "Barriere", 11.4, -8.6, 0, 0.0 },
-	{ "Grillage", 17.56, -6.0, 0, 0.0 },
-	{ "Grillage", 23.47, -6.0, 0, 0.0 },
-	{ "Grillage", 29.39, -6.0, 0, 0.0 },
-	{ "Grillage", 35.3, -6.0, 0, 0.0 },
-	{ "Grillage", 41.21, -6.0, 0, 0.0 },
-	{ "Grillage", 47.13, -6.0, 0, 0.0 },
-	{ "Grillage", 53.04, -6.0, 0, 0.0 },
 	{ "Grillage", -8.0, 11.32, 90, 0.0 },
 	{ "Grillage", -8.0, 16.96, 90, 0.0 },
 	{ "Grillage", -8.0, 22.61, 90, 0.0 },
@@ -2461,51 +2448,57 @@ local IMPLANTATION: { any } = {
 	{ "Tole", 56.0, 5.25, 88.5, 0.0, teinte = "7A4A2A" },
 	{ "Tole", 56.0, 0.75, 89.0, 0.0, teinte = "2F5552" },
 	{ "Tole", 56.0, -3.75, 89.6, 0.0, teinte = "6E4A36" },
-	{ "Grue", 44.39, 5.47, 119.4, 0.0, grue = { Angle = 30.7, Descente1 = 5.6, Descente2 = 11.0 } },
-	{ "Broyeur", 48.5, 31.5, 0, 0.0 },
-	{ "Tapis", 33.5, 38.8, 180, 0.0 },
-	{ "Tas_Grand", 20.93, 6.23, 20, 0.0 },
-	{ "Tas_Moyen", 8.5, 38.36, 140, 0.0 },
-	{ "Tas_Petit", 39.96, 24.17, 250, 0.0 },
-	{ "Tas_Petit", 0.54, 18.0, 60, 0.0 },
-	{ "Carcasse_Voiture", 22.49, 17.56, 35, 8.6 },
-	{ "Carcasse_Mecha", 52.0, 20.0, 65, 0.0 },
-	{ "Balle", -5.4, 14.0, 87.2, 0.0 },
-	{ "Balle", -5.4, 14.2, 88.0, 3.0 },
-	{ "Balle", -5.4, 17.2, 93.8, 0.0 },
-	{ "Balle", -5.4, 17.4, 91.0, 3.0 },
-	{ "Balle", -5.4, 20.4, 91.2, 0.0 },
-	{ "Balle", -5.4, 23.6, 92.5, 0.0 },
-	{ "Balle", -5.4, 23.8, 84.8, 3.0 },
-	{ "Balle", -5.4, 26.8, 88.3, 0.0 },
-	{ "Balle", -5.4, 27.0, 87.7, 3.0 },
-	{ "Balle", -5.4, 30.0, 92.4, 0.0 },
-	{ "Conteneur", 6.0, 44.6, 182, 0.0, teinte = "2F5552" },
-	{ "Conteneur", 19.0, 44.6, 179, 0.0, teinte = "7A4A2A" },
-	{ "Conteneur", 12.0, 44.8, 184, 5.2, teinte = "6E4A36" },
-	{ "Fut", 30.0, 27.0, 10, 0.0 },
-	{ "Fut", 14.0, 24.0, 70, 0.0 },
-	{ "Fut", 32.0, 1.0, 200, 0.0 },
-	{ "Fut", 8.0, 12.0, 300, 0.0 },
-	{ "Fut", 40.0, 44.0, 30, 0.0 },
-	{ "Fut", 41.0, 45.6, 80, 0.0 },
-	{ "Pneu", 20.0, 30.0, 15, 0.0 },
-	{ "Pneu", 20.4, 30.3, 70, 0.9 },
-	{ "Pneu", 38.0, 16.0, 40, 0.0 },
-	{ "Plaque", 16.0, 6.0, 30, 0.0 },
-	{ "Plaque", 33.0, 30.0, 110, 0.0 },
-	{ "Tuyau", 4.0, 40.0, 75, 0.0 },
-	{ "Moteur", 28.0, -1.0, 160, 0.0 },
-	{ "Palette", 2.0, 30.0, 10, 0.0 },
-	{ "Palette", 2.2, 30.1, 25, 0.38 },
-	{ "Neon_Casse", 28.69, 19.56, 220, 6.4, tag = "NexusGresille" },
-	{ "Neon_Casse", 13.0, 30.5, 120, 2.6, tag = "NexusGresille" },
-	{ "Ecran_Casse", 41.0, -2.0, 200, 0.0, tag = "NexusGresille" },
+	{ "Grue", 44.39, 5.47, 119.4, 0.0, grue = { Angle = 30.7, Descente1 = 5.6, Descente2 = 11.0 }, groupe = "grue" },
+	{ "Broyeur", 48.5, 31.5, 0, 0.0, groupe = "broyage" },
+	{ "Tapis", 33.5, 38.8, 180, 0.0, groupe = "broyage" },
+	{ "Tas_Grand", 20.93, 6.23, 20, 0.0, groupe = "grue" },
+	{ "Tas_Petit", 39.96, 24.17, 250, 0.0, groupe = "grue" },
+	{ "Carcasse_Voiture", 22.49, 17.56, 35, 8.6, groupe = "grue" },
+	{ "Neon_Casse", 28.69, 19.56, 220, 6.4, tag = "NexusGresille", groupe = "grue" },
 	{ "Projecteur", -6.0, 46.0, -45.0, 0.0 },
 	{ "Projecteur", 54.0, 46.0, 41.4, 0.0 },
 	{ "Projecteur", 54.0, -4.0, 122.7, 0.0 },
-	{ "Brasero", 36.0, 28.0, 0, 0.0 },
-	{ "Brasero", 26.0, 41.0, 0, 0.0 },
+	{ "Grillage", -8.00, -3.00, 90, 0.0 },
+	{ "Grillage", -8.00, 2.64, 90, 0.0 },
+	{ "Grillage", 10.73, -5.73, 0, 0.0 },
+	{ "Grillage", 5.09, -5.73, 0, 0.0 },
+	{ "Grillage", -0.55, -5.73, 0, 0.0 },
+	{ "Grillage", -5.45, -5.73, 0, 0.0 },
+	{ "Grillage", 37.27, -5.73, 0, 0.0 },
+	{ "Grillage", 42.91, -5.73, 0, 0.0 },
+	{ "Grillage", 48.55, -5.73, 0, 0.0 },
+	{ "Grillage", 53.45, -5.73, 0, 0.0 },
+	{ "Enseigne_Kana", 11.82, -3.18, 0, 0.0 },
+	{ "Tas_Moyen", 2.18, -3.10, -12, 0.0 },
+	{ "Conteneur", 46.27, -3.18, 2, 0.0, teinte = "2F5552" },
+	{ "Conteneur", 47.18, -3.00, -3, 5.23, teinte = "7A4A2A" },
+	{ "Carcasse_Voiture", 45.82, -2.18, 14, 10.36 },
+	{ "Carcasse_Mecha", 11.64, 26.00, -70, 0.0 },
+	{ "Balle", 12.64, 13.73, 90, 0.0 },
+	{ "Balle", 12.64, 13.64, 86, 3.05 },
+	{ "Balle", 12.64, 17.64, 93, 0.0 },
+	{ "Fut", 33.45, 28.27, 10, 0.0 },
+	{ "Fut", 35.45, 28.82, 70, 0.0 },
+	{ "Fut", 14.36, 8.73, 200, 0.0 },
+	{ "Pneu", 13.82, 3.27, 15, 0.0 },
+	{ "Pneu", 14.00, 3.55, 60, 0.91 },
+	{ "Pneu", 13.82, 3.36, 20, 1.82 },
+	{ "Moteur", 35.45, 2.82, 160, 0.0 },
+	{ "Palette", 9.91, 11.45, 10, 0.0 },
+	{ "Ecran_Casse", 33.55, 4.09, -150, 0.0, tag = "NexusGresille" },
+	{ "Neon_Casse", 6.73, 6.91, 200, 3.09, tag = "NexusGresille" },
+	{ "Brasero", 14.73, 28.82, 0, 0.0 },
+	{ "Brasero", 33.64, -0.36, 0, 0.0 },
+}
+local GROUPES: { [string]: CFrame } = { -- déplacement autour du centre de la cour, avant l'échelle 1,1
+	broyage = CFrame.new(-7.1, 0, -7.3) * CFrame.Angles(0, math.rad(-90), 0),
+	grue = CFrame.new(17.6, 0, -6.8) * CFrame.Angles(0, math.rad(-112.4), 0),
+}
+-- volumes pleins de la cour : { largeur, hauteur } gardés de la boîte du modèle (les meshes n'ont pas de collision)
+local SOLIDES: { [string]: { number } } = {
+	Broyeur = { 0.9, 1 }, Tapis = { 0.9, 0.7 }, Tas_Grand = { 0.72, 0.6 }, Tas_Moyen = { 0.75, 0.7 }, Tas_Petit = { 0.75, 0.8 },
+	Conteneur = { 1, 1 }, Carcasse_Mecha = { 0.8, 1 }, Balle = { 0.95, 1 }, Fut = { 0.9, 1 }, Pneu = { 0.8, 1 }, Moteur = { 0.8, 1 },
+	Brasero = { 0.9, 1 }, Ecran_Casse = { 0.8, 1 },
 }
 -- Tirages de l'ancienne maquette en Parts (rngD), rejoués à l'identique pour que le reste du décor ne bouge pas.
 local function brulerAncienneDechetterie()
@@ -2527,26 +2520,17 @@ local rngCasse = Random.new(GRAINE * 14)
 morceau("Dechetterie", function(f)
 	brulerAncienneDechetterie()
 	local base = COMPTOIR_DECHETTERIE.Position - Vector3.new(0, COMPTOIR_DECHETTERIE.Position.Y - CENTRE_POS.Y, 0)
-	local rc = CFrame.new(base) * COMPTOIR_DECHETTERIE.Rotation -- repère du Comptoir, au sol
 	local function W(x: number, z: number): CFrame
 		return CFrame.new(base + Vector3.new(x, 0, z))
 	end
 	part(f, Vector3.new(64, 4, 54), W(24, 21) * CFrame.new(0, -1.98, 0), hex("423E40"), M.Concrete).Name = "Sol"
-	-- Le guichet est au pan coupé nord-ouest, décalé par rapport à la rue.
-	-- Guider les arrivants vers la gauche sans traverser la clôture.
-	for i = 0, 3 do
-		for _, s in {-1, 1} do
-			deco(part(f, Vector3.new(2.2, .04, .36), W(5 + i * 5, -8) * CFrame.new(0, .06, s * .72)
-				* CFrame.Angles(0, -s * .72, 0), hex("E6AD43"), M.Metal))
-		end
-	end
-	-- collisions : la cour est fermée (clôtures, pan coupé derrière le Comptoir)
+	-- collisions : clôtures ; la façade est ouverte au milieu (portique)
 	for _, c in {
-		{ Vector3.new(48, 9, 1), W(32, -6) },
-		{ Vector3.new(1, 9, 40), W(-8, 28) },
+		{ Vector3.new(22, 9, 1), W(45.2, -5.9) },
+		{ Vector3.new(22, 9, 1), W(2.8, -5.9) },
+		{ Vector3.new(1, 9, 54), W(-8, 21) },
 		{ Vector3.new(64, 9, 1), W(24, 48) },
 		{ Vector3.new(1, 9, 54), W(56, 21) },
-		{ Vector3.new(22, 9, 1), rc * CFrame.new(0, 0, 2.2) },
 	} do
 		local p = part(f, c[1], c[2] * CFrame.new(0, 4.5, 0), C.metal, M.SmoothPlastic)
 		p.Name = "Collision"
@@ -2595,7 +2579,10 @@ morceau("Dechetterie", function(f)
 			continue
 		end
 		local tourne = CFrame.Angles(0, math.rad(e[4]), 0)
-		local cf = if e.comptoir then rc * CFrame.new(e[2], e[5], e[3]) * tourne else W(e[2], e[3]) * CFrame.new(0, e[5], 0) * tourne
+		local cf = W(e[2], e[3]) * CFrame.new(0, e[5], 0) * tourne
+		if e.groupe then
+			cf = W(24, 21) * GROUPES[e.groupe] * W(24, 21):ToObjectSpace(cf)
+		end
 		local m = src:Clone()
 		m:PivotTo(cf)
 		if e.teinte then
@@ -2610,6 +2597,18 @@ morceau("Dechetterie", function(f)
 			tag(m, "NexusGrue", { Angle = e.grue.Angle, Descente1 = e.grue.Descente1, Descente2 = e.grue.Descente2, Periode = 30 })
 		end
 		m.Parent = f
+		local solide = SOLIDES[e[1]]
+		if solide then
+			local boite, taille = src:GetBoundingBox()
+			boite = src:GetPivot():ToObjectSpace(boite)
+			local h = taille.Y * solide[2]
+			local bas = boite.Position.Y - taille.Y / 2
+			local c = part(f, Vector3.new(taille.X * solide[1], h, taille.Z * solide[1]), cf * CFrame.new(boite.Position.X, bas + h / 2, boite.Position.Z) * boite.Rotation, C.metal, M.SmoothPlastic)
+			c.Name = "Collision"
+			c.Transparency = 1
+			c.CastShadow = false
+			c.CanTouch = false
+		end
 		poses[e[1]] = poses[e[1]] or {}
 		table.insert(poses[e[1]], m)
 	end
@@ -2620,75 +2619,14 @@ morceau("Dechetterie", function(f)
 		return m:GetPivot() * CFrame.new(m:GetAttribute(attribut) :: Vector3)
 	end
 
-	local cyan, vert, rose, violet, ambre, feu, mercure = C.cyan, hex("2BFF5E"), hex("FF4FD8"), C.faille, hex("E8A05A"), hex("FF7A2F"), hex("B4FF8C")
+	local rose, violet, ambre, feu, mercure = hex("FF4FD8"), C.faille, hex("E8A05A"), hex("FF7A2F"), hex("B4FF8C")
 
-	-- guérite : balance holographique qui flotte, gyrophare qui tourne, lumière cyan de la fenêtre de pesée
-	local guerite = un("Guerite")
-	if guerite then
-		local g = guerite:GetPivot()
-		local balance = guerite:FindFirstChild("Balance") :: Model?
-		if balance then
-			ecranHolo(balance, balance:GetPivot() * CFrame.new(0, 1.7, 0) * CFrame.Angles(0, math.pi, 0), 2.0, 0.8, "0.0 kg")
-			tag(balance, "NexusFlotte", { Amplitude = 0.15, Periode = 2.5 })
-		end
-		local gyro = guerite:FindFirstChild("Gyrophare") :: Model?
-		if gyro then
-			lampe(gyro, "Faisceau", gyro:GetPivot() * CFrame.new(0, 0.25, 0), "SpotLight", ambre, 16, 2, 35)
-			tag(gyro, "NexusTourne", { Vitesse = 220, Axe = "Y" })
-		end
-		lampe(f, "LumiereGuerite", local_(guerite, "Ecran") * CFrame.new(0, 0, -1), "PointLight", cyan, 13, 1.4)
-		-- devant la guérite (côté rue) : flaque d'huile qui reflète le cyan, 2 plots rayés, une palette
-		local flaque = part(f, Vector3.new(0.04, 7.5, 4.2), rc * CFrame.new(-2.6, 0.03, -5.2) * CFrame.Angles(0, 0.35, math.rad(90)), hex("101218"), M.Glass)
-		flaque.Shape = Enum.PartType.Cylinder
-		flaque.Name = "FlaqueHuile"
-		flaque.Reflectance = 0.35
-		deco(flaque)
-		for k, x in { 4.3, 5.6 } do
-			local plot = cylindre(f, 1.1, 0.55, rc * CFrame.new(x, 0.55, -3.6 - k * 0.5), hex("E0B020"), M.SmoothPlastic)
-			plot.Name = "Plot"
-			deco(plot, true)
-			local bande = cylindre(f, 0.22, 0.6, rc * CFrame.new(x, 0.7, -3.6 - k * 0.5), hex("1C1D23"), M.SmoothPlastic)
-			bande.Name = "PlotBande"
-			deco(bande)
-		end
-		local pal = CASSE:FindFirstChild("Palette")
-		if pal then
-			local m = pal:Clone()
-			m:PivotTo(rc * CFrame.new(-7.2, 0, -3.4) * CFrame.Angles(0, math.rad(-20), 0))
-			m.Parent = f
-		end
-		lampe(f, "LumiereAuvent", g * CFrame.new(0, 7.6, -1.2), "PointLight", cyan, 9, 0.8)
-	end
-
-	-- enseignes : KUZU YARD vert acide (une lettre grésille), ジャンク rose
-	local nomEns = un("Enseigne_Nom")
-	if nomEns then
-		-- le vert acide des rendus Blender (9BFF3A) jaunit sous le Bloom de Roblox : vert plus pur ici
-		for _, p in nomEns:GetDescendants() do
-			if p:IsA("BasePart") and p.Material == Enum.Material.Neon then
-				p.Color = vert
-			end
-		end
-		tag(nomEns:FindFirstChild("Lettre_2") or nomEns, "NexusGresille", { Frequence = 0.25 })
-		lampe(f, "LumiereEnseigne", nomEns:GetPivot() * CFrame.new(0, 12.8, -2.5), "PointLight", vert, 22, 1.3)
-	end
+	-- enseigne ジャンク rose, à gauche du portique
 	local kana = un("Enseigne_Kana")
 	if kana then
 		tag(kana:FindFirstChild("Lettre_3") or kana, "NexusGresille", { Frequence = 0.15 })
 		lampe(f, "LumiereKana", kana:GetPivot() * CFrame.new(0, 12.5, -2), "PointLight", rose, 14, 1)
 	end
-	local portail = un("Barriere")
-	if portail then
-		for _, p in portail:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.CanCollide = true
-			end
-		end
-		for _, p in neons(portail, "Neon_Rouge") do
-			tag(p, "NexusClignote", { Periode = 1.2, Allume = 0.5 })
-		end
-	end
-
 	-- broyeur : rouleaux qui tournent l'un vers l'autre, lueur violette de la faille derrière eux (contre-jour)
 	local broyeur = un("Broyeur")
 	if broyeur then
@@ -3427,6 +3365,171 @@ for nom in placements do
 		placer(nom, decor[nom])
 	end
 end
+
+-- 6 bis. Déchetterie : portique d'entrée, hall de rachat et Kuzu, le ferrailleur (T2c.29k) ------------------------
+-- Modèles : ServerStorage.DecorModels.Nexus.DechetterieHall (tools/blender_dechetterie_hall.py, assemblés par
+-- tools/map/dechetterie_hall.luau), déjà à l'échelle du jeu : posés après la mise à l'échelle des lieux.
+-- Repère : centre de la cour, −Z vers la rue. Le portique est dans l'axe de la Grand-Rue, le hall au fond : on y entre.
+local COUR_CASSE = PLAN.repere(PLAN.lieux.Casse)
+local HALL_CASSE = COUR_CASSE * CFrame.new(0, 0.02, 11.5)
+do
+	local f = decor.Dechetterie
+	local MODELES = game:GetService("ServerStorage").DecorModels.Nexus:FindFirstChild("DechetterieHall")
+	local vert, blanc, ambre = hex("2BFF5E"), hex("DCEBFF"), hex("E8A05A")
+	local function poser(nom: string, cf: CFrame): Model
+		local m = MODELES[nom]:Clone()
+		m:PivotTo(cf)
+		m.Parent = f
+		return m
+	end
+	-- murs pleins : opaques quand ils sont cachés dans l'épaisseur du décor, pour arrêter aussi la caméra
+	local function mur(taille: Vector3, cf: CFrame, cache: boolean?): Part
+		local p = part(f, taille, cf, hex("758293"), M.SmoothPlastic)
+		p.Name = "Collision"
+		p.Transparency = if cache then 0 else 1
+		p.CastShadow = false
+		p.CanTouch = false
+		return p
+	end
+	local function lampe(cf: CFrame, sorte: string, couleur: Color3, portee: number, eclat: number, angle: number?): Part
+		local p = part(f, Vector3.new(0.4, 0.4, 0.2), cf, couleur, M.SmoothPlastic)
+		p.Name = "LampeHall"
+		p.Transparency = 1
+		deco(p)
+		local l = Instance.new(sorte) :: any
+		l.Color = couleur
+		l.Range = portee
+		l.Brightness = eclat
+		l.Shadows = false
+		if angle then
+			l.Face = Enum.NormalId.Front
+			l.Angle = angle
+		end
+		l.Parent = p
+		return p
+	end
+	local BAS = CFrame.Angles(math.rad(-90), 0, 0)
+
+	-- sol : la dalle rejoint le parvis ; allée claire jusqu'au hall, bordée de jaune et de balises vertes
+	local function cour(x: number, y: number, z: number): CFrame
+		return COUR_CASSE * CFrame.new(x, y, z)
+	end
+	part(f, Vector3.new(70.4, 4, 3), cour(0, -1.98, -31.1), hex("423E40"), M.Concrete).Name = "Seuil"
+	deco(part(f, Vector3.new(13.4, 0.06, 43.6), cour(0, 0.03, -10.4), hex("5C616D"), M.Concrete)).Name = "Allee"
+	for _, s in { -1, 1 } do
+		deco(part(f, Vector3.new(0.3, 0.08, 41), cour(s * 6.6, 0.04, -9.2), hex("E6AD43"), M.SmoothPlastic)).Name = "Rive"
+		for i = 0, 3 do
+			local z = -22 + i * 9.5
+			local borne = part(f, Vector3.new(0.7, 1.8, 0.7), cour(s * 7.5, 0.9, z), hex("2A3040"), M.Metal)
+			borne.Name = "Balise"
+			local tete = neon(f, Vector3.new(0.74, 0.3, 0.74), cour(s * 7.5, 1.6, z), vert)
+			tete.Name = "BaliseLumiere"
+			if i % 2 == 0 then
+				lumiere(tete, vert, 9, 1)
+			end
+		end
+		-- muret clair sous le grillage de la façade
+		local muret = part(f, Vector3.new(23.9, 2.3, 0.7), cour(s * 23.2, 1.15, -30.1), hex("909BA9"), M.SmoothPlastic)
+		muret.Name = "Muret"
+		deco(part(f, Vector3.new(23.9, 0.2, 0.9), cour(s * 23.2, 2.4, -30.1), hex("758396"), M.Metal)).Name = "Couvertine"
+		neon(f, Vector3.new(23.9, 0.1, 0.06), cour(s * 23.2, 2.1, -30.47), vert).Name = "Filet"
+	end
+
+	if MODELES then
+		-- portique
+		local ici = cour(0, 0.02, -29.7)
+		local portique = poser("Portique", ici)
+		tag(portique:FindFirstChild("Lettre_6"), "NexusGresille", { Frequence = 0.3 }) -- une lettre fatiguée
+		for _, s in { -1, 1 } do
+			mur(Vector3.new(3.6, 11, 3), ici * CFrame.new(s * 9.3, 5.5, 0))
+			mur(Vector3.new(7.6, 7.4, 0.5), ici * CFrame.new(s * 12.1, 3.7, 1.95))
+		end
+		for _, x in { -4.6, 4.6 } do
+			lampe(ici * CFrame.new(x, 10.8, 0) * BAS, "SpotLight", blanc, 18, 2.2, 100)
+		end
+		lampe(ici * CFrame.new(0, 14, -4), "PointLight", vert, 20, 1.3)
+
+		-- hall
+		local function H(x: number, y: number, z: number): CFrame
+			return HALL_CASSE * CFrame.new(x, y, z)
+		end
+		local hall = poser("Hall", HALL_CASSE)
+		for _, s in { -1, 1 } do
+			mur(Vector3.new(0.3, 12.2, 10.4), H(s * 12.77, 6.2, 11.7), true)
+			mur(Vector3.new(0.3, 5, 3), H(s * 12.77, 9.95, 4.95), true)
+			mur(Vector3.new(0.3, 7.5, 3), H(s * 12.8, 3.75, 4.95)) -- vitre
+			mur(Vector3.new(2, 12.2, 0.3), H(s * 8.6, 6.2, 0.22), true)
+			mur(Vector3.new(0.9, 9.6, 1), H(s * 7.35, 4.8, 0.2))
+			for k = 0, 2 do -- angle arrondi vitré
+				local a = math.rad(15 + 30 * k)
+				mur(Vector3.new(1.9, 12, 0.3), H(s * (9.6 + 3.2 * math.sin(a)), 6, 3.4 - 3.2 * math.cos(a)) * CFrame.Angles(0, -s * a, 0))
+			end
+			mur(Vector3.new(1.8, 8.2, 8.9), H(s * 11.7, 4.1, 11.45)) -- rayonnages
+			mur(Vector3.new(3, 2.6, 3.2), H(s * 10.5, 1.3, 3.6)) -- vitrines d'exposition
+			-- portillon entre le comptoir et les rayonnages (visuel : le bloc plus bas arrête le joueur)
+			local portillon = deco(part(f, Vector3.new(5.6, 0.5, 0.25), H(s * 8.05, 2.5, 10.2), hex("E0B020"), M.SmoothPlastic), true)
+			portillon.Name = "Portillon"
+			deco(part(f, Vector3.new(5.6, 0.2, 0.2), H(s * 8.05, 1.3, 10.2), hex("2A3040"), M.Metal)).Name = "Portillon"
+			-- tubes du plafond
+			for _, z in { 5, 11.5 } do
+				lampe(H(s * 6.5, 10.6, z), "PointLight", blanc, 13, 0.45)
+			end
+		end
+		mur(Vector3.new(25.4, 12.2, 0.3), H(0, 6.2, 16.77), true)
+		mur(Vector3.new(19.2, 3, 0.3), H(0, 11, 0.3), true)
+		mur(Vector3.new(25.4, 0.2, 13.3), H(0, 12.45, 10.2), true)
+		mur(Vector3.new(19.2, 0.2, 3.3), H(0, 12.45, 1.8), true)
+		-- bloc invisible du sol au plafond, de l'avant du comptoir au mur du fond : l'esquive grimpe sur un comptoir
+		-- et traverse une paroi fine. Il commence juste derrière la face avant, pour que l'invite voie le comptoir.
+		mur(Vector3.new(25.2, 12.3, 7.6), H(0, 6.15, 12.8))
+		lampe(H(0, 7.3, 7.45) * BAS, "SpotLight", hex("CFFFE0"), 14, 1, 110)
+		lampe(H(0, 7.6, 10.8), "PointLight", hex("FFD9A8"), 11, 0.7)
+		lampe(H(0, 13.4, -3), "PointLight", ambre, 16, 1.4)
+		lampe(H(0, 9, -1.5) * CFrame.Angles(math.rad(-35), 0, 0), "SpotLight", hex("FFE3C0"), 34, 1.2, 95) -- devant la porte
+		local rideauLettre = hall:FindFirstChild("Lettre_5")
+		if rideauLettre then
+			tag(rideauLettre, "NexusGresille", { Frequence = 0.2 })
+		end
+
+		-- grand écran au-dessus de Kuzu
+		hall.Ecran.Transparency = 1
+		local ecran = part(f, Vector3.new(8, 3.8, 0.1), H(0, 8.3, 16.26), hex("07130C"), M.SmoothPlastic)
+		ecran.Name = "EcranHall"
+		deco(ecran)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 50
+		gui.LightInfluence = 0
+		gui.Brightness = 0.9
+		gui.Parent = ecran
+		for _, t in {
+			{ "ON RACHÈTE TOUT", 0.08, 0.36, vert },
+			{ "FER DE FAILLE · CRISTAL · ESSENCE", 0.5, 0.15, blanc },
+			{ "クズ  PESÉ, PAYÉ, BROYÉ  クズ", 0.73, 0.16, ambre },
+		} do
+			local l = Instance.new("TextLabel")
+			l.BackgroundTransparency = 1
+			l.Position = UDim2.fromScale(0.05, t[2])
+			l.Size = UDim2.fromScale(0.9, t[3])
+			l.FontFace = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
+			l.TextScaled = true
+			l.TextColor3 = t[4]
+			l.Text = t[1]
+			l.Parent = gui
+		end
+
+		-- flèches de recyclage au-dessus du toit
+		local logo = poser("Logo", H(0, 18.9, 8))
+		tag(logo, "NexusTourne", { Vitesse = 30 })
+		lampe(H(0, 18, 4), "PointLight", vert, 16, 1)
+
+		-- Kuzu derrière son comptoir ; animé côté client (Controllers/VendeurController)
+		local kuzu = poser("Kuzu", H(0, 0.05, 13))
+		kuzu.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		CollectionService:AddTag(kuzu, "Vendeur")
+	end
+end
 if not TEMOIN then
 	local jeu = dossier("Jeu")
 
@@ -3507,6 +3610,10 @@ if not TEMOIN then
 	for _, station in stations:GetChildren() do
 		placer(station.Name,station)
 	end
+	-- déchetterie : le comptoir est dans le hall, devant Kuzu (section 6 bis)
+	stations.Dechetterie.Comptoir.Size = Vector3.new(10.5, 3, 2.35)
+	stations.Dechetterie.Comptoir.CFrame = HALL_CASSE * CFrame.new(0, 1.5, 10.12)
+	stations.Dechetterie.Comptoir.Transparency = 1
 	placer("Entrainement",ent)
 	jeu.Parent = nexus
 end

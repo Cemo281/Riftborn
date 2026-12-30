@@ -98,3 +98,7 @@ Sans outil en main, le joueur se bat aux poings : 4 coups plus rapides que l'ép
 ## 2026-12-29 — Un ciel peint au-dessus du Nexus, une course plus ample
 
 Le ciel du Nexus était noir. Il devient un plafond de nuages éclairé par la ville, avec un tourbillon violet autour de la Faille : on voit de partout la direction des missions. L'horloge du Nexus est à midi, car Roblox noircit les ciels de nuit. Le développeur a aussi validé la course V5 : corps bas à l'appui, haut en l'air.
+
+## 2026-12-30 — On entre dans la déchetterie
+
+Les bâtiments du Nexus ne se visitaient pas. Le développeur veut entrer dans la déchetterie et vendre ses objets en parlant à un personnage : elle devient l'exception. L'entrée passe dans l'axe de la Grand-Rue, le comptoir au fond d'un hall ouvert, tenu par Kuzu. La fenêtre de vente dit qu'il n'y a encore rien à vendre, car le butin et l'inventaire n'existent pas.

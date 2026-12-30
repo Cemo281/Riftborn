@@ -8,7 +8,7 @@
 	(ProximityPrompt créé côté client, touche F : E est réservée au pouvoir) ouvre la fenêtre
 	du stand : en-tête avec le nom et une icône, onglets à gauche, contenu « Bientôt
 	disponible » sur fond de grille. Fermeture : bouton X, Échap ou B, ou en s'éloignant.
-	Une seule fenêtre ouverte à la fois.
+	Une seule fenêtre ouverte à la fois. À la déchetterie, on parle d'abord à Kuzu (VendeurController).
 
 	Rues étroites : l'invite ne s'affiche que si le comptoir est en vue depuis la tête du
 	personnage (rayons vers le dessus et le milieu du comptoir). Seul ce qui est solide cache
@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
+local VendeurController = require(script.Parent:WaitForChild("VendeurController"))
 
 local StationController = {}
 
@@ -37,12 +38,24 @@ local COUNTER_MARGIN = 0.25 -- un rayon arrêté à moins de 0,25 stud du compto
 local SIGHT_RANGE = PROMPT_DISTANCE + 6 -- au-delà, inutile de vérifier (l'invite est trop loin)
 local GRID_STEP = 32
 
-type StationInfo = { title: string, tabs: { string }, icon: string }
+type StationInfo = {
+	title: string,
+	tabs: { string },
+	icon: string,
+	vendeur: string?, -- personnage à qui parler avant la fenêtre
+	message: string?, -- texte sous « Bientôt disponible »
+}
 
 local STATIONS: { [string]: StationInfo } = {
 	Boutique = { title = "Boutique", tabs = { "Acheter" }, icon = "losange" },
 	Forge = { title = "Forge", tabs = { "Fabriquer", "Améliorer" }, icon = "hexagone" },
-	Dechetterie = { title = "Déchetterie", tabs = { "Vendre" }, icon = "carres" },
+	Dechetterie = {
+		title = "Déchetterie",
+		tabs = { "Vendre" },
+		icon = "carres",
+		vendeur = "Kuzu",
+		message = "Rien à vendre pour l'instant : le butin arrive bientôt.",
+	},
 }
 
 local screen: ScreenGui
@@ -237,7 +250,7 @@ local function openStation(id: string, counter: BasePart, prompt: ProximityPromp
 	if openWindow then
 		openWindow.close(true)
 	end
-	local info = STATIONS[id] or { title = id, tabs = { "Bientôt" }, icon = "losange" }
+	local info: StationInfo = STATIONS[id] or { title = id, tabs = { "Bientôt" }, icon = "losange" }
 
 	-- Fenêtre centrale : 720 x 460 au plus, plus petite sur un petit écran.
 	local window, content = UiStyle.panel(screen, {
@@ -358,7 +371,7 @@ local function openStation(id: string, counter: BasePart, prompt: ProximityPromp
 			UiStyle.setBorderColor(tab.border, if on then Colors.Cyan else Colors.Metal)
 			tab.label.TextColor3 = if on then Colors.Text else Colors.Muted
 		end
-		tabLabel.Text = ("%s : ce stand ouvrira bientôt."):format(info.tabs[index])
+		tabLabel.Text = info.message or ("%s : ce stand ouvrira bientôt."):format(info.tabs[index])
 	end
 	for i, name in info.tabs do
 		local button = new("TextButton", {
@@ -424,6 +437,29 @@ local function openStation(id: string, counter: BasePart, prompt: ProximityPromp
 	end
 end
 
+-- Parle au vendeur du stand ; « Vendre » ouvre la fenêtre.
+local function talk(id: string, counter: BasePart, prompt: ProximityPrompt, entry: Counter)
+	if openWindow then
+		openWindow.close(true)
+	end
+	entry.open = true
+	prompt.Enabled = false
+	local close = VendeurController.talk({
+		screen = screen,
+		counter = counter,
+		maxDistance = CLOSE_DISTANCE,
+		onSell = function()
+			openStation(id, counter, prompt, entry)
+		end,
+		onClose = function()
+			openWindow = nil
+			entry.open = false
+			prompt.Enabled = true
+		end,
+	})
+	openWindow = { close = close, station = id, counter = counter }
+end
+
 -- Pose l'invite sur un comptoir (et la repose s'il revient avec le streaming).
 local function setupCounter(id: string, counter: Instance)
 	if not counter:IsA("BasePart") or counter:FindFirstChild("InviteStand") then
@@ -432,8 +468,8 @@ local function setupCounter(id: string, counter: Instance)
 	local info = STATIONS[id]
 	local prompt = new("ProximityPrompt", {
 		Name = "InviteStand",
-		ActionText = "Ouvrir",
-		ObjectText = if info then info.title else id,
+		ActionText = if info and info.vendeur then "Parler" else "Ouvrir",
+		ObjectText = if info then info.vendeur or info.title else id,
 		KeyboardKeyCode = Enum.KeyCode.F,
 		GamepadKeyCode = Enum.KeyCode.ButtonX,
 		HoldDuration = 0,
@@ -445,7 +481,8 @@ local function setupCounter(id: string, counter: Instance)
 	local entry: Counter = { part = counter, prompt = prompt, open = false }
 	table.insert(counters, entry)
 	prompt.Triggered:Connect(function()
-		openStation(id, counter, prompt, entry)
+		local action = if info and info.vendeur then talk else openStation
+		action(id, counter, prompt, entry)
 	end)
 end
 
