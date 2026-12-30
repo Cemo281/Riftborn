@@ -172,6 +172,8 @@ end
 
 local CYCLES: { [string]: Cycle } = {
 	walk = { duration = 1.0, speed = Movement.walkSpeed, pose = walkPose, samples = 24 },
+	-- Épée en main : même pas, le bras droit porte l'arme sans balancer (fichier publié ; pose de secours : la marche).
+	walkSword = { duration = 1.0, speed = Movement.walkSpeed, pose = walkPose, samples = 24 },
 	run = { duration = 0.6, speed = Movement.runSpeed, pose = runPose, samples = 36 }, -- 2 poses par image de la vidéo
 }
 
@@ -299,14 +301,15 @@ local function setState(name: string?)
 	current = name
 end
 
-local function idleState(): string?
+local function isArmed(): boolean
 	local character = player.Character
-	if not tracks.idle or not character then
-		return nil
-	end
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	return tool ~= nil and tool:GetAttribute("WeaponId") ~= nil
+end
+
+local function idleState(): string?
 	-- La garde de CombatController est prioritaire quand une arme est équipée.
-	local tool = character:FindFirstChildOfClass("Tool")
-	if tool and tool:GetAttribute("WeaponId") ~= nil then
+	if not tracks.idle or isArmed() then
 		return nil
 	end
 	return "idle"
@@ -333,6 +336,9 @@ local function update()
 
 	-- Course si la vitesse demandée est celle de la course (réglée par MovementController).
 	local name = if h.WalkSpeed >= Movement.runSpeed - 0.5 then "run" else "walk"
+	if name == "walk" and tracks.walkSword and isArmed() then
+		name = "walkSword"
+	end
 	setState(name)
 	local track = tracks[name]
 	if track then

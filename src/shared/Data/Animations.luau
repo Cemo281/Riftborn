@@ -6,8 +6,8 @@
 	(voir docs/TASKS.md) : on n'ajoute des entrées que dans la section de sa tâche.
 	Une valeur "" = pas encore publiée : le code garde alors l'animation de base de Roblox.
 
-	Depuis le 2026-12-19, les joueurs sont en R15 (CharacterService). Toutes ces animations
-	sont converties du R6 par tools/r6_vers_r15.py : bras d'un seul bloc (style R6), genoux
+	Depuis le 2026-12-19, les joueurs sont en R15 (CharacterService). Sauf mention contraire, ces
+	animations sont converties du R6 par tools/r6_vers_r15.py : bras d'un seul bloc (style R6), genoux
 	qui plient un peu à la marche et à la course. Sources R6 dans
 	Documents\Roblox\Riftborn-uploads\animations (forum/, epee-4coups/, roulade/), sorties dans r15/.
 	Les anciens ID R6 sont gardés en commentaire pour revenir en arrière.
@@ -16,9 +16,10 @@
 local Animations = {
 	-- T2b.10 : marche et course
 	Locomotion = {
-		-- Marche et course R6 de godofsun95 (devforum « R6 Run/Walk Animations »), choisies par le
-		-- développeur le 2026-12-19 ; fichier vérifié (aucun script). Genou : 15° (marche), 25° (course).
-		walk = "rbxassetid://123540559819488", -- R6 : "rbxassetid://116091487536422"
+		-- Marche, marche à l'épée et garde (Combat.stance) : faites dans Blender en R15 par
+		-- tools/marche_epee_r15.py (sources animations/marche-epee/).
+		walk = "rbxassetid://80053870506750", -- avant : "rbxassetid://123540559819488" (R6 : "rbxassetid://116091487536422")
+		walkSword = "rbxassetid://101935340149388", -- marche, épée en main
 		-- Course : sprint V5, faite dans Blender (tools/sprint_r15_v5.py, source animations/SprintV5.rbxmx).
 		run = "rbxassetid://93497930888187", -- avant : "rbxassetid://122527725278642" (R6 : "rbxassetid://104151157365963")
 	},
@@ -29,7 +30,7 @@ local Animations = {
 		swing2 = "rbxassetid://111338600170155", -- R6 : "rbxassetid://109814499776728"
 		swing3 = "rbxassetid://131543511557710", -- R6 : "rbxassetid://108290980207877"
 		swing4 = "rbxassetid://89001749403105", -- R6 : "rbxassetid://71511660352271"
-		stance = "rbxassetid://107788052334535", -- garde, épée en main ; R6 : "rbxassetid://121339130297209"
+		stance = "rbxassetid://124075394272379", -- garde, épée en main ; avant : "rbxassetid://107788052334535" ; R6 : "rbxassetid://121339130297209"
 	},
 
 	-- T2b.13 : combo à mains nues (réglages dans Data/Fists)

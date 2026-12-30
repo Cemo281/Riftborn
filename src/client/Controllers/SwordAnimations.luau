@@ -842,14 +842,14 @@ end
 
 -- « toolnone » du script Animate : bras tendu à l'horizontale quand un outil est en main.
 -- Même priorité (Idle) que la garde : on la coupe pour qu'elles ne se mélangent pas.
-local ROBLOX_TOOL_NONE = "182393478"
+local ROBLOX_TOOL_NONE: { [string]: boolean } = { ["182393478"] = true, ["507768375"] = true } -- R6, R15
 local STANCE_FADE = 0.2
 local stanceOn: { [Animator]: boolean } = {}
 local stanceWatched: { [Animator]: boolean } = {}
 
 local function stopToolNone(animator: Animator)
 	for _, track in animator:GetPlayingAnimationTracks() do
-		if normalizeId(track.Animation and track.Animation.AnimationId or "") == ROBLOX_TOOL_NONE then
+		if ROBLOX_TOOL_NONE[normalizeId(track.Animation and track.Animation.AnimationId or "")] then
 			track:Stop(STANCE_FADE)
 		end
 	end
@@ -871,7 +871,7 @@ function SwordAnimations.setStance(character: Model, on: boolean)
 	if not stanceWatched[animator] then
 		stanceWatched[animator] = true
 		animator.AnimationPlayed:Connect(function(played)
-			if stanceOn[animator] and normalizeId(played.Animation and played.Animation.AnimationId or "") == ROBLOX_TOOL_NONE then
+			if stanceOn[animator] and ROBLOX_TOOL_NONE[normalizeId(played.Animation and played.Animation.AnimationId or "")] then
 				played:Stop(STANCE_FADE)
 			end
 		end)

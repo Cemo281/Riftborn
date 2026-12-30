@@ -275,6 +275,9 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Fait (2026-12-29) : animé dans Blender sur un corps R15 (`Riftborn-modeles\animations\combo-poings`), mouvement validé par le développeur sur vidéo. Converti par `tools/rbxanim_rbxmx.py`, publié par Open Cloud (4 animations, 8 sons ; fichiers dans `Riftborn-uploads`, `animations/poings` et `sons/poings`). Les effets suivent la position de lecture : l'arrêt sur image d'un coup qui touche ne les décale pas.
   - Retouche (2026-12-30, retour du développeur : « avance trop loin », « trop statique ») : élan réduit (2,2 → 0,5 stud, coup final 3,5 → 0,8) ; bassin, buste, tête et jambes retravaillés, bassin avec sa propre bascule ; chaque coup finit par un pas de retour en garde au lieu d'une pose figée. Gestes des poings inchangés. Fichiers publiés : `Riftborn-uploads/animations/poings-v5`.
   - Testé en Play : 4 clics → 4 coups, dégâts 5 / 5 / 6 / 10, poing tendu devant à chaque éclat, sons chargés, épée toujours en état. Reste au développeur : ressenti, volume des sons, équilibrage des dégâts.
+- [x] **T2b.14 : Marche et garde à l'épée refaites en R15**
+  - Contenu : marche, marche à l'épée (`walkSword`) et garde qui respire, faites dans Blender (`tools/marche_epee_r15.py`) et publiées. La pose « bras tendu » de Roblox en R15 (507768375), qui se mélangeait à la garde, est coupée.
+  - Testé en Play : 16 studs/s, un pied au sol à chaque image, passages marche ↔ épée ↔ garde ↔ combo. Le pied posé recule à 10,7 studs/s : il glisse encore un peu. Ressenti à valider.
 
 - [ ] **T2b.8 : Validation du ressenti**
   - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers
