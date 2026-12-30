@@ -51,12 +51,12 @@ end
 local STEP: Lunge = { distance = 1.4, delay = 0.117, duration = 0.117 }
 
 local Swings: { [string]: WeaponSwings } = {
-	-- Épée émoussée : lourde et simple, peu d'effets.
+	-- Épée émoussée : épée classique, ni lourde ni légère ; simple, peu d'effets.
 	Epee = {
 		look = {
 			width = 2.6, center = -0.6, color = Color3.fromRGB(225, 229, 238), transparency = 0.05, lifetime = 0.18,
 			rich = false, cut = false, spark = Color3.fromRGB(255, 190, 120),
-			impact = { clip(9117969717, 0.8), clip(9113524237, 0.5) }, -- coup sourd qui tape, sans métal
+			impact = { clip(9117969717, 0.65, nil, 1.12), clip(9113524237, 0.3, nil, 1.1) }, -- coup sourd qui tape, sans métal
 		},
 		-- Souffles simples et courts, demandés par le développeur : deux sons, variés par la vitesse.
 		hits = {
@@ -66,7 +66,7 @@ local Swings: { [string]: WeaponSwings } = {
 			{
 				animation = Animations.Combat.swing4, length = 1.033, link = 0.65, trail = { 0.283, 0.367 },
 				lunge = { distance = 2.4, delay = 0.167, duration = 0.167 },
-				sound = clip(96938349161456, 0.55, 0.23, 0.85), slam = { clip(132884577181863, 0.5) },
+				sound = clip(96938349161456, 0.5, 0.23, 0.93), slam = { clip(132884577181863, 0.35, nil, 1.1) },
 			},
 		},
 	},

@@ -316,7 +316,7 @@ local function playImpactSound(isFinisher: boolean)
 	end
 	for _, clip in look.impact do
 		local sound = weaponSounds[clip.id]
-		sound.PlaybackSpeed = (if isFinisher then 0.85 else 1) + variation
+		sound.PlaybackSpeed = (clip.speed or 1) * (if isFinisher then 0.92 else 1) + variation
 		SoundService:PlayLocalSound(sound)
 	end
 end
