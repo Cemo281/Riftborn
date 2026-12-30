@@ -183,7 +183,7 @@ def coup(cles, elan=(0, 0, 0), nom=""):
         if poses:
             v = np.degrees(np.arccos(np.clip((np.trace(poses[-1]["_lame"][0].T @ main) - 1) / 2, -1, 1)))
             if v > rap.get("vit", (0, 0))[0]: rap["vit"] = (v, f)
-        o["_lame"] = (main, cible + np.array([0, av, 0])); o["_av"] = av; o["_main"] = cible
+        o["_lame"] = (main, cible + np.array([0, av, 0])); o["_av"] = av; o["_main"] = cible; o["_mainG"] = ciblL
         poses.append(o)
     print(f"{nom} : {len(poses)} images, lame-bras min {rap['angle']:.0f}°, poignet décollé {rap['poignet']:.2f}, "
           f"épaule glissée {rap['glisse']:.2f}, hanche étirée {rap['jambe']:.2f}, "
@@ -209,6 +209,13 @@ def controle(poses, nom="", pointe=3.6):
                 q = (pts - p0) @ Q; tj |= (abs(q[:, 0]) < .45) & (abs(q[:, 1]) < .45) & (q[:, 2] < 0) & (q[:, 2] > -l)
         if tb.any() or tt.any() or tj.any(): touche.append((i, "".join(n for n, t in zip("BTJ", (tb, tt, tj)) if t.any())))
         if pts[:, 2].min() < 0: sol.append((i, round(float(pts[:, 2].min()), 2)))
+    dos = []
+    for i, o in enumerate(poses):  # main derrière le buste et rentrée vers la colonne
+        bas, buste = o["LowerTorso"][0], o["UpperTorso"][0]; haut = np.array([0, 0, HANCHE]) + o["LowerTorso"][1] + bas @ [0, 0, .4]
+        for n, m in (("G", o["_mainG"]), ("D", o["_main"])):
+            q = (m - haut) @ buste
+            if q[1] < -.45 and abs(q[0]) < 1.25: dos.append((i, n))
+    print(f"  {nom} main derrière le dos : {dos or 'jamais'}")
     print(f"  {nom} lame dans le corps : {touche or 'jamais'} ; sous le sol : {sol or 'jamais'}")
 
 
