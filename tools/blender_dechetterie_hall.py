@@ -1,7 +1,8 @@
 # Déchetterie KUZU YARD, version visitable : le portique d'entrée, le hall de rachat et le ferrailleur Kuzu.
-# Les machines et la ferraille de la cour restent celles de blender_dechetterie.py.
+# Les machines et la petite ferraille de la cour restent celles de blender_dechetterie.py.
 #
-#   Portique  dans l'axe de la Grand-Rue : deux piliers clairs aux angles ronds, bandeau sombre KUZU YARD, grille ouverte
+#   Portique  dans l'axe de la Grand-Rue : deux piliers clairs aux angles ronds, bandeau sombre KUZU YARD (des deux côtés), deux battants ouverts
+#   Tas       trois tas de vraies pièces (épaves, cubes pressés, poutres, tuyaux…)
 #   Hall      au fond de la cour, on y entre : grande porte, angles vitrés, comptoir de pesée, murs de pièces triées
 #   Logo      trois flèches de recyclage au-dessus du toit (tourne en jeu)
 #   Kuzu      le ferrailleur : habillage posé sur un corps R6 (mêmes cotes que blender/rig_r6.blend), une pièce par membre
@@ -40,6 +41,16 @@ MATIERES = {
     "Blanc": ("DCEBFF", "Neon", 1.6),
     "Ambre": ("E8A05A", "Neon", 2.0),
     "Ecran": ("2E8BFF", "Neon", 0.6),
+    # ferraille
+    "Suie": ("1E1F26", "SmoothPlastic", 0),
+    "Acier": ("8A94A3", "Metal", 0),
+    "Rouille2": ("5E3A2A", "CorrodedMetal", 0),
+    "Cuivre": ("B87045", "Metal", 0),
+    "CarroR": ("A63D32", "SmoothPlastic", 0),
+    "CarroV": ("2F6F73", "SmoothPlastic", 0),
+    "CarroJ": ("C79A3A", "SmoothPlastic", 0),
+    "CarroB": ("5B6B80", "SmoothPlastic", 0),
+    "Email": ("C9CDD2", "SmoothPlastic", 0),
     # Kuzu
     "Peau": ("B98A68", "SmoothPlastic", 0),
     "Barbe": ("D9DCE0", "SmoothPlastic", 0),
@@ -175,6 +186,47 @@ RY = lambda d: Matrix.Rotation(math.radians(d), 4, "Y")
 RZ = lambda d: Matrix.Rotation(math.radians(d), 4, "Z")
 
 
+OUVERT = 74                            # ouverture des battants (degrés, 0 = fermé)
+def vantail(g, M):
+    """Battant du portail : repère M au gond, x vers le bord libre, vu des deux côtés."""
+    L, H = PASSAGE - 0.15, 10.2
+    B = lambda mat, x0, x1, z0, z1, e: g.bloc(mat, M @ T((x0 + x1) / 2, 0, (z0 + z1) / 2), x1 - x0, e, z1 - z0)
+    B("Cadre", 0.1, 0.5, 0.25, H, 0.4)
+    B("Cadre", L - 0.4, L, 0.25, H, 0.4)
+    for z in (0.25, 3.9, H - 0.4):
+        B("Cadre", 0.5, L - 0.4, z, z + 0.4, 0.4)
+    B("Vert", 0.1, L, H, H + 0.14, 0.2)
+    # bas plein, tôle claire et chevrons
+    B("Corps2", 0.5, L - 0.4, 0.65, 3.9, 0.16)
+    # haut : barreaux, et une écharpe en biais
+    n = 9
+    for k in range(n):
+        x = 0.5 + (k + 0.5) * (L - 0.9) / n
+        B("Cadre", x - 0.09, x + 0.09, 4.3, H - 0.4, 0.18)
+    for sy in (-1, 1):
+        q = lambda x, z, e=0.1: M @ Vector((x, sy * e, z))
+        nf = (M.to_3x3() @ Vector((0, sy, 0)))
+        g.face("Fond", [q(0.8, 1.2), q(L - 0.7, 1.2), q(L - 0.7, 2.6), q(0.8, 2.6)], nf)
+        x = 0.8
+        while x + 1.3 < L - 0.7:
+            g.face("Rayures", [q(x, 1.2, 0.12), q(x + 0.55, 1.2, 0.12), q(x + 1.25, 2.6, 0.12), q(x + 0.7, 2.6, 0.12)], nf)
+            x += 1.1
+        # plaque ronde au milieu des barreaux : anneau vert, flèche
+        C = M @ T(L / 2, sy * 0.2, 7.0) @ RX(-90 * sy)
+        g.disque("Fond", C, 1.5, 1.5, 0.12, 14)
+        A = angs(0, 2 * PI, 14)
+        for a, b in zip(A, A[1:]):
+            P = lambda r, t: C @ Vector((r * math.cos(t), r * math.sin(t), 0.08))
+            g.face("Vert", [P(1.2, a), P(1.2, b), P(1.38, b), P(1.38, a)], nf)
+        for k in range(3):                 # trois flèches de recyclage
+            R3 = C @ Matrix.Rotation(k * 2 * PI / 3, 4, "Z")
+            P = lambda x, y: R3 @ Vector((x, y, 0.08))
+            g.face("Vert", [P(-0.5, 0.45), P(0.2, 0.45), P(0.2, 0.72), P(-0.5, 0.72)], nf)
+            g.face("Vert", [P(0.2, 0.28), P(0.62, 0.58), P(0.2, 0.9)], nf)
+    # serrure au bord libre
+    B("Rayures", L - 0.9, L + 0.05, 4.6, 5.8, 0.56)
+
+
 # --- portique d'entrée ---------------------------------------------------------------------------------
 PASSAGE = 7.5                          # demi-ouverture
 def portique(coll, decal):
@@ -215,16 +267,10 @@ def portique(coll, decal):
         # borne d'accueil (boîtier et voyant)
         g.boite("Cadre", cx - 0.6, cx + 0.6, -PP - 0.25, -PP, 5.6, 7.4, sans=("arriere",))
         g.fr("Ecran" if s < 0 else "Ambre", cx - 0.45, cx + 0.45, 5.8, 7.2, -PP - 0.27)
-        # vantail coulissant, rangé derrière la clôture
-        x0, x1 = sorted((s * (PASSAGE + 0.8), s * (PASSAGE + 8.3)))
-        for z in (0.35, 3.6, 6.9):
-            g.boite("Cadre", x0, x1, PP + 0.35, PP + 0.6, z, z + 0.3)
-        for k in range(11):
-            x = x0 + 0.1 + k * (x1 - x0 - 0.35) / 10
-            g.boite("Cadre", x, x + 0.16, PP + 0.4, PP + 0.55, 0.65, 6.9, sans=("bas", "haut"))
-        g.boite("Rayures", (x0 + x1) / 2 - 1.6, (x0 + x1) / 2 + 1.6, PP + 0.28, PP + 0.35, 4.1, 5.0)
-    # rail au sol, seuil
-    g.boite("Alu", -PASSAGE, PASSAGE, PP + 0.4, PP + 0.55, 0.0, 0.06, sans=("bas",))
+        vantail(g, T(s * PASSAGE, PP + 0.3, 0) @ RZ(OUVERT if s < 0 else 180 - OUVERT))
+        for z in (1.6, 5.4, 9.2):          # gonds
+            g.cylindre("Alu", s * PASSAGE, PP + 0.3, z - 0.35, z + 0.35, 0.28, 8)
+            g.boite("Alu", *sorted((s * PASSAGE, s * (PASSAGE + 0.9))), PP - 0.05, PP + 0.3, z - 0.2, z + 0.2)
 
     # bandeau : boîte aux bouts arrondis, fond sombre, trois traits lumineux dessous, couvertine
     XB, DB = XP + LP + 0.5, 1.25
@@ -259,7 +305,11 @@ def portique(coll, decal):
     g.tube("Cadre", (6.9, 0.2, ZB0), (6.9, 0.2, ZB0 - 1.1), 0.05, 4)
     res = objets(g, "Portique_", coll, decal)
     lt, larg = texte_neon("PortiqueNom", "KUZU YARD", 0.31, 0.095, (0, -DB - 0.2, ZB0 + 1.45), "Vert", coll, decal)
-    return res + lt
+    # la même enseigne au dos, pour ceux qui ressortent
+    dos, _ = texte_neon("PortiqueDos", "KUZU YARD", 0.31, 0.095, (0, -DB - 0.2, ZB0 + 1.45), "Vert", coll, decal)
+    for o in dos:
+        o.data.transform(RZ(180))
+    return res + lt + dos
 
 
 # --- hall de rachat --------------------------------------------------------------------------------------
@@ -605,12 +655,216 @@ def kuzu(coll, decal):
     return res
 
 
-POSES = {"Portique": (0, 0, 0), "Hall": (0, 41.2, 0), "Logo": (0, 49.2, 17.9 + 1.0), "Kuzu": (0, 41.2 + 13.0, 0.05)}
+# --- tas de ferraille ------------------------------------------------------------------------------------------
+# De vraies pièces empilées, reconnaissables de loin : épaves de voitures, cubes sortis de la presse, poutres, tuyaux,
+# tôles ondulées, engrenages, pneus, fûts, électroménager. Le noyau sombre ne sert qu'à boucher les trous.
+CARRO = ["CarroR", "CarroV", "CarroJ", "CarroB"]
+
+def epave(g, M, mat, rnd):
+    """Voiture écrasée : caisse, capot plié, habitacle sans vitres, roues (une manque)."""
+    B = lambda m, x, y, z, a, b, c, rot=Matrix(): g.bloc(m, M @ T(x, y, z) @ rot, a, b, c)
+    B(mat, 0, 0, 0.95, 6.4, 2.7, 0.8)
+    B("Suie", 0, 0, 0.5, 5.6, 2.3, 0.3)
+    B(mat, 2.3, 0, 1.45, 1.9, 2.5, 0.12, RY(-14))          # capot soulevé
+    B(mat, -2.5, 0, 1.5, 1.3, 2.5, 0.3)
+    # habitacle : toit porté par des montants, intérieur noir
+    B("Suie", -0.3, 0, 1.7, 2.7, 2.2, 0.75)
+    B(mat, -0.35, 0, 2.15, 2.3, 2.3, 0.16, RX(rnd.uniform(-6, 6)))
+    for x, r in ((1.05, -28), (-1.65, 22), (-0.3, 0)):
+        for y in (-1.12, 1.12):
+            B(mat, x, y, 1.75, 0.16, 0.14, 0.95, RY(r))
+    B("Acier", 3.28, 0, 0.75, 0.2, 2.8, 0.28)              # pare-chocs
+    B("Acier", -3.28, 0, 0.75, 0.2, 2.8, 0.28)
+    for y in (-0.9, 0.9):
+        B("Email", 3.22, y, 1.1, 0.1, 0.5, 0.26)
+        B("CarroR" if mat != "CarroR" else "CarroJ", -3.22, y, 1.1, 0.1, 0.5, 0.22)
+    B("Rouille", 0.2, -1.37, 0.95, 1.5, 0.05, 0.55)
+    B("Rouille", -1.2, 1.37, 0.9, 1.9, 0.05, 0.5)
+    manque = rnd.randrange(4)
+    for k, (x, y) in enumerate(((2, -1.35), (2, 1.35), (-2, -1.35), (-2, 1.35))):
+        W = M @ T(x, y, 0.62) @ RX(90)
+        if k != manque:
+            g.disque("Gomme", W, 0.72, 0.72, 0.5, 10)
+        g.disque("Acier", W, 0.36, 0.36, 0.56, 6)
+
+
+def cube(g, M, rnd, c=2.6):
+    """Cube sorti de la presse : couches de tôles de toutes les couleurs, serrées par deux sangles."""
+    z = -c / 2
+    while z < c / 2 - 0.1:
+        h = min(rnd.uniform(0.3, 0.65), c / 2 - z)
+        g.bloc(rnd.choice(CARRO + ["Acier", "Rouille", "Rouille2", "Email"]), M @ T(rnd.uniform(-.1, .1), rnd.uniform(-.1, .1), z + h / 2) @ RZ(rnd.uniform(-4, 4)),
+               c * rnd.uniform(0.92, 1.05), c * rnd.uniform(0.92, 1.05), h)
+        z += h
+    for x in (-0.6, 0.6):
+        g.bloc("Suie", M @ T(x, 0, 0), 0.14, c * 1.1, c * 1.04)
+
+
+def poutre(g, M, L, mat):
+    """Poutre en I, axe x."""
+    g.bloc(mat, M @ T(0, 0, 0.36), L, 0.75, 0.12)
+    g.bloc(mat, M @ T(0, 0, -0.36), L, 0.75, 0.12)
+    g.bloc(mat, M, L, 0.12, 0.62)
+
+
+def tuyau(g, M, L, r, mat):
+    """Tuyau creux, axe x."""
+    A = angs(0, 2 * PI, 8)
+    P = lambda x, q, t: M @ Vector((x, q * math.cos(t), q * math.sin(t)))
+    R = M.to_3x3()
+    for a, b in zip(A, A[1:]):
+        n = R @ Vector((0, math.cos((a + b) / 2), math.sin((a + b) / 2)))
+        g.face(mat, [P(-L / 2, r, a), P(-L / 2, r, b), P(L / 2, r, b), P(L / 2, r, a)], n)
+        for x, s in ((-L / 2, -1), (L / 2, 1)):
+            g.face(mat, [P(x, r, a), P(x, r, b), P(x, r * .75, b), P(x, r * .75, a)], R @ Vector((s, 0, 0)))
+            g.face("Suie", [P(x, r * .75, a), P(x, r * .75, b), P(x - s * .7, r * .75, b), P(x - s * .7, r * .75, a)], -n)
+            g.face("Suie", [P(x - s * .7, 0, 0), P(x - s * .7, r * .75, a), P(x - s * .7, r * .75, b)], R @ Vector((s, 0, 0)))
+
+
+def ondulee(g, M, a, b, mat):
+    """Tôle ondulée, un peu cintrée."""
+    n, R = 10, M.to_3x3()
+    pts = [(-a / 2 + a * k / n, 0.12 * (-1) ** k + 0.5 * ((k / n - .5) * 2) ** 2) for k in range(n + 1)]
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        q = [M @ Vector(v) for v in ((x0, -b / 2, z0), (x1, -b / 2, z1), (x1, b / 2, z1), (x0, b / 2, z0))]
+        nn = R @ Vector((z0 - z1, 0, x1 - x0))
+        g.face(mat, q, nn)
+        g.face(mat, q, -nn)
+
+
+def engrenage(g, M, r, mat):
+    g.disque(mat, M, r, r, 0.4, 12)
+    for k in range(10):
+        g.bloc(mat, M @ RZ(36 * k) @ T(r + 0.12, 0, 0), 0.42, r * 0.3, 0.38)
+    g.disque("Suie", M, r * 0.3, r * 0.3, 0.46, 8)
+
+
+def lave_linge(g, M):
+    g.bloc("Email", M, 1.8, 1.7, 2.2)
+    g.disque("Acier", M @ T(0, -0.88, -0.1) @ RX(90), 0.62, 0.62, 0.12, 10)
+    g.disque("Suie", M @ T(0, -0.93, -0.1) @ RX(90), 0.46, 0.46, 0.12, 10)
+    g.bloc("Suie", M @ T(0, -0.87, 0.82), 1.6, 0.06, 0.3)
+
+
+def frigo(g, M):
+    g.bloc("CarroV", M, 1.9, 1.7, 3.8)
+    g.bloc("Suie", M @ T(0, -0.86, 0.7), 1.86, 0.06, 0.08)
+    g.bloc("Acier", M @ T(0.7, -0.93, -0.2), 0.12, 0.14, 1.2)
+    g.bloc("Rouille", M @ T(-0.3, -0.87, -1.2), 1.0, 0.05, 0.7)
+
+
+def fut(g, M, mat):
+    g.disque(mat, M, 0.8, 0.8, 2.3, 10)
+    for z in (-0.4, 0.4):
+        g.disque(mat, M @ T(0, 0, z), 0.88, 0.88, 0.12, 10)
+
+
+def robot(g, M):
+    """Tête de robot de combat, un œil encore allumé."""
+    g.bloc("Acier", M, 1.9, 1.7, 1.6)
+    g.bloc("CarroJ", M @ T(0, 0, 0.9), 1.5, 1.8, 0.3)
+    g.bloc("Suie", M @ T(0, -0.86, 0.1), 1.5, 0.08, 0.6)
+    g.bloc("Vert", M @ T(0.38, -0.92, 0.1), 0.42, 0.06, 0.24)
+    g.bloc("Cadre", M @ T(0, -0.8, -0.65), 1.2, 0.5, 0.4)
+    for s in (-1, 1):
+        g.disque("Cadre", M @ T(s * 1.05, 0, 0) @ RY(90), 0.5, 0.5, 0.3, 8)
+
+
+def tas(prefixe, coll, decal, rx, ry, h, graine, gros, menus):
+    """gros : pièces posées à la main (nature, azimut°, distance 0-1, lacet°, inclinaison en plus°, hauteur en plus)."""
+    g, rnd = F(), random.Random(graine)
+    pente = math.degrees(math.atan2(h, (rx + ry) / 2))
+    def repere(az, d, haut=0.0, lacet=0.0, plus=0.0):
+        a = math.radians(az)
+        z = h * max(0.0, 1 - d) ** 0.85
+        return T(rx * d * math.cos(a), ry * d * math.sin(a), z + haut) @ RZ(az) @ RY(pente * min(1, d * 2.2) * 0.85 + plus) @ RZ(lacet - az)
+    # noyau
+    n, an = 12, []
+    for t, k in ((0.0, 0.96), (0.3, 0.66), (0.62, 0.34), (0.8, 0.12)):
+        an.append([Vector((rx * k * rnd.uniform(.9, 1.08) * math.cos(2 * PI * i / n), ry * k * rnd.uniform(.9, 1.08) * math.sin(2 * PI * i / n), h * t)) for i in range(n)])
+    for a, b in zip(an, an[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            m = (a[i] + a[j]) / 2
+            for tri in ((a[i], a[j], b[j]), (a[i], b[j], b[i])):
+                g.face(rnd.choice(["Suie", "Rouille2", "Rouille2", "Cadre"]), tri, (m.x, m.y, 2))
+    g.face("Suie", an[-1], HT)
+    for q in gros:
+        nature, az, d, lacet, plus, haut = q[:6]
+        M = repere(az, d, haut, lacet, plus)
+        if nature.startswith("epave"):
+            epave(g, M, CARRO[int(nature[-1])], rnd)
+        elif nature == "cube":
+            cube(g, T(M.translation.x, M.translation.y, 1.3 + haut) @ RZ(lacet) @ RX(plus), rnd)
+        elif nature == "poutre":
+            poutre(g, M, rnd.uniform(6, 8.5), rnd.choice(["Rouille", "Acier", "CarroR"]))
+        elif nature == "tuyau":
+            tuyau(g, M, rnd.uniform(4, 6.5), rnd.uniform(0.45, 0.75), rnd.choice(["Acier", "Rouille", "Cuivre"]))
+        elif nature == "ondulee":
+            ondulee(g, M, 4.2, 3.4, rnd.choice(["Acier", "Rouille", "CarroB"]))
+        elif nature == "engrenage":
+            engrenage(g, M, rnd.uniform(1.1, 1.6), rnd.choice(["Acier", "Rouille2"]))
+        elif nature == "pneu":
+            g.tore("Gomme", M, 0.95, 0.38, 10, 5)
+        elif nature == "fut":
+            fut(g, M @ RX(90), rnd.choice(["CarroR", "CarroB", "Rouille", "CarroJ"]))
+        else:
+            {"lave": lave_linge, "frigo": frigo, "robot": robot}[nature](g, M)
+    # menue ferraille : tôles, plats, bouts de tuyau, serrés contre la pente
+    for k in range(menus):
+        d = math.sqrt(rnd.uniform(0.03, 1.02))          # réparties sur toute la pente, l'azimut par angle d'or
+        M = repere(k * 137.5 + rnd.uniform(-12, 12), d, rnd.uniform(-0.25, 0.05) if d < 0.9 else 0.12, rnd.uniform(0, 360), rnd.uniform(-14, 14))
+        mat = rnd.choice(CARRO + ["Acier", "Acier", "Rouille", "Rouille", "Rouille2", "Rouille2", "Email", "Cuivre"])
+        t = rnd.random()
+        if t < 0.55:
+            g.bloc(mat, M, rnd.uniform(1.8, 3.4), rnd.uniform(1.2, 2.3), rnd.uniform(0.12, 0.25))
+        elif t < 0.75:
+            g.bloc(mat, M, rnd.uniform(0.9, 1.8), rnd.uniform(0.9, 1.6), rnd.uniform(0.7, 1.2))
+        elif t < 0.92:
+            g.bloc(mat, M @ RY(rnd.uniform(-30, 30)), rnd.uniform(2, 3.6), 0.22, 0.22)
+        else:
+            g.tore("Gomme", M, 0.8, 0.32, 9, 4)
+    return objets(g, prefixe + "_", coll, decal)
+
+
+def tas_grand(coll, decal):
+    return tas("TasGrand", coll, decal, 9.4, 10.4, 8.0, 5, [
+        ("epave0", 180, 0.50, 80, 0, 0.5), ("epave1", 250, 0.52, 15, 0, 0.4), ("epave2", 60, 0.12, 40, 8, 0.0),
+        ("epave3", 110, 0.58, 170, 0, 0.3), ("epave1", 20, 0.55, 100, 0, 0.3),
+        ("cube", 205, 0.98, 12, 0, 0), ("cube", 222, 1.0, -8, 0, 0), ("cube", 213, 0.93, 25, 0, 2.6),
+        ("cube", 150, 1.0, 40, 0, 0), ("cube", 285, 0.98, 5, 0, 0), ("cube", 60, 0.95, 20, 0, 0),
+        ("poutre", 200, 0.28, 200, -42, 1.4), ("poutre", 300, 0.35, 120, 30, 1.2), ("poutre", 135, 0.62, 60, -10, 0.7),
+        ("tuyau", 228, 0.70, 60, 0, 0.8), ("tuyau", 165, 0.72, 170, 6, 0.8), ("tuyau", 280, 0.55, 95, -25, 1.0), ("tuyau", 40, 0.7, 20, 0, 0.6),
+        ("ondulee", 190, 0.80, 80, 6, 0.6), ("ondulee", 265, 0.78, 10, -8, 0.6), ("ondulee", 90, 0.8, 30, 0, 0.5),
+        ("engrenage", 175, 0.86, 0, 18, 0.9), ("engrenage", 240, 0.36, 0, 20, 1.0), ("engrenage", 310, 0.75, 0, 10, 0.7),
+        ("lave", 168, 1.02, 250, -25, 1.0), ("frigo", 262, 0.98, 20, 28, 1.0), ("robot", 196, 0.66, 275, -30, 1.3),
+        ("fut", 188, 1.06, 40, -30, 0.8), ("fut", 245, 0.9, 120, 0, 1.0), ("fut", 330, 0.9, 10, 0, 0.8),
+        ("pneu", 180, 1.08, 0, -30, 0.4), ("pneu", 236, 1.08, 0, -34, 0.4), ("pneu", 215, 0.62, 0, 10, 1.0), ("pneu", 128, 0.9, 0, 0, 0.6)], 185)
+
+
+def tas_moyen(coll, decal):
+    return tas("TasMoyen", coll, decal, 7.6, 6.6, 5.6, 8, [
+        ("epave3", 300, 0.45, 10, 0, 0.4), ("epave0", 60, 0.35, 120, 4, 0.3), ("epave2", 190, 0.6, 95, 0, 0.3),
+        ("cube", 330, 1.0, 10, 0, 0), ("cube", 10, 0.98, -12, 0, 0), ("cube", 352, 0.94, 20, 0, 2.6), ("cube", 240, 0.96, 30, 0, 0),
+        ("poutre", 20, 0.3, 30, -38, 1.0), ("poutre", 270, 0.5, 80, 12, 0.8), ("tuyau", 345, 0.62, 80, 0, 0.8), ("tuyau", 100, 0.6, 10, 0, 0.7),
+        ("ondulee", 30, 0.8, 100, 0, 0.6), ("engrenage", 318, 0.75, 0, 15, 0.9), ("frigo", 45, 1.0, 60, 30, 0.9),
+        ("lave", 285, 0.98, 10, -18, 0.9), ("fut", 0, 1.1, 60, -30, 0.8), ("pneu", 310, 1.12, 0, -34, 0.4), ("pneu", 25, 0.55, 0, 10, 0.9),
+        ("robot", 5, 0.5, 80, -20, 1.2)], 115)
+
+
+def tas_petit(coll, decal):
+    return tas("TasPetit", coll, decal, 4.2, 3.8, 2.3, 3, [
+        ("cube", 200, 0.6, 15, 0, 0), ("tuyau", 100, 0.4, 20, 0, 0.8), ("engrenage", 250, 0.8, 0, 20, 0.7), ("pneu", 170, 0.95, 0, -20, 0.4),
+        ("fut", 300, 0.8, 30, 0, 0.8), ("poutre", 60, 0.3, 150, 10, 1.1), ("ondulee", 20, 0.6, 60, 0, 0.6), ("pneu", 185, 0.5, 0, 0, 2.2)], 40)
+
+
+# centres dans la cour : x Blender = -x Roblox, y = z Roblox + 29,7
+POSES = {"TasGrand": (-23.4, 24.7, 0), "TasMoyen": (26, 9.6, 0), "TasPetit": (-13.2, 33.5, 0), "Portique": (0, 0, 0), "Hall": (0, 41.2, 0), "Logo": (0, 49.2, 17.9 + 1.0), "Kuzu": (0, 41.2 + 13.0, 0.05)}
 
 
 def construire():
     tous = {}
-    for nom, f in (("Portique", portique), ("Hall", hall), ("Logo", logo), ("Kuzu", kuzu)):
+    for nom, f in (("Portique", portique), ("TasGrand", tas_grand), ("TasMoyen", tas_moyen), ("TasPetit", tas_petit), ("Hall", hall), ("Logo", logo), ("Kuzu", kuzu)):
         tous[nom] = f(collection("Casse_" + nom), POSES[nom])
         bpy.context.view_layer.update()
         n = [sum(len(p.vertices) - 2 for p in o.data.polygons) for o in tous[nom]]
@@ -647,7 +901,6 @@ def decor_rendu():
     g = F()
     for s in (-1, 1):
         g.boite("Cadre", *sorted((s * 11.5, s * 35)), -0.2, 0.2, 0, 2.2)
-        g.disque("Rouille", T(s * 23, 22, 5), 11, 2, 10, 9)
     objets(g, "Repere_", cr)
     y = POSES["Hall"][1]
     for nom, typ, e, pos, rot, coul, taille in (
@@ -658,6 +911,7 @@ def decor_rendu():
             ("HallG", "AREA", 900, (-6, y + 8, 11), (0, 0, 0), "DCEBFF", 8),
             ("HallD", "AREA", 900, (6, y + 8, 11), (0, 0, 0), "DCEBFF", 8),
             ("Comptoir", "POINT", 260, (0, y + 7.5, 6.8), (0, 0, 0), "FFD9A8", 0),
+            ("TasG", "AREA", 2600, (-12, 12, 17), (0.5, -0.6, 0), "FFE3C0", 10), ("TasM", "AREA", 1600, (14, 0, 13), (0.7, 0.7, 0), "FFE3C0", 10),
             ("Allee", "AREA", 1400, (0, y - 8, 14), (0.3, 0, 0), "FFD9A8", 10)):
         ld = bpy.data.lights.new("Casse_" + nom, typ)
         ld.energy, ld.color = e, _lin(coul)[:3]
@@ -677,6 +931,7 @@ def decor_rendu():
 
 
 VUES = {
+    "tasg": ((-3, 14, 5.6), (-22, 25, 3.5)), "tasm": ((6, 20, 5.6), (25, 10, 2.5)), "tash": ((6, 2, 22), (-20, 24, 2)), "sortie": ((-2, 24, 5.6), (0, 0, 8)), "entree": ((-3, -16, 5.6), (0, 6, 6.5)),
     "rue": ((-7, -34, 6), (0, 10, 8)), "portique": ((14, -20, 5), (0, 0, 8.5)), "hall": ((-10, 16, 6), (0, 44, 7)),
     "interieur": ((-4.5, 40.5, 5.6), (0.6, 54, 4.4)), "comptoir": ((2.2, 46, 5.2), (-0.2, 54, 4.0)),
     "kuzu": ((-1.6, 48.6, 5.6), (0, 54.2, 3.9)), "coin": ((-9.5, 51, 6.2), (8, 44, 4)), "toit": ((-26, 14, 30), (0, 48, 9)),

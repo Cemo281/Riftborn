@@ -2451,10 +2451,6 @@ local IMPLANTATION: { any } = {
 	{ "Grue", 44.39, 5.47, 119.4, 0.0, grue = { Angle = 30.7, Descente1 = 5.6, Descente2 = 11.0 }, groupe = "grue" },
 	{ "Broyeur", 48.5, 31.5, 0, 0.0, groupe = "broyage" },
 	{ "Tapis", 33.5, 38.8, 180, 0.0, groupe = "broyage" },
-	{ "Tas_Grand", 20.93, 6.23, 20, 0.0, groupe = "grue" },
-	{ "Tas_Petit", 39.96, 24.17, 250, 0.0, groupe = "grue" },
-	{ "Carcasse_Voiture", 22.49, 17.56, 35, 8.6, groupe = "grue" },
-	{ "Neon_Casse", 28.69, 19.56, 220, 6.4, tag = "NexusGresille", groupe = "grue" },
 	{ "Projecteur", -6.0, 46.0, -45.0, 0.0 },
 	{ "Projecteur", 54.0, 46.0, 41.4, 0.0 },
 	{ "Projecteur", 54.0, -4.0, 122.7, 0.0 },
@@ -2469,7 +2465,6 @@ local IMPLANTATION: { any } = {
 	{ "Grillage", 48.55, -5.73, 0, 0.0 },
 	{ "Grillage", 53.45, -5.73, 0, 0.0 },
 	{ "Enseigne_Kana", 11.82, -3.18, 0, 0.0 },
-	{ "Tas_Moyen", 2.18, -3.10, -12, 0.0 },
 	{ "Conteneur", 46.27, -3.18, 2, 0.0, teinte = "2F5552" },
 	{ "Conteneur", 47.18, -3.00, -3, 5.23, teinte = "7A4A2A" },
 	{ "Carcasse_Voiture", 45.82, -2.18, 14, 10.36 },
@@ -2480,13 +2475,12 @@ local IMPLANTATION: { any } = {
 	{ "Fut", 33.45, 28.27, 10, 0.0 },
 	{ "Fut", 35.45, 28.82, 70, 0.0 },
 	{ "Fut", 14.36, 8.73, 200, 0.0 },
-	{ "Pneu", 13.82, 3.27, 15, 0.0 },
-	{ "Pneu", 14.00, 3.55, 60, 0.91 },
-	{ "Pneu", 13.82, 3.36, 20, 1.82 },
+	{ "Pneu", 10.92, 3.27, 15, 0.0 },
+	{ "Pneu", 11.10, 3.55, 60, 0.91 },
+	{ "Pneu", 10.92, 3.36, 20, 1.82 },
 	{ "Moteur", 35.45, 2.82, 160, 0.0 },
 	{ "Palette", 9.91, 11.45, 10, 0.0 },
 	{ "Ecran_Casse", 33.55, 4.09, -150, 0.0, tag = "NexusGresille" },
-	{ "Neon_Casse", 6.73, 6.91, 200, 3.09, tag = "NexusGresille" },
 	{ "Brasero", 14.73, 28.82, 0, 0.0 },
 	{ "Brasero", 33.64, -0.36, 0, 0.0 },
 }
@@ -2496,7 +2490,7 @@ local GROUPES: { [string]: CFrame } = { -- déplacement autour du centre de la c
 }
 -- volumes pleins de la cour : { largeur, hauteur } gardés de la boîte du modèle (les meshes n'ont pas de collision)
 local SOLIDES: { [string]: { number } } = {
-	Broyeur = { 0.9, 1 }, Tapis = { 0.9, 0.7 }, Tas_Grand = { 0.72, 0.6 }, Tas_Moyen = { 0.75, 0.7 }, Tas_Petit = { 0.75, 0.8 },
+	Broyeur = { 0.9, 1 }, Tapis = { 0.9, 0.7 },
 	Conteneur = { 1, 1 }, Carcasse_Mecha = { 0.8, 1 }, Balle = { 0.95, 1 }, Fut = { 0.9, 1 }, Pneu = { 0.8, 1 }, Moteur = { 0.8, 1 },
 	Brasero = { 0.9, 1 }, Ecran_Casse = { 0.8, 1 },
 }
@@ -2698,15 +2692,14 @@ morceau("Dechetterie", function(f)
 
 	-- lumières du lieu : projecteurs à vapeur de mercure (celui du sud-est en contre-jour sur les tas vus de
 	-- l'avenue), braseros derrière les tas (contre-jour chaud, vacillant)
-	local grandTas = un("Tas_Grand")
 	for k, pj in poses.Projecteur or {} do
 		local tete = pj:GetPivot() * CFrame.new(0, 15, -0.8)
 		local cible = (pj:GetPivot() * CFrame.new(0, 0, -24)).Position
-		local contreJour = k == 2 and grandTas ~= nil
+		local contreJour = k == 2
 		if contreJour then
-			cible = ((grandTas :: Model):GetPivot() * CFrame.new(0, 4, 11)).Position -- le dos du grand tas
+			cible = (W(45.3, 16.5) * CFrame.new(0, 4, 0)).Position -- le grand tas (section 6 bis)
 		end
-		lampe(f, "Projecteur" .. k, CFrame.lookAt(tete.Position, cible), "SpotLight", mercure, if contreJour then 60 else 46, if contreJour then 3.5 else 1.6, if contreJour then 55 else 70)
+		lampe(f, "Projecteur" .. k, CFrame.lookAt(tete.Position, cible), "SpotLight", mercure, if contreJour then 60 else 46, if contreJour then 1.1 else 0.9, if contreJour then 55 else 70)
 	end
 	for k, br in poses.Brasero or {} do
 		for _, p in neons(br, "Neon_Orange") do
@@ -3418,7 +3411,7 @@ do
 	deco(part(f, Vector3.new(13.4, 0.06, 43.6), cour(0, 0.03, -10.4), hex("5C616D"), M.Concrete)).Name = "Allee"
 	for _, s in { -1, 1 } do
 		deco(part(f, Vector3.new(0.3, 0.08, 41), cour(s * 6.6, 0.04, -9.2), hex("E6AD43"), M.SmoothPlastic)).Name = "Rive"
-		for i = 0, 3 do
+		for i = 1, 3 do -- les battants du portail occupent les premiers mètres
 			local z = -22 + i * 9.5
 			local borne = part(f, Vector3.new(0.7, 1.8, 0.7), cour(s * 7.5, 0.9, z), hex("2A3040"), M.Metal)
 			borne.Name = "Balise"
@@ -3442,12 +3435,29 @@ do
 		tag(portique:FindFirstChild("Lettre_6"), "NexusGresille", { Frequence = 0.3 }) -- une lettre fatiguée
 		for _, s in { -1, 1 } do
 			mur(Vector3.new(3.6, 11, 3), ici * CFrame.new(s * 9.3, 5.5, 0))
-			mur(Vector3.new(7.6, 7.4, 0.5), ici * CFrame.new(s * 12.1, 3.7, 1.95))
+			-- battant ouvert à 74° (OUVERT, tools/blender_dechetterie_hall.py)
+			local sens = Vector3.new(-s * math.cos(math.rad(74)), 0, math.sin(math.rad(74)))
+			local milieu = Vector3.new(s * 7.5, 5.1, 1.8) + sens * 3.65
+			mur(Vector3.new(0.5, 10.2, 7.3), ici * CFrame.lookAt(milieu, milieu + sens))
 		end
 		for _, x in { -4.6, 4.6 } do
 			lampe(ici * CFrame.new(x, 10.8, 0) * BAS, "SpotLight", blanc, 18, 2.2, 100)
 		end
 		lampe(ici * CFrame.new(0, 14, -4), "PointLight", vert, 20, 1.3)
+
+		-- tas de ferraille : { modèle, x, z, demi-largeurs, hauteur } ; collisions en trois blocs, l'intérieur est plein
+		for _, t in {
+			{ "TasGrand", 23.4, -5, 9.4, 10.4, 8 },
+			{ "TasMoyen", -26, -20.1, 7.6, 6.6, 5.6 },
+			{ "TasPetit", 13.2, 3.8, 4.2, 3.8, 2.3 },
+		} do
+			local pied = cour(t[2], 0.02, t[3])
+			poser(t[1], pied)
+			for _, a in { 0, 45 } do
+				mur(Vector3.new(t[4] * 1.5, t[6] * 0.4, t[5] * 1.5), pied * CFrame.new(0, t[6] * 0.2, 0) * CFrame.Angles(0, math.rad(a), 0))
+			end
+			mur(Vector3.new(t[4] * 0.95, t[6] * 0.8, t[5] * 0.95), pied * CFrame.new(0, t[6] * 0.4, 0))
+		end
 
 		-- hall
 		local function H(x: number, y: number, z: number): CFrame

@@ -260,3 +260,5 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 > T2c.29j — Ciel peint du Nexus et course V5 publiée, testés en Play.
 
 > T2c.29k — Déchetterie visitable : portique, hall et Kuzu à qui parler, testés en Play. La vente attend le butin et l'inventaire.
+
+> T2c.29l — Portail de la déchetterie complété et tas de ferraille refaits, testés en Play.

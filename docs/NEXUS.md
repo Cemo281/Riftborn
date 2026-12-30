@@ -196,11 +196,12 @@ Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `doc
 ### 5.5 Déchetterie (sud-est)
 > **Depuis le 2026-12-30 (T2c.29k), la cour se visite.** Ce bloc remplace, plus bas, tout ce qui parle de la guérite, du portail nord et du Comptoir en façade.
 > - **Lieu** : portique KUZU YARD dans l'axe de la Grand-Rue, allée libre (x −7 à 7), grue et grand tas d'un côté, broyeur et tapis de l'autre, hall « RACHAT » au fond.
-> - **Modèles** : `tools/blender_dechetterie_hall.py` (Portique 3 708 triangles, Hall 8 610, Logo 252, Kuzu 1 242), asset 124266065520454, assemblés par `tools/map/dechetterie_hall.luau` dans `DecorModels.Nexus.DechetterieHall`, à l'échelle du jeu.
+> - **Modèles** : `tools/blender_dechetterie_hall.py` (Portique 7 034 triangles, tas 7 730 + 4 890 + 1 390, Hall 8 610, Logo 252, Kuzu 1 242), asset 140170345038937, assemblés par `tools/map/dechetterie_hall.luau` dans `DecorModels.Nexus.DechetterieHall`, à l'échelle du jeu.
 > - **Pose** : `nexus.luau` section 6 (cour, `IMPLANTATION`, `GROUPES`, `SOLIDES`) et section 6 bis (portique, hall, lumières, collisions). Le Comptoir est posé dans le hall en section 9.
+> - **Portail et tas (T2c.29l)** : deux battants ouverts à 74° sur gonds, enseigne des deux côtés. Les tas sont faits de vraies pièces (épaves, cubes pressés, poutres, tuyaux, engrenages, fûts, électroménager) et remplacent `Tas_Grand`, `Tas_Moyen` et `Tas_Petit`. Le grand tas reste sous l'aimant de la grue.
 > - **Derrière le comptoir** : un bloc de collision plein, du sol au plafond. Une paroi fine ne suffit pas, l'esquive la traverse.
 > - **Kuzu** : corps R6 invisible habillé par les pièces Blender, tag `Vendeur`, animé par `Controllers/VendeurController` (repos, tête vers le joueur, dialogue). `StationController` ouvre la fenêtre Vendre.
-> - **Captures** : `Riftborn-references\visuels\dechetterie\captures_v2\`.
+> - **Captures** : `Riftborn-references\visuels\dechetterie\captures_v2\` et `captures_v3\`.
 
 - Cour de 50 × 40 entourée de grilles et de tôles.
 - **Tas de ferraille** : débris de combat (plaques, tuyaux, morceaux d'armes cassées, carcasses de machines), avec quelques pièces néon cassées qui clignotent.

@@ -2,21 +2,60 @@
 	Riftborn : assembler le hall de la déchetterie KUZU YARD dans ServerStorage.DecorModels.Nexus.DechetterieHall.
 
 	À lancer par le MCP (execute_luau, contexte Edit, verrou Studio pris), après avoir inséré l'asset
-	124266065520454 (tools/blender_dechetterie_hall.py) dans Workspace sous le nom DechetterieImport. Ensuite,
+	140170345038937 (tools/blender_dechetterie_hall.py) dans Workspace sous le nom DechetterieImport. Ensuite,
 	tools/map/nexus.luau (section 6 bis) pose les modèles dans la cour.
 	Une pièce : centre (repère Roblox du modèle, (−x, z, y) de Blender), taille, couleur, matière, transparence.
-	Modèles : Portique, Hall, Logo (pivots au sol, au milieu de la façade ; Logo : à son centre) et Kuzu, le
+	Modèles : Portique, les trois tas (pivot au centre, au sol), Hall, Logo (pivots au sol, au milieu de la façade ; Logo : à son centre) et Kuzu, le
 	ferrailleur : un corps R6 invisible (Motor6D, AnimationController) habillé par les pièces soudées à chaque membre.
 ]]
 local V = Vector3.new
 local M = Enum.Material
 local PIECES = {
+	TasGrand_Cadre = { V(-0.125, 3.2, 0.594), V(18.017, 6.4, 17.247), "2A3040", M.SmoothPlastic, 0 },
+	TasGrand_Rouille = { V(0.727, 4.122, -0.582), V(18.534, 9.209, 21.623), "7A4A2E", M.CorrodedMetal, 0 },
+	TasGrand_Vert = { V(6.851, 4.545, -2.352), V(0.109, 0.247, 0.427), "2BFF5E", M.Neon, 0 },
+	TasGrand_Suie = { V(1.235, 4.833, -0.599), V(18.774, 9.77, 21.457), "1E1F26", M.SmoothPlastic, 0 },
+	TasGrand_Acier = { V(0.684, 4.472, -0.006), V(19.552, 9.833, 22.827), "8A94A3", M.Metal, 0 },
+	TasGrand_Rouille2 = { V(-0.252, 2.909, -0.109), V(20.547, 7.655, 22.368), "5E3A2A", M.CorrodedMetal, 0 },
+	TasGrand_Cuivre = { V(0.287, 2.518, -0.486), V(20.331, 6.248, 19.714), "B87045", M.Metal, 0 },
+	TasGrand_CarroR = { V(1.2, 4.706, 0.8), V(20.033, 10.569, 18.705), "A63D32", M.SmoothPlastic, 0 },
+	TasGrand_CarroV = { V(0.966, 3.495, -1.212), V(18.436, 8.423, 22.079), "2F6F73", M.SmoothPlastic, 0 },
+	TasGrand_CarroJ = { V(0.105, 4.938, 0.955), V(19.97, 9.801, 18.64), "C79A3A", M.SmoothPlastic, 0 },
+	TasGrand_CarroB = { V(1.349, 3.445, 0.881), V(18.385, 7.663, 19.78), "5B6B80", M.SmoothPlastic, 0 },
+	TasGrand_Email = { V(2.406, 3.374, -0.378), V(16.442, 8.471, 19.74), "C9CDD2", M.SmoothPlastic, 0 },
+	TasGrand_Gomme = { V(1.274, 4.428, -0.171), V(20.412, 9.514, 20.812), "1B1C20", M.SmoothPlastic, 0 },
+	TasMoyen_Cadre = { V(-0.538, 2.431, 0.37), V(12.653, 4.862, 11.143), "2A3040", M.SmoothPlastic, 0 },
+	TasMoyen_Rouille = { V(-0.798, 2.971, -0.101), V(17.913, 6.651, 12.786), "7A4A2E", M.CorrodedMetal, 0 },
+	TasMoyen_Vert = { V(-4.756, 4.19, 0.502), V(0.18, 0.27, 0.428), "2BFF5E", M.Neon, 0 },
+	TasMoyen_Suie = { V(-0.734, 3.404, -0.77), V(15.106, 6.912, 13.424), "1E1F26", M.SmoothPlastic, 0 },
+	TasMoyen_Acier = { V(0.307, 3.081, 0.367), V(17.004, 7.618, 15.399), "8A94A3", M.Metal, 0 },
+	TasMoyen_Rouille2 = { V(-0.217, 2.478, -0.643), V(17.61, 6.054, 13.168), "5E3A2A", M.CorrodedMetal, 0 },
+	TasMoyen_Cuivre = { V(-1.744, 2.325, 0.387), V(11.839, 4.91, 11.481), "B87045", M.Metal, 0 },
+	TasMoyen_CarroR = { V(-1.323, 3.249, -0.175), V(14.873, 7.575, 13.194), "A63D32", M.SmoothPlastic, 0 },
+	TasMoyen_CarroV = { V(-3.512, 2.12, 0.976), V(10.725, 6.212, 11.729), "2F6F73", M.SmoothPlastic, 0 },
+	TasMoyen_CarroJ = { V(-0.498, 2.94, -0.396), V(16.544, 7.156, 13.941), "C79A3A", M.SmoothPlastic, 0 },
+	TasMoyen_CarroB = { V(-1.285, 3.023, 0.876), V(14.152, 7.013, 12.819), "5B6B80", M.SmoothPlastic, 0 },
+	TasMoyen_Email = { V(-1.219, 2.388, -0.923), V(15.318, 5.168, 13.122), "C9CDD2", M.SmoothPlastic, 0 },
+	TasMoyen_Gomme = { V(-0.024, 3.274, -0.257), V(13.554, 6.524, 13.341), "1B1C20", M.SmoothPlastic, 0 },
+	TasPetit_Cadre = { V(-0.129, 0.92, 0.248), V(7.346, 1.84, 7.17), "2A3040", M.SmoothPlastic, 0 },
+	TasPetit_Rouille = { V(0.93, 0.945, -0.242), V(9.05, 2.301, 8.425), "7A4A2E", M.CorrodedMetal, 0 },
+	TasPetit_Suie = { V(0.851, 1.379, 0.032), V(6.77, 2.863, 7.603), "1E1F26", M.SmoothPlastic, 0 },
+	TasPetit_Acier = { V(-1.132, 1.592, 0.475), V(7.524, 3.566, 6.094), "8A94A3", M.Metal, 0 },
+	TasPetit_Rouille2 = { V(0.524, 1.009, -0.03), V(8.651, 2.877, 8.949), "5E3A2A", M.CorrodedMetal, 0 },
+	TasPetit_Cuivre = { V(0.83, 1.649, 0.886), V(5.604, 2.574, 6.125), "B87045", M.Metal, 0 },
+	TasPetit_CarroR = { V(-0.63, 1.505, -0.251), V(7.753, 3.675, 7.559), "A63D32", M.SmoothPlastic, 0 },
+	TasPetit_CarroV = { V(-0.485, 0.944, -0.494), V(8.562, 2.335, 6.387), "2F6F73", M.SmoothPlastic, 0 },
+	TasPetit_CarroJ = { V(1.333, 1.153, -0.343), V(6.115, 2.246, 3.439), "C79A3A", M.SmoothPlastic, 0 },
+	TasPetit_CarroB = { V(2.352, 1.349, -0.649), V(3.533, 2.501, 4.158), "5B6B80", M.SmoothPlastic, 0 },
+	TasPetit_Email = { V(-0.378, 0.172, 0.988), V(8.641, 2.351, 7.075), "C9CDD2", M.SmoothPlastic, 0 },
+	TasPetit_Gomme = { V(2.494, 2.19, 0.229), V(5.52, 4.138, 3.325), "1B1C20", M.SmoothPlastic, 0 },
 	Portique_Corps = { V(0, 5.8, 0), V(22.2, 10.4, 3), "909BA9", M.SmoothPlastic, 0 },
-	Portique_Alu = { V(0, 8.21, 0.225), V(23.8, 16.42, 3.65), "758396", M.Metal, 0 },
-	Portique_Cadre = { V(0, 8.35, 0.175), V(31.6, 16.7, 3.85), "2A3040", M.SmoothPlastic, 0 },
-	Portique_Fond = { V(0, 8.55, -0.135), V(23.2, 15.3, 2.77), "14162A", M.SmoothPlastic, 0 },
-	Portique_Rayures = { V(0, 2.95, 0.155), V(27.3, 4.1, 3.39), "E0B020", M.SmoothPlastic, 0 },
-	Portique_Vert = { V(0, 10.505, 0), V(23.88, 11.71, 3.18), "2BFF5E", M.Neon, 0 },
+	Portique_Corps2 = { V(0, 2.275, 5.381), V(14.878, 3.25, 6.244), "758293", M.SmoothPlastic, 0 },
+	Portique_Alu = { V(0, 8.835, 0.24), V(23.8, 15.17, 3.68), "758396", M.Metal, 0 },
+	Portique_Cadre = { V(0, 8.35, 3.585), V(22.56, 16.7, 10.67), "2A3040", M.SmoothPlastic, 0 },
+	Portique_Fond = { V(0, 8.55, 3.35), V(23.2, 15.3, 9.74), "14162A", M.SmoothPlastic, 0 },
+	Portique_Rayures = { V(0, 3.35, 3.725), V(20.5, 4.9, 10.53), "E0B020", M.SmoothPlastic, 0 },
+	Portique_Vert = { V(0, 10.505, 3.651), V(23.88, 11.71, 10.483), "2BFF5E", M.Neon, 0 },
 	Portique_Blanc = { V(0, 11.35, 0), V(23.48, 0.74, 2.78), "DCEBFF", M.Neon, 0 },
 	Portique_Ambre = { V(0, 11.55, -0.2), V(23.44, 11.5, 3.14), "E8A05A", M.Neon, 0 },
 	Portique_Ecran = { V(9.3, 6.5, -1.77), V(0.9, 1.4, 0.05), "2E8BFF", M.Neon, 0 },
@@ -28,6 +67,14 @@ local PIECES = {
 	PortiqueNom_Lettre_6 = { V(-4.382, 14.094, -1.355), V(2.314, 3.15, 0.165), "2BFF5E", M.Neon, 0 },
 	PortiqueNom_Lettre_7 = { V(-7.13, 14.095, -1.355), V(2.606, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
 	PortiqueNom_Lettre_8 = { V(-9.702, 14.095, -1.355), V(2.541, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
+	PortiqueDos_Lettre_1 = { V(-9.74, 14.095, 1.355), V(2.594, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
+	PortiqueDos_Lettre_2 = { V(-7.13, 14.095, 1.355), V(2.606, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
+	PortiqueDos_Lettre_3 = { V(-4.526, 14.095, 1.355), V(2.606, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
+	PortiqueDos_Lettre_4 = { V(-1.922, 14.095, 1.355), V(2.606, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
+	PortiqueDos_Lettre_5 = { V(2.035, 14.095, 1.355), V(2.38, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
+	PortiqueDos_Lettre_6 = { V(4.382, 14.094, 1.355), V(2.314, 3.15, 0.165), "2BFF5E", M.Neon, 0 },
+	PortiqueDos_Lettre_7 = { V(7.13, 14.095, 1.355), V(2.606, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
+	PortiqueDos_Lettre_8 = { V(9.702, 14.095, 1.355), V(2.541, 3.147, 0.165), "2BFF5E", M.Neon, 0 },
 	Hall_Corps = { V(0, 6.8, 8.5), V(26, 13.6, 17), "909BA9", M.SmoothPlastic, 0 },
 	Hall_Corps2 = { V(0, 7.4, 8.625), V(26, 14.8, 16.75), "758293", M.SmoothPlastic, 0 },
 	Hall_Alu = { V(0, 9.18, 8.36), V(26.64, 17.64, 17.92), "758396", M.Metal, 0 },
@@ -90,7 +137,7 @@ local PIECES = {
 	Kuzu_Right_Leg_Cuir = { V(0.47, 1.72, -0.62), V(0.9, 0.8, 0.1), "5A3A28", M.Fabric, 0 },
 	Kuzu_Right_Leg_Gomme = { V(0.5, 0.7, -0.08), V(1.04, 1.4, 1.24), "1B1C20", M.SmoothPlastic, 0 },
 }
-local GROUPES = { Portique = "Portique", PortiqueNom = "Portique", Hall = "Hall", HallNom = "Hall", Logo = "Logo", Kuzu = "Kuzu" }
+local GROUPES = { Portique = "Portique", PortiqueNom = "Portique", PortiqueDos = "Portique", TasGrand = "TasGrand", TasMoyen = "TasMoyen", TasPetit = "TasPetit", Hall = "Hall", HallNom = "Hall", Logo = "Logo", Kuzu = "Kuzu" }
 
 local import = workspace.DechetterieImport
 local source = {}
@@ -103,9 +150,9 @@ end
 
 local dossier = Instance.new("Folder")
 dossier.Name = "DechetterieHall"
-dossier:SetAttribute("Asset", 124266065520454)
+dossier:SetAttribute("Asset", 140170345038937)
 local modeles = {}
-for _, nom in { "Portique", "Hall", "Logo", "Kuzu" } do
+for _, nom in { "Portique", "TasGrand", "TasMoyen", "TasPetit", "Hall", "Logo", "Kuzu" } do
 	local m = Instance.new("Model")
 	m.Name = nom
 	m.WorldPivot = CFrame.new()
@@ -165,6 +212,9 @@ for nom, r in PIECES do
 	p.Size = r[2]
 	p.CFrame = CFrame.new(r[1])
 	p.Color = Color3.fromHex(r[3])
+	if groupe:find("^Tas") and r[4] ~= M.Neon then
+		p.Color = p.Color:Lerp(Color3.fromHex("14162A"), 0.3) -- ferraille ternie : les projecteurs la brûlaient
+	end
 	p.Material = r[4]
 	p.TextureID = ""
 	p.Transparency = r[5]
