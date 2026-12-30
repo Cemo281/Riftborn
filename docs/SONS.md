@@ -9,11 +9,8 @@ dans le fichier de données.
 
 | Usage | ID | Nom | Mis en ligne par |
 |---|---|---|---|
-| Souffle, coup 1 | 9126229255 | Whoosh By Fast Airy Swooshing Whipping Thuds 2 | Pro Sound Effects |
-| Souffle, coup 2 | 96938349161456 | Metal Bat Swinging sound 1 | AustraliaPainter1947 |
-| Souffle, coup 3 | 118431566107728 | whirlwind swing | Sco0o0oB |
-| Souffle, coup 4 | 105102818973801 | Bisento swing | GremlinPlayz456 |
-| Impact (corps) | 9117969717 | Punch Kit Beefy Hit 3 | Pro Sound Effects |
-| Impact (métal) | 9119746751 | Sword Hit 4 | Pro Sound Effects |
-| Lame au sol (métal) | 9116673678 | Metal Impact Heavy Clunking Hits Scraping 1 | Pro Sound Effects |
-| Lame au sol (gravats) | 132884577181863 | Rubble Hit 2 | golthrim |
+| Souffle, coups 1 et 3 | 9126229255 | Whoosh By Fast Airy Swooshing Whipping Thuds 2 | Pro Sound Effects |
+| Souffle, coups 2 et 4 | 96938349161456 | Metal Bat Swinging sound 1 | AustraliaPainter1947 |
+| Impact (coup) | 9117969717 | Punch Kit Beefy Hit 3 | Pro Sound Effects |
+| Impact (basses) | 9113524237 | Body Impact 2 | Pro Sound Effects |
+| Lame au sol | 132884577181863 | Rubble Hit 2 | golthrim |

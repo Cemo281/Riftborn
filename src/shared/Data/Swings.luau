@@ -16,6 +16,7 @@ export type Clip = {
 	id: string,
 	volume: number,
 	peak: number?, -- instant le plus fort du fichier (s) : calé sur le passage de la lame
+	speed: number?, -- vitesse de lecture (1 par défaut) : plus grave en dessous, plus aigu au-dessus
 }
 
 export type Swing = {
@@ -43,8 +44,8 @@ export type Look = {
 
 export type WeaponSwings = { look: Look, hits: { Swing } }
 
-local function clip(id: number, volume: number, peak: number?): Clip
-	return { id = "rbxassetid://" .. id, volume = volume, peak = peak }
+local function clip(id: number, volume: number, peak: number?, speed: number?): Clip
+	return { id = "rbxassetid://" .. id, volume = volume, peak = peak, speed = speed }
 end
 
 local STEP: Lunge = { distance = 1.4, delay = 0.117, duration = 0.117 }
@@ -55,16 +56,17 @@ local Swings: { [string]: WeaponSwings } = {
 		look = {
 			width = 2.6, center = -0.6, color = Color3.fromRGB(225, 229, 238), transparency = 0.05, lifetime = 0.18,
 			rich = false, cut = false, spark = Color3.fromRGB(255, 190, 120),
-			impact = { clip(9117969717, 0.7), clip(9119746751, 0.35) }, -- choc sourd, un peu de métal
+			impact = { clip(9117969717, 0.8), clip(9113524237, 0.5) }, -- coup sourd qui tape, sans métal
 		},
+		-- Souffles simples et courts, demandés par le développeur : deux sons, variés par la vitesse.
 		hits = {
 			{ animation = Animations.Combat.swing1, length = 0.833, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = clip(9126229255, 0.5, 0.19) },
 			{ animation = Animations.Combat.swing2, length = 0.833, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = clip(96938349161456, 0.45, 0.23) },
-			{ animation = Animations.Combat.swing3, length = 0.867, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = clip(118431566107728, 0.45, 0.09) },
+			{ animation = Animations.Combat.swing3, length = 0.867, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = clip(9126229255, 0.5, 0.19, 1.12) },
 			{
 				animation = Animations.Combat.swing4, length = 1.033, link = 0.65, trail = { 0.283, 0.367 },
 				lunge = { distance = 2.4, delay = 0.167, duration = 0.167 },
-				sound = clip(105102818973801, 0.8, 0.26), slam = { clip(9116673678, 0.45), clip(132884577181863, 0.9) },
+				sound = clip(96938349161456, 0.55, 0.23, 0.85), slam = { clip(132884577181863, 0.5) },
 			},
 		},
 	},

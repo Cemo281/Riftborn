@@ -193,7 +193,8 @@ local function playSound(character: Model, clip: Swings.Clip)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root then
 		local sound = getSound(root, clip)
-		sound.PlaybackSpeed = 0.95 + math.random() * 0.1 -- légère variation pour ne pas lasser
+		sound.Volume = clip.volume -- le même son sert à plusieurs coups
+		sound.PlaybackSpeed = (clip.speed or 1) * (0.95 + math.random() * 0.1) -- légère variation pour ne pas lasser
 		sound:Play()
 	end
 end
@@ -213,7 +214,7 @@ local function onAnimationPlayed(character: Model, track: AnimationTrack)
 	end
 	local swing = known.swing
 	-- Le souffle part assez tôt pour être au plus fort au milieu de la traînée.
-	if not reach(track, (swing.trail[1] + swing.trail[2]) / 2 - (swing.sound.peak or 0)) then
+	if not reach(track, (swing.trail[1] + swing.trail[2]) / 2 - (swing.sound.peak or 0) / (swing.sound.speed or 1)) then
 		return
 	end
 	playSound(character, swing.sound)
