@@ -21,6 +21,10 @@ def cambre(x, z):
     if z > -0.42:
         x *= FINESSE
         z = -0.42 + (z + 0.42) * ALLONGE
+    elif z < -0.95:
+        # Manche en S : creusé au milieu pour la main, évasé et ramené vers le tranchant au bout.
+        t = (-0.95 - z) / 1.6
+        x = x * (1 - 0.2 * math.sin(math.pi * min(t, 1)) + 0.16 * t ** 3) - 0.07 * math.sin(math.pi * t) + 0.17 * t ** 2.5
     return x - COURBE * (z - Z0) ** 2, z
 
 
@@ -169,32 +173,32 @@ def manche(noir, gris, orange, cyan):
     noir.deux_faces([(-0.22, -0.96), (0.17, -0.97), (0.24, -0.79), (0.24, -0.58), (0.18, -0.49), (-0.1, -0.49), (-0.22, -0.61)], 0.1, 0.12)
     gris.deux_faces([(0.05, -0.52), (0.17, -0.52), (0.215, -0.59), (0.215, -0.77), (0.17, -0.84), (0.05, -0.72)], 0.115, 0.135)
     # Ergot sous la garde, côté tranchant, avec sa nervure.
-    gris.plaque([(0.18, -0.74), (0.3, -0.72), (0.36, -0.84), (0.53, -1.12), (0.47, -1.16), (0.4, -1.14), (0.2, -0.98)], -0.05, 0.05)
-    noir.deux_faces([(0.24, -0.8), (0.3, -0.82), (0.45, -1.09), (0.4, -1.09), (0.25, -0.93)], 0.045, 0.06)
+    gris.plaque([(0.18, -0.7), (0.32, -0.69), (0.43, -0.75), (0.51, -0.86), (0.545, -1.0), (0.535, -1.2), (0.48, -1.07), (0.41, -0.97), (0.32, -0.92), (0.2, -0.93)], -0.05, 0.05)
+    noir.deux_faces([(0.25, -0.75), (0.34, -0.75), (0.43, -0.82), (0.485, -0.93), (0.49, -1.01), (0.42, -0.91), (0.34, -0.86), (0.25, -0.86)], 0.045, 0.06)
     # Crans du dos.
     for z in (-0.68, -0.76, -0.84, -0.92, -1.0):
         gris.plaque([(-0.285, z), (-0.2, z + 0.01), (-0.2, z - 0.045), (-0.27, z - 0.045)], -0.06, 0.06)
     # Cadre ajouré court : deux longerons et trois traverses en biais.
-    H, B = -0.95, -2.12
-    cadre = [
-        [(-0.19, H), (-0.1, H), (-0.1, B), (-0.19, B)],
-        [(0.09, H), (0.18, H), (0.18, B), (0.09, B)],
-    ]
-    for z, biais in ((-1.33, 0.05), (-1.6, -0.05), (-1.87, 0.05)):
-        cadre.append([(-0.11, z + biais), (0.1, z - biais), (0.1, z - biais - 0.07), (-0.11, z + biais - 0.07)])
-    for c in cadre:
-        noir.plaque(c, -0.1, 0.1)
-        cx = sum(p[0] for p in c) / 4
-        fin = 0.012 if abs(cx) > 0.05 else 0
-        orange.deux_faces([(x + (fin if x < cx else -fin), z) for x, z in c], 0.095, 0.12)
+    H, B = -0.95, -2.3
+    def longeron(piece, g, d, y0, y1):
+        piece.boucles([[(g, y0, z), (d, y0, z), (d, y1, z), (g, y1, z)] for z in pas(H, B, 9)])
+    for g, d in ((-0.19, -0.1), (0.09, 0.18)):
+        longeron(noir, g, d, -0.1, 0.1)
+        for f in (1, -1):
+            longeron(orange, g + 0.012, d - 0.012, f * 0.095, f * 0.12)
+    # Traverses arrondies, en vague.
+    for z, sens in ((-1.36, 1), (-1.66, -1), (-1.96, 1)):
+        vague = [(-0.11 + 0.21 * u, z + sens * 0.075 * math.cos(math.pi * u)) for u in pas(0, 1, 5)]
+        noir.trait(vague, 0.075, 0.0, 0.1)
+        orange.trait(vague, 0.06, 0.095, 0.12)
     # Noyau gris visible dans les jours.
-    gris.plaque([(-0.03, H), (0.03, H), (0.03, B), (-0.03, B)], -0.035, 0.035)
+    longeron(gris, -0.03, 0.03, -0.035, 0.035)
     # Plaquette en éclair qui remonte sur la garde, avec un voyant cyan.
     orange.deux_faces([(-0.178, -1.12), (-0.178, -0.92), (-0.21, -0.64), (-0.12, -0.57), (-0.04, -0.62), (-0.02, -0.76), (0.15, -0.88), (0.168, -1.12)], 0.115, 0.145)
     noir.deux_faces([(-0.125, -0.99), (-0.075, -1.02), (0.055, -0.93), (0.055, -0.89), (0.02, -0.88), (-0.125, -0.95)], 0.14, 0.15)
     cyan.trait([(-0.095, -0.982), (0.025, -0.905)], 0.02, 0.145, 0.156)
     # Grip : pointes de diamant.
-    orange.picots([(x, -1.17 - 0.078 * i) for x in (-0.145, 0.135) for i in range(12)], 0.034, 0.119, 0.137)
+    orange.picots([(x, -1.17 - 0.078 * i) for x in (-0.145, 0.135) for i in range(14)], 0.034, 0.119, 0.137)
     orange.picots([(-0.13 + 0.075 * (i % 4), -1.075) for i in range(4)] + [(-0.15, -0.86), (-0.09, -0.86), (-0.15, -0.78), (-0.09, -0.78), (-0.03, -0.84)], 0.032, 0.144, 0.16)
     for x, z in ((-0.125, -0.67), (0.105, -0.99)):
         noir.vis(x, z, 0.032, 0.14, 0.16)
@@ -202,9 +206,9 @@ def manche(noir, gris, orange, cyan):
         noir.vis(x, z, 0.03, 0.13, 0.148)
     # Bague puis pommeau biseauté.
     gris.plaque([(-0.215, B + 0.03), (0.205, B + 0.03), (0.205, B - 0.04), (-0.215, B - 0.04)], -0.135, 0.135)
-    noir.plaque([(-0.2, B), (0.19, B), (0.19, B - 0.13), (0.08, B - 0.27), (-0.12, B - 0.27), (-0.2, B - 0.17)], -0.105, 0.105)
-    orange.deux_faces([(-0.165, B - 0.06), (0.1, B - 0.06), (0.05, B - 0.17), (-0.09, B - 0.225), (-0.165, B - 0.16)], 0.1, 0.128)
-    noir.vis(-0.07, B - 0.125, 0.032, 0.12, 0.14)
+    noir.plaque([(-0.2, B), (0.19, B), (0.2, B - 0.12), (0.16, B - 0.22), (0.07, B - 0.28), (-0.05, B - 0.28), (-0.15, B - 0.22), (-0.2, B - 0.12)], -0.105, 0.105)
+    orange.deux_faces([(-0.165, B - 0.06), (0.1, B - 0.06), (0.09, B - 0.14), (0.03, B - 0.21), (-0.06, B - 0.23), (-0.13, B - 0.18), (-0.165, B - 0.11)], 0.1, 0.128)
+    noir.vis(-0.05, B - 0.125, 0.032, 0.12, 0.14)
 
 
 def fourreau(corps, embouts, rouge, cyan):
