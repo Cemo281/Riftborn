@@ -132,8 +132,9 @@ def garde():
 CANAUX = dict(h=3, t=4, tete=2, deux=1, pd=5, pg=5)
 
 
-def coup(cles, elan=(0, 0, 0), nom=""):
+def coup(cles, elan=(0, 0, 0), nom="", glisse=False):
     """cles = {image: clé partielle} (ce qui manque reprend la clé d'avant). elan = (studs, début, fin en images).
+    glisse : les pieds sont donnés par rapport au corps (dash, saut), l'élan ne leur est pas retiré.
     Renvoie une liste de poses {pièce: (rotation monde, décalage)} plus la lame, une par image."""
     ims = sorted(cles); pleines, cour = [], {}
     for i in ims:
@@ -178,7 +179,7 @@ def coup(cles, elan=(0, 0, 0), nom=""):
         P = [C[c][j].copy() for c in ("pd", "pg")]
         l = []
         for cote, p in zip(("Right", "Left"), P):
-            p[1] -= av; p[2] = max(p[2], 0); l.append(jambe(o, cote, bassin, bas, p))
+            p[1] -= 0 if glisse else av; p[2] = max(p[2], 0); l.append(jambe(o, cote, bassin, bas, p))
         rap["poignet"] = max(rap["poignet"], w1); rap["glisse"] = max(rap["glisse"], g1, g2); rap["jambe"] = max(rap["jambe"], *l)
         if poses:
             v = np.degrees(np.arccos(np.clip((np.trace(poses[-1]["_lame"][0].T @ main) - 1) / 2, -1, 1)))
