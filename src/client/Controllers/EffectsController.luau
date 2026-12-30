@@ -287,14 +287,38 @@ local function flashScreen()
 	}):Play()
 end
 
+-- Sons d'impact des armes (un Sound par ID), créés d'avance : un Sound tout neuf démarre en retard.
+local weaponSounds: { [string]: Sound } = {}
+
+local function createWeaponSounds()
+	for _, set in Swings do
+		for _, clip in set.look.impact do
+			if not weaponSounds[clip.id] then
+				local sound = Instance.new("Sound")
+				sound.Name = "ImpactArme"
+				sound.SoundId = clip.id
+				sound.Volume = clip.volume
+				sound.Parent = SoundService
+				weaponSounds[clip.id] = sound
+			end
+		end
+	end
+end
+
 local function playImpactSound(isFinisher: boolean)
 	-- Plus grave au coup final ; légère variation pour ne pas lasser.
+	local variation = (math.random() - 0.5) * 0.15
 	local look = currentLook()
-	impactSound.SoundId = if look then look.impactSound else IMPACT_SOUND_ID
-	impactSound.Volume = if look then look.impactVolume else IMPACT_VOLUME
-	local base = if look then 1.1 else 1.5
-	impactSound.PlaybackSpeed = (if isFinisher then base - 0.3 else base) + (math.random() - 0.5) * 0.15
-	SoundService:PlayLocalSound(impactSound)
+	if not look then
+		impactSound.PlaybackSpeed = (if isFinisher then 1.1 else 1.5) + variation
+		SoundService:PlayLocalSound(impactSound)
+		return
+	end
+	for _, clip in look.impact do
+		local sound = weaponSounds[clip.id]
+		sound.PlaybackSpeed = (if isFinisher then 0.85 else 1) + variation
+		SoundService:PlayLocalSound(sound)
+	end
 end
 
 -- Fige les animations du personnage du joueur, puis leur rend leur vitesse.
@@ -381,6 +405,7 @@ end
 
 function EffectsController.init()
 	createImpactEffects()
+	createWeaponSounds()
 
 	-- Juste avant la caméra : on retire le tremblement de l'image précédente ; juste après : on ajoute le nouveau.
 	RunService:BindToRenderStep("ImpactShakeRemove", Enum.RenderPriority.Camera.Value - 1, removeShake)

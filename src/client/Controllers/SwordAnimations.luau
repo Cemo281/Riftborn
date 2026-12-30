@@ -25,8 +25,6 @@ local SwordAnimations = {}
 local FADE_IN = 0.05
 local FADE_OUT = 0.15
 local STANCE_FADE = 0.2
-local SWING_VOLUME = 0.55
-local SLAM_VOLUME = 0.8
 -- Choc au sol d'une arme simple : poussière et onde grise là où tombe la pointe.
 local SLAM_REACH = 4.2 -- studs devant le joueur
 local SLAM_DUST_SCALE = 0.7
@@ -176,25 +174,28 @@ end
 -- Effets et sons ----------------------------------------------------------------------------
 
 -- Un Sound par personnage et par ID, gardé dans la racine.
-local function playSound(character: Model, id: string, volume: number)
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return
-	end
-	local name = "Arme" .. assetNumber(id)
+local function getSound(root: Instance, clip: Swings.Clip): Sound
+	local name = "Arme" .. assetNumber(clip.id)
 	local sound = root:FindFirstChild(name) :: Sound?
-	if not sound then
-		local new = Instance.new("Sound")
-		new.Name = name
-		new.SoundId = id
-		new.Volume = volume
-		new.RollOffMaxDistance = 120
-		new.Parent = root
-		sound = new
+	if sound then
+		return sound
 	end
-	local ready = sound :: Sound
-	ready.PlaybackSpeed = 0.95 + math.random() * 0.1 -- légère variation pour ne pas lasser
-	ready:Play()
+	local new = Instance.new("Sound")
+	new.Name = name
+	new.SoundId = clip.id
+	new.Volume = clip.volume
+	new.RollOffMaxDistance = 120
+	new.Parent = root
+	return new
+end
+
+local function playSound(character: Model, clip: Swings.Clip)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root then
+		local sound = getSound(root, clip)
+		sound.PlaybackSpeed = 0.95 + math.random() * 0.1 -- légère variation pour ne pas lasser
+		sound:Play()
+	end
 end
 
 -- Attend que la lecture atteigne `position` ; false si le coup est coupé avant.
@@ -211,11 +212,11 @@ local function onAnimationPlayed(character: Model, track: AnimationTrack)
 		return
 	end
 	local swing = known.swing
-	-- Le souffle est au plus fort à mi-son : il part un peu avant la traînée.
-	if not reach(track, swing.trail[1] - 0.08) then
+	-- Le souffle part assez tôt pour être au plus fort au milieu de la traînée.
+	if not reach(track, (swing.trail[1] + swing.trail[2]) / 2 - (swing.sound.peak or 0)) then
 		return
 	end
-	playSound(character, swing.sound, SWING_VOLUME)
+	playSound(character, swing.sound)
 	if not reach(track, swing.trail[1]) then
 		return
 	end
@@ -225,7 +226,9 @@ local function onAnimationPlayed(character: Model, track: AnimationTrack)
 	end
 	SlashEffects.start(character, tool, swing.trail[2] - swing.trail[1], known.finisher, known.look)
 	if swing.slam and reach(track, swing.trail[2]) then
-		playSound(character, swing.slam, SLAM_VOLUME)
+		for _, clip in swing.slam do
+			playSound(character, clip)
+		end
 		if known.look.rich then
 			PackEffects.slam(character)
 		else
@@ -243,6 +246,16 @@ local function watchCharacter(character: Model)
 			onAnimationPlayed(character, track)
 		end)
 	end
+	-- Sons créés d'avance : un Sound tout neuf met 0,3 s à démarrer, le premier coup serait en retard.
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if root then
+		for _, known in swingById do
+			getSound(root, known.swing.sound)
+			for _, clip in known.swing.slam or {} do
+				getSound(root, clip)
+			end
+		end
+	end
 end
 
 local function watchPlayer(player: Player)
@@ -259,18 +272,20 @@ function SwordAnimations.init()
 	end
 	task.spawn(function()
 		local sounds: { Instance } = {}
-		local function add(id: string?)
-			if id then
-				local sound = Instance.new("Sound")
-				sound.SoundId = id
-				table.insert(sounds, sound)
-			end
+		local function add(clip: Swings.Clip)
+			local sound = Instance.new("Sound")
+			sound.SoundId = clip.id
+			table.insert(sounds, sound)
 		end
 		for _, set in Swings do
-			add(set.look.impactSound)
+			for _, clip in set.look.impact do
+				add(clip)
+			end
 			for _, swing in set.hits do
 				add(swing.sound)
-				add(swing.slam)
+				for _, clip in swing.slam or {} do
+					add(clip)
+				end
 			end
 		end
 		ContentProvider:PreloadAsync(sounds)

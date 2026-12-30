@@ -282,13 +282,14 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
 
 - [x] **T2b.15 : Épée émoussée, première arme**
   - Scripts : `Data/Swings` (nouveau : coups, élan, traînée, sons et aspect par arme), `SwordAnimations` (réécrit), `CombatController`, `SlashEffects`, `PackEffects`, `EffectsController`, `CombatService`, `Weapons`, `Types`
-  - Fait (2026-12-30) : combo de 4 coups refait en R15 (`tools/combo_epee_r15.py`), validé par le développeur sur vidéo et publié ; 6 sons créés (`tools/sons_epee.py`) et publiés ; effets sobres (traînée mate, étincelles, poussière, choc au sol).
+  - Fait (2026-12-30) : combo de 4 coups refait en R15 (`tools/combo_epee_r15.py`), validé par le développeur sur vidéo et publié ; premiers sons de synthèse (remplacés depuis) ; effets sobres (traînée mate, étincelles, poussière, choc au sol).
   - Les dégâts tombent quand la lame arrive (`delay`), plus au clic. Recul des coups 1 à 3 réduit (20 / 20 / 30 → 9 / 9 / 12) : avant, le coup 3 ne touchait pas.
   - Katana et Lance prennent les coups, les sons et les effets de l'épée en attendant les leurs.
   - Testé en Play : 4 clics → 4 coups, dégâts 10 / 10 / 12 / 18, poings toujours en état, aucune erreur de script.
   - Modèle : asset 14625936515 choisi par le développeur, nettoyé par liste blanche (17 pièces gardées, 1 script supprimé), réduit à 67 % pour garder l'allonge de l'animation, soudé à un `Handle` invisible dans `ServerStorage.WeaponModels.Epee`. Pointe toujours au-dessus du sol pendant les 4 coups.
   - Retouche (retour du développeur : « le manche est trop petit ») : manche 0,63 → 1,6 stud, plus épais, garde sortie de la main ; pointe au même endroit, les 4 coups touchent toujours.
-  - Effets et sons validés par le développeur (2026-12-30).
+  - Effets validés par le développeur (2026-12-30).
+  - Sons refaits (retour du développeur : « j'aime pas le sfx ») : vrais enregistrements de la bibliothèque Roblox, en couches, provenance dans `docs/SONS.md`. Ils sont créés d'avance : avant, chaque son démarrait 0,3 s en retard la première fois. Mesuré en Play : pic du souffle au passage de la lame. À valider à l'oreille.
 
 - [ ] **T2b.8 : Validation du ressenti**
   - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers

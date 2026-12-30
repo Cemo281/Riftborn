@@ -11,14 +11,21 @@ local Animations = require(script.Parent.Animations)
 
 export type Lunge = { distance: number, delay: number, duration: number } -- studs, s, s
 
+-- Un son de la bibliothèque. Provenance de chaque ID : docs/SONS.md.
+export type Clip = {
+	id: string,
+	volume: number,
+	peak: number?, -- instant le plus fort du fichier (s) : calé sur le passage de la lame
+}
+
 export type Swing = {
 	animation: string,
 	length: number, -- durée du clip, retour en garde compris
 	link: number, -- le coup suivant peut partir ; après, marcher coupe le retour en garde
 	trail: { number }, -- fenêtre de la traînée : début, fin
 	lunge: Lunge, -- les pieds de l'animation sont calés sur cet élan : changer les deux ensemble
-	sound: string, -- souffle de la lame
-	slam: string?, -- la lame touche le sol à la fin de la traînée : son du choc
+	sound: Clip, -- souffle de la lame
+	slam: { Clip }?, -- la lame touche le sol à la fin de la traînée : sons joués ensemble
 }
 
 -- Aspect de la traînée et de l'impact (SlashEffects, EffectsController).
@@ -31,11 +38,14 @@ export type Look = {
 	rich: boolean, -- lueur, filets de vent, images fantômes, éclat à la pointe
 	cut: boolean, -- entaille nette sur la cible (sinon choc sourd : étincelles et poussière)
 	spark: Color3,
-	impactSound: string,
-	impactVolume: number,
+	impact: { Clip }, -- joués ensemble quand le coup touche
 }
 
 export type WeaponSwings = { look: Look, hits: { Swing } }
+
+local function clip(id: number, volume: number, peak: number?): Clip
+	return { id = "rbxassetid://" .. id, volume = volume, peak = peak }
+end
 
 local STEP: Lunge = { distance = 1.4, delay = 0.117, duration = 0.117 }
 
@@ -45,16 +55,16 @@ local Swings: { [string]: WeaponSwings } = {
 		look = {
 			width = 2.6, center = -0.6, color = Color3.fromRGB(225, 229, 238), transparency = 0.05, lifetime = 0.18,
 			rich = false, cut = false, spark = Color3.fromRGB(255, 190, 120),
-			impactSound = "rbxassetid://126745789848202", impactVolume = 0.7,
+			impact = { clip(9117969717, 0.7), clip(9119746751, 0.35) }, -- choc sourd, un peu de métal
 		},
 		hits = {
-			{ animation = Animations.Combat.swing1, length = 0.833, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = "rbxassetid://132877336462993" },
-			{ animation = Animations.Combat.swing2, length = 0.833, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = "rbxassetid://129953275892720" },
-			{ animation = Animations.Combat.swing3, length = 0.867, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = "rbxassetid://74698062635944" },
+			{ animation = Animations.Combat.swing1, length = 0.833, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = clip(9126229255, 0.5, 0.19) },
+			{ animation = Animations.Combat.swing2, length = 0.833, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = clip(96938349161456, 0.45, 0.23) },
+			{ animation = Animations.Combat.swing3, length = 0.867, link = 0.5, trail = { 0.167, 0.3 }, lunge = STEP, sound = clip(118431566107728, 0.45, 0.09) },
 			{
 				animation = Animations.Combat.swing4, length = 1.033, link = 0.65, trail = { 0.283, 0.367 },
 				lunge = { distance = 2.4, delay = 0.167, duration = 0.167 },
-				sound = "rbxassetid://79304197606424", slam = "rbxassetid://90711343195747",
+				sound = clip(105102818973801, 0.8, 0.26), slam = { clip(9116673678, 0.45), clip(132884577181863, 0.9) },
 			},
 		},
 	},
