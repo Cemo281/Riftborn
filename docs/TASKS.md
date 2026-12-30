@@ -292,6 +292,7 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Sons refaits (retour du développeur : « j'aime pas le sfx ») : vrais enregistrements de la bibliothèque Roblox, en couches, provenance dans `docs/SONS.md`. Ils sont créés d'avance : avant, chaque son démarrait 0,3 s en retard la première fois. Mesuré en Play : pic du souffle au passage de la lame. À valider à l'oreille.
   - Retouche des sons (retour du développeur : impact « trop métallique », souffles 3 et 4 trop longs) : plus aucun métal, souffles simples aux 4 coups.
   - Poids voulu par le développeur : épée classique, entre deux, ni lourde ni légère (une grosse épée lourde viendra plus tard, à part). Impact plus sec et moins grave en conséquence.
+  - Lame affinée d'un quart (largeur et épaisseur), garde de 12 % ; longueur et manche inchangés. Testé en Play.
 
 - [ ] **T2b.8 : Validation du ressenti**
   - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers
