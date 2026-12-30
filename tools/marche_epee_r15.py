@@ -3,7 +3,7 @@ course-v5.blend (rig « __Rig », même rig et mêmes proportions que tools/spri
 
     exec(compile(open(chemin, encoding="utf-8").read(), chemin, "exec"), {"__file__": chemin, "__name__": "x"})
 
-Crée les actions « Marche V3 », « Garde Epee V2 », « Marche Epee V1 » et écrit un .rbxmx par action
+Crée les actions « Marche V4 », « Marche Epee V2 », « Garde Epee V3 » et écrit un .rbxmx par action
 dans SORTIE. Unités : 1 = 1 stud, avant = +Y, 60 i/s, dernière image = première.
 """
 import sys
@@ -115,9 +115,10 @@ def arm(side, chest, world, out=.06):
     pose(side + "Hand", I3)
 
 
-def body(root, pelvis, chest, head):
-    pose("LowerTorso", pelvis, root - Vector((0, 0, HIP)))
-    pose("UpperTorso", pelvis.transposed() @ chest)
+def body(root, chest, head):
+    """Bassin et buste d'un seul bloc : même balancement (choix du développeur, 2026-12-30)."""
+    pose("LowerTorso", chest, root - Vector((0, 0, HIP)))
+    pose("UpperTorso", I3)
     pose("Head", chest.transposed() @ head)
 
 
@@ -161,20 +162,18 @@ def held(phase):
 
 def walk(f, sword):
     phase = tau * f / N  # 0 = contact du pied gauche, moitié = contact du pied droit
-    swing = held(phase + tau * 1 / N)  # +1 : jambe gauche et bras droit devant
-    drag = held(phase - tau * 1 / N)  # bras et épaules, un peu en retard
+    drag = held(phase - tau * 1 / N)  # +1 : bras droit devant (jambe gauche devant), un peu en retard
     late = held(phase - tau * 3 / N)
     step = 2 * phase
     lean = (10 if sword else 7) + 2.5 * cos(step - tau * 3 / 18)
     # jambe droite devant : buste penché à gauche (et inversement)
     tilt = rotation(-lean, (3 if sword else 4.5) * late)
-    pelvis = rotation(-lean * .4, -2.5 * late) @ rotation(z=-10 * swing)
-    chest = tilt @ rotation(z=(9 if sword else 15) * drag - (10 if sword else 0))
+    chest = tilt @ rotation(z=(8 if sword else 12) * drag - (10 if sword else 0))
     head = rotation(-2 - 1.5 * cos(step - tau * 5 / 18), 1.5 * late, 2 * late)
     root = Vector((-.07 * cos(phase - tau * 6 / N), 0, hip_z(f % (N / 2)) - (.04 if sword else 0)))
-    body(root, pelvis, chest, head)
+    body(root, chest, head)
     for side, sign, u in (("Left", -1, f), ("Right", 1, (f + N / 2) % N)):
-        leg(side, root, pelvis, Vector((sign * .42, ankle_y(u), ankle_z(u))), foot_pitch(u), -sign * 4)
+        leg(side, root, chest, Vector((sign * .42, ankle_y(u), ankle_z(u))), foot_pitch(u), -sign * 4)
         fore = sign * drag  # +1 : bras devant
         if sword and side == "Right":
             # épée portée bas, pointe vers l'avant et le côté : le bras accompagne sans balancer
@@ -193,13 +192,12 @@ def guard(f):
     t = tau * f / GUARD
     breath, lag, slow = cos(t), cos(t - .7), sin(t)
     lean = 11 - 1.6 * breath
-    pelvis = rotation(-5, 0, -10 - 1 * slow)
     chest = rotation(-lean, 1.5 + .8 * slow, -24 - 1.8 * slow)
     head = rotation(-3 + 1.2 * lag, 0, -3 + 1.5 * sin(t - .5))
     root = Vector((.03 * slow, -.05 + .02 * slow, 1.70 + .032 * breath))
-    body(root, pelvis, chest, head)
-    leg("Right", root, pelvis, Vector((.56, .50, ANKLE)), 0, -8)
-    leg("Left", root, pelvis, Vector((-.58, -.62, ANKLE)), 0, 30)
+    body(root, chest, head)
+    leg("Right", root, chest, Vector((.56, .50, ANKLE)), 0, -8)
+    leg("Left", root, chest, Vector((-.58, -.62, ANKLE)), 0, 30)
     # lame : pointe vers l'avant et la droite, un peu vers le sol
     arm("Right", chest, rotation(z=-34 - 2 * slow) @ rotation(-16 + 2.6 * lag, -17 - 1.2 * breath), .12)
     # main libre en avant, prête
@@ -265,7 +263,7 @@ def build(title, file, count, priority, step, fn):
         print("  semelle gauche", low)
 
 
-build("Marche V3", "MarcheV3", N, 1, 1, lambda f: walk(f, False))
-build("Marche Epee V1", "MarcheEpeeV1", N, 1, 1, lambda f: walk(f, True))
-build("Garde Epee V2", "GardeEpeeV2", GUARD, 0, 5, guard)
+build("Marche V4", "MarcheV4", N, 1, 1, lambda f: walk(f, False))
+build("Marche Epee V2", "MarcheEpeeV2", N, 1, 1, lambda f: walk(f, True))
+build("Garde Epee V3", "GardeEpeeV3", GUARD, 0, 5, guard)
 scene.render.fps, scene.render.fps_base = 60, 1
