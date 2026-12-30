@@ -2,7 +2,7 @@
 
 À lancer dans Blender : exec(open(r"...\\tools\\blender_katana.py", encoding="utf-8").read())
 Repère : 1 unité = 1 stud ; Z = longueur (pointe en haut), +X = tranchant, Y = épaisseur ;
-la main tient le manche à z = -1,5. Un objet par matière : couleurs et néons se règlent dans Roblox.
+la main tient le manche à z = -1,5. Dans le jeu, l'arme entière est réduite à 78 % (« trop longue »). Un objet par matière : couleurs et néons se règlent dans Roblox.
 """
 import math
 

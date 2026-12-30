@@ -18,7 +18,7 @@ G = garde()
 LIEN = 22
 LIENS = {"KatanaV1_3": 29}
 ECLAT = 47
-POINTE = 5.4  # main -> pointe
+POINTE = 4.4  # main -> pointe (katana réduit à 78 % dans le jeu)
 
 
 def decale(cle, avance=0.0, tour=0):
