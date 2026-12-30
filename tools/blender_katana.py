@@ -1,4 +1,4 @@
-"""Modélise le katana cyberpunk et son fourreau (T2b.15) dans la scène « KATANA ».
+"""Modélise le katana à lame laser (T2b.15) dans la scène « KATANA ».
 
 À lancer dans Blender : exec(open(r"...\\tools\\blender_katana.py", encoding="utf-8").read())
 Repère : 1 unité = 1 stud ; Z = longueur (pointe en haut), +X = tranchant, Y = épaisseur ;
@@ -13,8 +13,8 @@ COURBE = 0.0145  # cambrure : la pointe et le bout du manche partent vers le dos
 Z0 = -0.6  # départ de la lame
 
 
-FINESSE = 0.82  # largeur de la lame et du fourreau : arme légère
-ALLONGE = 1.26  # étirement de la lame et du fourreau au-dessus de la garde
+FINESSE = 0.82  # largeur de la lame : arme légère
+ALLONGE = 1.26  # étirement de la lame au-dessus de la garde
 
 
 def cambre(x, z):
@@ -206,23 +206,9 @@ def manche(noir, tresse, fond):
     noir.boucles([oval(l, e, z) for l, e, z in ((0.2, 0.145, B + 0.05), (0.215, 0.155, B), (0.21, 0.15, B - 0.1), (0.16, 0.11, B - 0.17), (0.08, 0.05, B - 0.195))])
 
 
-def fourreau(corps, embouts, cordon):
-    """Saya : bois laqué noir, bouche et bout arrondis, cordon noué près de la bouche."""
-    def sec(l, e, z):
-        return [(x * (1 if z > -0.42 else FINESSE), y, z) for x, y, _ in oval(l, e, z, 24, 2.4)]
-    corps.boucles([sec(0.285, 0.112, z) for z in pas(-0.3, 3.24, 10)])
-    embouts.boucles([sec(l, e, z) for l, e, z in ((0.3, 0.125, -0.415), (0.315, 0.136, -0.39), (0.315, 0.136, -0.22), (0.3, 0.124, -0.19), (0.28, 0.108, -0.185))])
-    embouts.boucles([sec(l, e, z) for l, e, z in ((0.28, 0.108, 2.955), (0.3, 0.124, 2.96), (0.315, 0.134, 2.99), (0.315, 0.134, 3.2), (0.3, 0.122, 3.28), (0.255, 0.098, 3.34), (0.17, 0.06, 3.375), (0.07, 0.022, 3.385))])
-    corps.plaque([(-0.24, -0.422), (0.23, -0.422), (0.23, -0.4), (-0.24, -0.4)], -0.07, 0.07)  # fente
-    # Kurigata : passant du cordon, puis quatre tours de cordon.
-    embouts.boucles([[(x, y, z) for y, z in ((-0.045, 0.3), (0.045, 0.3), (0.045, 0.46), (-0.045, 0.46))] for x in (0.24, 0.36)])
-    for z in (0.12, 0.2, 0.56, 0.64):
-        cordon.boucles([sec(0.275, 0.105, z - 0.027), sec(0.303, 0.126, z - 0.014), sec(0.303, 0.126, z + 0.014), sec(0.275, 0.105, z + 0.027)])
-
-
 def construire():
     scene = bpy.data.scenes.get("KATANA") or bpy.data.scenes.new("KATANA")
-    for ob in [o for o in scene.objects if o.name.startswith(("Katana_", "Fourreau_"))]:
+    for ob in [o for o in scene.objects if o.name.startswith("Katana_")]:
         me = ob.data
         bpy.data.objects.remove(ob)
         bpy.data.meshes.remove(me)
@@ -230,22 +216,14 @@ def construire():
         "Noir": matiere("KT_noir", (30, 31, 38), 0.8, 0.38),
         "Tresse": matiere("KT_tresse", (26, 26, 32), 0, 0.85),
         "Fond": matiere("KT_fond", (120, 16, 26), 0, 0.6),
-        "Cordon": matiere("KT_cordon", (120, 16, 26), 0, 0.8),
         "Neon": matiere("KT_neon", (255, 16, 26), 0, 0.4, 3.0),
         "Coeur": matiere("KT_coeur", (255, 205, 195), 0, 0.4, 3.0),
         "Halo": matiere("KT_halo", (255, 20, 30), 0, 1, 1.2, 0.16),
-        "Corps": matiere("KT_laque", (17, 17, 22), 0, 0.62),
-        "Embouts": matiere("KT_embouts", (30, 31, 38), 0.3, 0.6),
     }
     k = {n: Piece("Katana_" + n) for n in ("Noir", "Tresse", "Fond", "Neon", "Coeur", "Halo")}
-    f = {n: Piece("Fourreau_" + n) for n in ("Corps", "Embouts", "Cordon")}
     lame(k["Noir"], k["Neon"], k["Coeur"], k["Halo"])
     manche(k["Noir"], k["Tresse"], k["Fond"])
-    fourreau(f["Corps"], f["Embouts"], f["Cordon"])
-    obs = [p.finir(scene, mats[n], 40 if d is f or n in ("Tresse", "Fond") else None) for d in (k, f) for n, p in d.items()]
-    for ob in obs:
-        if ob.name.startswith("Fourreau_"):
-            ob.location.x = 1.1  # à côté pour la présentation ; à 0, la lame est rangée dedans
+    obs = [p.finir(scene, mats[n], 40 if n in ("Tresse", "Fond") else None) for n, p in k.items()]
     for ob in obs:
         print(ob.name, len(ob.data.polygons), "triangles")
     print("total", sum(len(o.data.polygons) for o in obs))
