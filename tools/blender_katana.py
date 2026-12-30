@@ -78,6 +78,15 @@ class Piece:
     def vis(self, x, z, r, y0, y1):
         self.deux_faces([(x + r * math.cos(i * math.pi / 3), z + r * math.sin(i * math.pi / 3)) for i in range(6)], y0, y1)
 
+    def anneau(self, *rangs):
+        """Tore : relie les contours entre eux, le dernier au premier."""
+        vs = [[self.point(*p) for p in r] for r in rangs]
+        n = len(vs[0])
+        for a, b in zip(vs, vs[1:] + vs[:1]):
+            for i in range(n):
+                j = (i + 1) % n
+                self.bm.faces.new((a[i], a[j], b[j], b[i]))
+
     def picots(self, pts, r, y0, y1):
         """Petites pyramides de grip sur les deux faces (4 triangles chacune)."""
         for x, z in pts:
@@ -119,7 +128,7 @@ def pas(a, b, n):
     return [a + (b - a) * i / n for i in range(n + 1)]
 
 
-def lame(noir, gris, neon, coeur, halo):
+def lame(noir, neon, coeur, halo):
     # Dos noir : section biseautée, bout coupé en biais.
     def dos(z, g, d):
         return [(g, -0.03, z), (g + 0.04, -0.055, z), (d, -0.045, z), (d, 0.045, z), (g + 0.04, 0.055, z), (g, 0.03, z)]
@@ -129,24 +138,18 @@ def lame(noir, gris, neon, coeur, halo):
     # Crochets qui tiennent le laser, comme sur la référence.
     for z in (0.3, 0.84, 1.38, 1.86, 2.28):
         noir.plaque([(-0.09, z), (0.065, z + 0.02), (0.025, z + 0.07), (0.025, z + 0.1), (0.065, z + 0.16), (-0.09, z + 0.2)], -0.04, 0.04)
-    # Plaques de blindage du dos, vissées, avec des aérations rouges.
+    # Plaques de blindage du dos, vissées, noires comme le dos : seul le tranchant est lumineux.
     for z0, z1 in ((-0.2, 0.42), (0.7, 1.3), (1.58, 2.06)):
-        gris.deux_faces([(-0.198, z0 + 0.05), (-0.17, z0), (-0.09, z0), (-0.09, z1 - 0.09), (-0.14, z1), (-0.198, z1)], 0.04, 0.066)
+        noir.deux_faces([(-0.198, z0 + 0.05), (-0.17, z0), (-0.09, z0), (-0.09, z1 - 0.09), (-0.14, z1), (-0.198, z1)], 0.04, 0.066)
         for z in (z0 + 0.06, z1 - 0.1):
             noir.vis(-0.15, z, 0.017, 0.062, 0.076)
-        m = (z0 + z1) / 2
-        for d in (-0.07, 0.0, 0.07):
-            neon.trait([(-0.175, m + d - 0.02), (-0.11, m + d + 0.03)], 0.017, 0.06, 0.072)
-    # Canal d'énergie entre les plaques.
-    for z0, z1 in ((0.45, 0.67), (1.33, 1.55), (2.1, 2.46)):
-        neon.trait([(-0.15, z0), (-0.15, z1)], 0.02, 0.045, 0.06)
     # Crans du dos, près de la garde.
     for z in pas(-0.12, 0.3, 5):
-        gris.plaque([(-0.205, z), (-0.243, z + 0.012), (-0.243, z + 0.036), (-0.205, z + 0.05)], -0.028, 0.028)
+        noir.plaque([(-0.205, z), (-0.243, z + 0.012), (-0.243, z + 0.036), (-0.205, z + 0.05)], -0.028, 0.028)
     # Renfort en biais au bout du dos.
-    gris.deux_faces([(-0.2, 2.42), (-0.1, 2.5), (-0.155, 2.74), (-0.2, 2.74)], 0.035, 0.06)
-    # Collier de lame à la garde.
-    gris.plaque([(-0.25, -0.5), (0.235, -0.5), (0.235, -0.33), (0.12, -0.24), (-0.16, -0.24), (-0.25, -0.31)], -0.075, 0.075)
+    noir.deux_faces([(-0.2, 2.42), (-0.1, 2.5), (-0.155, 2.74), (-0.2, 2.74)], 0.035, 0.06)
+    # Habaki : collier de lame, posé sur la garde.
+    noir.plaque([(-0.235, -0.45), (0.225, -0.45), (0.225, -0.3), (0.13, -0.22), (-0.17, -0.22), (-0.235, -0.27)], -0.075, 0.075)
     noir.plaque([(-0.09, -0.45), (0.17, -0.45), (0.13, -0.24), (0.04, -0.16), (-0.09, -0.02)], -0.045, 0.045)
 
     # Laser : bord rouge, coeur presque blanc, halo transparent autour.
@@ -167,45 +170,43 @@ def lame(noir, gris, neon, coeur, halo):
                  + [aura(2.62, -0.05, 0.25), aura(2.84, -0.17, 0.19), aura(3.04, -0.235, 0.07), aura(3.2, -0.255, -0.1, 0.04)])
 
 
-def manche(noir, gris, orange, cyan):
-    # Bloc de garde, avec une plaque rapportée qui casse les arêtes.
-    gris.plaque([(-0.25, -0.98), (0.2, -1.0), (0.27, -0.8), (0.27, -0.56), (0.2, -0.46), (-0.12, -0.46), (-0.25, -0.6)], -0.105, 0.105)
-    noir.deux_faces([(-0.22, -0.96), (0.17, -0.97), (0.24, -0.79), (0.24, -0.58), (0.18, -0.49), (-0.1, -0.49), (-0.22, -0.61)], 0.1, 0.12)
-    gris.deux_faces([(0.05, -0.52), (0.17, -0.52), (0.215, -0.59), (0.215, -0.77), (0.17, -0.84), (0.05, -0.72)], 0.115, 0.135)
-    # Ergot sous la garde, côté tranchant, avec sa nervure.
-    gris.plaque([(0.18, -0.7), (0.32, -0.69), (0.43, -0.75), (0.51, -0.86), (0.545, -1.0), (0.535, -1.2), (0.48, -1.07), (0.41, -0.97), (0.32, -0.92), (0.2, -0.93)], -0.05, 0.05)
-    noir.deux_faces([(0.25, -0.75), (0.34, -0.75), (0.43, -0.82), (0.485, -0.93), (0.49, -1.01), (0.42, -0.91), (0.34, -0.86), (0.25, -0.86)], 0.045, 0.06)
-    # Crans du dos.
-    for z in (-0.68, -0.76, -0.84, -0.92, -1.0):
-        gris.plaque([(-0.285, z), (-0.2, z + 0.01), (-0.2, z - 0.045), (-0.27, z - 0.045)], -0.06, 0.06)
+def manche(noir, orange):
+    # Tsuba : disque ovale fin et ajouré, bord épaissi, comme sur un katana traditionnel.
+    n = 28
+
+    def ovale(k, z):
+        return [(k * 0.43 * math.cos(2 * math.pi * i / n), k * 0.36 * math.sin(2 * math.pi * i / n), z) for i in range(n)]
+    noir.boucles([ovale(0.66, -0.49), ovale(0.66, -0.435)])
+    noir.anneau(ovale(0.84, -0.51), ovale(1, -0.495), ovale(1, -0.43), ovale(0.84, -0.415))
+    for a in range(0, n, 7):  # quatre attaches entre les ajours
+        noir.boucles([[ovale(k, z)[(a + d) % n] for d, z in ((-1, -0.485), (1, -0.485), (1, -0.44), (-1, -0.44))] for k in (0.6, 0.9)])
+    # Fuchi : bague ovale entre la garde et le manche.
+    noir.boucles([[(x * k, y * k, z) for x, y in ((-0.23, -0.07), (-0.16, -0.145), (0.15, -0.145), (0.22, -0.07), (0.22, 0.07), (0.15, 0.145), (-0.16, 0.145), (-0.23, 0.07))]
+                  for z, k in ((-0.48, 1.0), (-0.62, 1.0), (-0.66, 0.92))])
     # Cadre ajouré court : deux longerons et trois traverses en biais.
-    H, B = -0.95, -2.3
+    H, B = -0.6, -2.2
     def longeron(piece, g, d, y0, y1):
-        piece.boucles([[(g, y0, z), (d, y0, z), (d, y1, z), (g, y1, z)] for z in pas(H, B, 9)])
+        piece.boucles([[(g, y0, z), (d, y0, z), (d, y1, z), (g, y1, z)] for z in pas(H, B, 10)])
     for g, d in ((-0.19, -0.1), (0.09, 0.18)):
         longeron(noir, g, d, -0.1, 0.1)
         for f in (1, -1):
             longeron(orange, g + 0.012, d - 0.012, f * 0.095, f * 0.12)
     # Traverses arrondies, en vague.
-    for z, sens in ((-1.36, 1), (-1.66, -1), (-1.96, 1)):
+    for z, sens in ((-1.2, 1), (-1.52, -1), (-1.84, 1)):
         vague = [(-0.11 + 0.21 * u, z + sens * 0.075 * math.cos(math.pi * u)) for u in pas(0, 1, 5)]
         noir.trait(vague, 0.075, 0.0, 0.1)
         orange.trait(vague, 0.06, 0.095, 0.12)
-    # Noyau gris visible dans les jours.
-    longeron(gris, -0.03, 0.03, -0.035, 0.035)
-    # Plaquette en éclair qui remonte sur la garde, avec un voyant cyan.
-    orange.deux_faces([(-0.178, -1.12), (-0.178, -0.92), (-0.21, -0.64), (-0.12, -0.57), (-0.04, -0.62), (-0.02, -0.76), (0.15, -0.88), (0.168, -1.12)], 0.115, 0.145)
-    noir.deux_faces([(-0.125, -0.99), (-0.075, -1.02), (0.055, -0.93), (0.055, -0.89), (0.02, -0.88), (-0.125, -0.95)], 0.14, 0.15)
-    cyan.trait([(-0.095, -0.982), (0.025, -0.905)], 0.02, 0.145, 0.156)
+    # Noyau visible dans les jours.
+    longeron(noir, -0.03, 0.03, -0.035, 0.035)
+    # Plaquette courbe sous la garde.
+    orange.deux_faces([(-0.178, -1.0), (-0.178, -0.68), (0.168, -0.68), (0.168, -0.78), (0.1, -0.8), (0.03, -0.85), (-0.03, -0.92), (-0.07, -1.0)], 0.115, 0.14)
+    for x, z in ((-0.12, -0.76), (0.11, -0.735)):
+        noir.vis(x, z, 0.03, 0.135, 0.155)
     # Grip : pointes de diamant.
-    orange.picots([(x, -1.17 - 0.078 * i) for x in (-0.145, 0.135) for i in range(14)], 0.034, 0.119, 0.137)
-    orange.picots([(-0.13 + 0.075 * (i % 4), -1.075) for i in range(4)] + [(-0.15, -0.86), (-0.09, -0.86), (-0.15, -0.78), (-0.09, -0.78), (-0.03, -0.84)], 0.032, 0.144, 0.16)
-    for x, z in ((-0.125, -0.67), (0.105, -0.99)):
-        noir.vis(x, z, 0.032, 0.14, 0.16)
-    for x, z in ((0.14, -0.58), (0.16, -0.74)):
-        noir.vis(x, z, 0.03, 0.13, 0.148)
+    orange.picots([(-0.145, -1.05 - 0.078 * i) for i in range(14)] + [(0.135, -0.86 - 0.078 * i) for i in range(16)], 0.034, 0.119, 0.137)
+    orange.picots([(-0.13, -0.85), (-0.06, -0.85), (-0.13, -0.93), (-0.03, -0.75), (0.03, -0.75)], 0.032, 0.139, 0.155)
     # Bague puis pommeau biseauté.
-    gris.plaque([(-0.215, B + 0.03), (0.205, B + 0.03), (0.205, B - 0.04), (-0.215, B - 0.04)], -0.135, 0.135)
+    noir.plaque([(-0.215, B + 0.03), (0.205, B + 0.03), (0.205, B - 0.04), (-0.215, B - 0.04)], -0.135, 0.135)
     noir.plaque([(-0.2, B), (0.19, B), (0.2, B - 0.12), (0.16, B - 0.22), (0.07, B - 0.28), (-0.05, B - 0.28), (-0.15, B - 0.22), (-0.2, B - 0.12)], -0.105, 0.105)
     orange.deux_faces([(-0.165, B - 0.06), (0.1, B - 0.06), (0.09, B - 0.14), (0.03, B - 0.21), (-0.06, B - 0.23), (-0.13, B - 0.18), (-0.165, B - 0.11)], 0.1, 0.128)
     noir.vis(-0.05, B - 0.125, 0.032, 0.12, 0.14)
@@ -243,7 +244,6 @@ def construire():
         bpy.data.meshes.remove(me)
     mats = {
         "Noir": matiere("KT_noir", (30, 31, 38), 0.8, 0.38),
-        "Gris": matiere("KT_gris", (78, 80, 92), 0.9, 0.35),
         "Orange": matiere("KT_orange", (232, 78, 28), 0.1, 0.55),
         "Neon": matiere("KT_neon", (255, 16, 26), 0, 0.4, 3.0),
         "Coeur": matiere("KT_coeur", (255, 205, 195), 0, 0.4, 3.0),
@@ -253,10 +253,10 @@ def construire():
         "Rouge": matiere("KT_rouge", (255, 30, 45), 0, 0.4, 2.0),
         "Cyan": matiere("KT_cyan", (92, 225, 255), 0, 0.4, 1.5),
     }
-    k = {n: Piece("Katana_" + n) for n in ("Noir", "Gris", "Orange", "Neon", "Coeur", "Halo", "Cyan")}
+    k = {n: Piece("Katana_" + n) for n in ("Noir", "Orange", "Neon", "Coeur", "Halo")}
     f = {n: Piece("Fourreau_" + n) for n in ("Corps", "Embouts", "Rouge", "Cyan")}
-    lame(k["Noir"], k["Gris"], k["Neon"], k["Coeur"], k["Halo"])
-    manche(k["Noir"], k["Gris"], k["Orange"], k["Cyan"])
+    lame(k["Noir"], k["Neon"], k["Coeur"], k["Halo"])
+    manche(k["Noir"], k["Orange"])
     fourreau(f["Corps"], f["Embouts"], f["Rouge"], f["Cyan"])
     obs = [p.finir(scene, mats[n]) for d in (k, f) for n, p in d.items()]
     for ob in obs:
