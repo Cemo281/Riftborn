@@ -106,3 +106,7 @@ Les bâtiments du Nexus ne se visitaient pas. Le développeur veut entrer dans l
 ## 2026-12-31 — Une ville qui a vécu, sans être sale
 
 Le développeur trouvait la ville trop lisse, puis le premier essai de textures trop sale. Il a choisi la version dosée : usure légère, route inchangée depuis l'essai précédent, trottoirs réguliers, et des immeubles dont une partie garde sa couleur, une partie est foncée et le reste change.
+
+## 2026-12-31 — Une seule partie ouverte par sauvegarde
+
+La sauvegarde porte un verrou de session. Si l'ancien serveur ne répond plus au bout de 30 s, le nouveau prend la main : un joueur n'est jamais bloqué dehors, et l'ancien ne peut plus rien écraser.

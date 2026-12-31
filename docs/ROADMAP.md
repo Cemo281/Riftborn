@@ -269,6 +269,8 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 
 > T2c.29m — Matières de la ville : textures photo dosées et couleurs d'immeubles variées, testées en Play.
 
+> T3.1b — Verrou de session de la sauvegarde : changer vite de serveur ne fait plus perdre de progression. Testé sur deux serveurs simulés, pas encore dans le jeu publié.
+
 > T2c.29n — Grain léger sur les murs de la forge, de la déchetterie et de l'épicerie, couleurs inchangées.
 
 A2 (2026-12-22) : ReposHybride (123872654393689) publié : il se joue aussi en jeu publié, plus seulement dans Studio. SprintV4 publié aussi, remplacé depuis par la course V6. SprintV2 et SprintV3 retirés de src/shared (restent dans l'historique git).

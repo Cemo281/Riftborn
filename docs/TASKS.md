@@ -510,6 +510,10 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
   - Scripts : `ServerScriptService.Services.DataService`, `ServerScriptService.Main` (une ligne d'init)
   - Contenu : clé `Player_<UserId>` dans le DataStore `Riftborn_v1` ; chargement au `PlayerAdded` avec `pcall` et 3 essais ; sauvegarde par `UpdateAsync` au départ du joueur, toutes les 60 s si modifié, et dans `BindToClose` ; champ `version` et fonction de migration ; données par défaut si le DataStore est inaccessible (Studio sans accès aux API) **sans jamais écraser** une sauvegarde qu'on n'a pas pu lire. API du contrat (voir PARALLELE) ; chaque `update` renvoie une copie au client par `PlayerDataChanged`.
   - Test : en Play avec l'accès aux API, changer l'or, quitter, relancer : l'or revient ; sans accès : partie jouable, avertissement unique dans l'Output.
+- [x] **T3.1b : Verrou de session de la sauvegarde**
+  - Scripts : `ServerScriptService.Services.DataService`, `tools/test_sauvegarde.luau`
+  - Contenu : un joueur qui change vite de serveur ne perd plus sa progression ; le nouveau serveur attend la dernière écriture de l'ancien (30 s au plus). Nécessaire avant la Forge et les missions sur serveurs séparés.
+  - Test : 16 cas sur deux serveurs simulés, hors de Studio. Reste à faire : un passage en Play et un changement de serveur dans le jeu publié.
 - [x] **T3.2 : HUD niveau, XP et or**
   - Scripts : `StarterPlayerScripts.Controllers.HudController`
   - Contenu : niveau, barre d'XP et or en bas de l'écran, style `UiStyle` (police FAILLE pour le niveau), mis à jour par `PlayerDataChanged` ; petite animation quand le niveau monte.
