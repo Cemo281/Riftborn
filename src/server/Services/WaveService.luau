@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Ship = require(ReplicatedStorage.Shared.Data.Ship)
 local Waves = require(ReplicatedStorage.Shared.Data.Waves)
 local Enemies = require(ReplicatedStorage.Shared.Data.Enemies)
 local Missions = require(ReplicatedStorage.Shared.Data.Missions)
@@ -369,12 +370,16 @@ local function runMission(map: MapInfo, startWave: number, firstDelay: number)
 end
 
 -- Inscrit un joueur dans la mission en cours, et le pose sur la place s'il est vivant.
-local function enroll(player: Player)
+-- `drop` : il arrive par le vaisseau (attribut `Largage`, scène jouée par ShipController).
+local function enroll(player: Player, drop: boolean)
 	table.insert(missionPlayers, player)
 	enrolled[player.UserId] = true
 	player:SetAttribute("Zone", "Mission")
 	if isAlive(player) and player.Character then
 		WaveService.placeOnSpawn(player.Character)
+	end
+	if drop then
+		player:SetAttribute("Largage", workspace:GetServerTimeNow())
 	end
 end
 
@@ -389,7 +394,8 @@ function WaveService.joinMission(player: Player): boolean
 		return true
 	end
 	local returning = enrolled[player.UserId]
-	enroll(player)
+	-- Pas de scène en plein combat : son personnage, déjà au sol, serait une cible facile.
+	enroll(player, not returning and currentState == "Pause")
 	print(("[Vagues] %s rejoint la mission"):format(player.Name))
 	if not returning or currentState == "Pause" then
 		respawn(player)
@@ -424,13 +430,13 @@ function WaveService.startMission(missionId: string, players: { Player }, startW
 	pendingJump = nil
 	for _, player in players do
 		if player.Parent == Players then
-			enroll(player)
+			enroll(player, startWave == nil)
 		end
 	end
 	print(("[Vagues] mission %s lancée pour %d joueur(s)"):format(missionId, #missionPlayers))
 
 	local wave = startWave or 1
-	local delay = if startWave then JUMP_DELAY else Waves.FIRST_WAVE_DELAY
+	local delay = if startWave then JUMP_DELAY else Waves.FIRST_WAVE_DELAY + Ship.DROP_TIME
 	task.spawn(runMission, map, wave, delay)
 	return true
 end

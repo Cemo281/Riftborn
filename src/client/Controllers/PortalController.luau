@@ -6,7 +6,7 @@
 
 	Au-dessus de chaque portail (`Workspace.Nexus.Jeu.Portails.<id>`, Part `Panneau`), un
 	panneau holographique lit les attributs que le serveur écrit sur le Model du portail :
-	`Nom` (texte), `Etat` ("Libre", "Decompte", "EnMission", "Scelle"), `Decompte` (secondes
+	`Nom` (texte), `Etat` ("Libre", "Decompte", "Decollage", "EnMission", "Scelle"), `Decompte` (secondes
 	restantes) et `Joueurs` (nombre dans le cercle). Le controller ne fait que les lire.
 
 	Quand le joueur local est dans le cercle (`Zone`) d'un portail en décompte : grand
@@ -41,6 +41,7 @@ type StateStyle = { text: string, color: Color3, fill: Color3, fillTransparency:
 local STATES: { [string]: StateStyle } = {
 	Libre = { text = "Ouvert", color = Colors.Cyan, fill = Colors.Cyan, fillTransparency = 0.82 },
 	Decompte = { text = "Décompte", color = Colors.Text, fill = Colors.Blue, fillTransparency = 0.45 },
+	Decollage = { text = "Décollage", color = Colors.Cyan, fill = Colors.Blue, fillTransparency = 0.6 },
 	EnMission = { text = "En mission", color = Colors.Magenta, fill = Colors.Violet, fillTransparency = 0.6 },
 	Scelle = { text = "Scellé", color = Color3.fromHex("B4BCD2"), fill = Colors.Metal, fillTransparency = 0.5 },
 }

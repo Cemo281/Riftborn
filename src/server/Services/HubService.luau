@@ -13,7 +13,8 @@
 	- Portails de mission (`Nexus.Jeu.Portails.<id>`, config dans Data/Missions) : un joueur vivant
 	  dans le cercle (`Zone`) d'un portail ouvert lance un compte à rebours, remis à zéro si le
 	  cercle se vide. À 0, les joueurs du cercle partent ensemble dans leur propre serveur
-	  (TravelService), et le portail est libre pour les suivants. Dans Studio, la mission se joue
+	  (TravelService) : le vaisseau posé sur le cercle décolle (`Envol`, scène côté client), et le
+	  portail rouvre quand le suivant est posé. Dans Studio, la mission se joue
 	  dans le même serveur : une seule à la fois, et les portails sont alors « en mission ».
 	- Fin de mission : WaveService rend ses joueurs, qui reviennent au Nexus.
 	- « Rentrer au Nexus » (Remote `ReturnToNexus`) : un joueur de la mission, vivant ou mort, la
@@ -21,14 +22,17 @@
 
 	Attributs écrits (contrats du tour 4, docs/PARALLELE.md) :
 	- sur chaque Player : `Zone` = "Nexus" | "Mission".
-	- sur chaque Model de portail : `Nom`, `Etat` ("Libre" | "Decompte" | "EnMission" | "Scelle"),
-	  `Decompte` (secondes restantes), `Joueurs` (nombre dans le cercle), `JoueursMax`.
+	- sur chaque Model de portail : `Nom`, `Etat` ("Libre" | "Decompte" | "Decollage" | "EnMission" | "Scelle"),
+	  `Decompte` (secondes restantes), `Joueurs` (nombre dans le cercle), `JoueursMax`,
+	  `Envol` (heure serveur du dernier décollage).
+	- sur chaque Player : `EnVol` = id du portail pendant le décollage, nil sinon.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Ship = require(ReplicatedStorage.Shared.Data.Ship)
 local Missions = require(ReplicatedStorage.Shared.Data.Missions)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RateLimit = require(ServerScriptService.Util.RateLimit)
@@ -54,6 +58,7 @@ type Portal = {
 	zone: BasePart,
 	mission: Missions.MissionConfig,
 	endsAt: number?, -- fin du compte à rebours en cours (os.clock), nil sinon
+	reopensAt: number, -- le vaisseau suivant est posé (os.clock)
 }
 
 local playerSpawn: BasePart
@@ -251,6 +256,7 @@ local function playersInCircle(portal: Portal): { Player }
 			and isAlive(player)
 			and not isInMissionZone(player)
 			and not TravelService.isTraveling(player)
+			and player:GetAttribute("EnVol") == nil
 			and isInside(portal.zone, root.Position)
 		then
 			table.insert(found, player)
@@ -266,6 +272,61 @@ local function setPortal(portal: Portal, state: string, countdown: number, count
 	model:SetAttribute("Joueurs", count)
 end
 
+-- Passager du vaisseau : immobile (caché chez les joueurs) jusqu'à son débarquement.
+local function setBoarded(player: Player, portalId: string?)
+	player:SetAttribute("EnVol", portalId)
+	local root = getRoot(player)
+	if root then
+		root.Anchored = portalId ~= nil
+	end
+end
+
+-- Départ raté : le joueur revient au spawn (dans le cercle, le compte à rebours repartirait seul).
+local function disembark(player: Player)
+	setBoarded(player, nil)
+	if player.Character then
+		placeAtNexus(player.Character)
+	end
+end
+
+-- Le vaisseau décolle avec le groupe, puis la mission commence (autre serveur, ou ici dans Studio).
+local function takeOff(portal: Portal, group: { Player })
+	portal.reopensAt = os.clock() + Ship.RETURN_TIME
+	for _, player in group do
+		setBoarded(player, portal.id)
+	end
+	portal.model:SetAttribute("Envol", workspace:GetServerTimeNow())
+	setPortal(portal, "Decollage", 0, #group)
+
+	if TravelService.isEnabled() then
+		for _, player in group do
+			local connection: RBXScriptConnection
+			connection = player:GetAttributeChangedSignal("Voyage"):Connect(function()
+				if player:GetAttribute("Voyage") == "Echec" then
+					connection:Disconnect()
+					disembark(player)
+				end
+			end)
+		end
+		TravelService.depart(portal.id, group, Ship.SEND_DELAY)
+		return
+	end
+	task.delay(Ship.DEPART_TIME, function()
+		local present: { Player } = {}
+		for _, player in group do
+			if player.Parent == Players then
+				setBoarded(player, nil)
+				table.insert(present, player)
+			end
+		end
+		if #present > 0 and not WaveService.startMission(portal.id, present) then
+			for _, player in present do
+				disembark(player)
+			end
+		end
+	end)
+end
+
 -- Met à jour un portail ; lance la mission quand son compte à rebours arrive à 0.
 local function updatePortal(portal: Portal)
 	local mission = portal.mission
@@ -273,6 +334,9 @@ local function updatePortal(portal: Portal)
 		portal.endsAt = nil
 		setPortal(portal, "Scelle", 0, 0)
 		return
+	end
+	if os.clock() < portal.reopensAt then
+		return -- le vaisseau est parti, le suivant arrive
 	end
 	local inside = playersInCircle(portal)
 	if WaveService.isRunning() then
@@ -301,16 +365,7 @@ local function updatePortal(portal: Portal)
 	-- Départ : les premiers arrivés dans la limite des places.
 	portal.endsAt = nil
 	local group = table.move(inside, 1, math.min(#inside, mission.maxPlayers), 1, {})
-	if TravelService.isEnabled() then
-		TravelService.depart(portal.id, group)
-		setPortal(portal, "Libre", 0, 0)
-		return
-	end
-	if WaveService.startMission(portal.id, group) then
-		setPortal(portal, "EnMission", 0, #inside)
-	else
-		setPortal(portal, "Libre", 0, #inside)
-	end
+	takeOff(portal, group)
 end
 
 -- Un joueur du Nexus tombé dans le vide revient au spawn (sans mourir).
@@ -338,7 +393,8 @@ local function loadPortals(jeu: Instance)
 		if model and model:IsA("Model") and zone and zone:IsA("BasePart") then
 			model:SetAttribute("Nom", mission.displayName)
 			model:SetAttribute("JoueursMax", mission.maxPlayers)
-			local portal: Portal = { id = id, model = model, zone = zone, mission = mission, endsAt = nil }
+			local portal: Portal =
+				{ id = id, model = model, zone = zone, mission = mission, endsAt = nil, reopensAt = 0 }
 			table.insert(portals, portal)
 			setPortal(portal, if mission.sealed then "Scelle" else "Libre", 0, 0)
 		else

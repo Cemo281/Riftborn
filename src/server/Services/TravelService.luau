@@ -121,7 +121,7 @@ local function send(players: { Player }, options: TeleportOptions)
 	end
 end
 
-local function begin(players: { Player }, home: boolean, options: TeleportOptions)
+local function begin(players: { Player }, home: boolean, options: TeleportOptions, delay: number)
 	for _, player in players do
 		local journey: Journey = { home = home, tries = 0 }
 		journeys[player] = journey
@@ -132,16 +132,20 @@ local function begin(players: { Player }, home: boolean, options: TeleportOption
 			end
 		end)
 	end
-	task.spawn(send, players, options)
+	if delay > 0 then
+		task.delay(delay, send, players, options)
+	else
+		task.spawn(send, players, options)
+	end
 end
 
--- Fait partir un groupe dans son propre serveur de mission.
-function TravelService.depart(missionId: string, players: { Player })
+-- Fait partir un groupe dans son propre serveur de mission, après `delay` secondes (décollage).
+function TravelService.depart(missionId: string, players: { Player }, delay: number?)
 	local options = Instance.new("TeleportOptions")
 	options.ReservedServerId = HttpService:GenerateGUID(false)
 	options:SetTeleportData({ mission = missionId, count = #players })
 	print(("[Voyage] mission %s : départ de %d joueur(s)"):format(missionId, #players))
-	begin(players, false, options)
+	begin(players, false, options, delay or 0)
 end
 
 -- Renvoie des joueurs dans un Nexus public.
@@ -157,7 +161,7 @@ function TravelService.goHome(players: { Player })
 	end
 	local options = Instance.new("TeleportOptions")
 	options:SetTeleportData({ retour = true })
-	begin(leaving, true, options)
+	begin(leaving, true, options, 0)
 end
 
 -- L'appel a réussi mais ce joueur n'est pas parti : on le renvoie seul, au même endroit.

@@ -23,13 +23,25 @@ local DATA_WAIT = 5 -- secondes pendant lesquelles les données de voyage peuven
 local FRAME_COLOR = Color3.fromHex("9D7BFF")
 
 local TEXTS: { [string]: { title: string, info: string } } = {
-	Aller = { title = "Traversée", info = "La faille s'ouvre..." },
-	Arrivee = { title = "Traversée", info = "On attend le reste du groupe..." },
-	Retour = { title = "Retour au Nexus", info = "La faille se referme derrière toi..." },
-	Echec = { title = "Départ impossible", info = "La faille ne s'est pas ouverte. Réessaie dans un instant." },
+	Aller = { title = "En vol", info = "Cap sur la zone d'invasion..." },
+	Arrivee = { title = "En vol", info = "On attend le reste du groupe..." },
+	Retour = { title = "Retour au Nexus", info = "Le vaisseau te ramène..." },
+	Echec = { title = "Départ impossible", info = "Le vaisseau n'a pas pu décoller. Réessaie dans un instant." },
+	Largage = { title = "En vol", info = "Prépare-toi à sauter..." },
 }
 
 local player = Players.LocalPlayer
+
+local veil: string? = nil -- texte affiché à la demande de ShipController (clé de TEXTS)
+local refresh: (() -> ())? = nil
+
+-- Montre l'écran pendant une scène du vaisseau (nil : le laisser suivre le voyage).
+function TravelController.setVeil(key: string?)
+	veil = key
+	if refresh then
+		refresh()
+	end
+end
 
 -- Données du voyage qui a amené le joueur ici (nil : il vient de lancer le jeu).
 local function arrivalData(): any
@@ -141,7 +153,13 @@ function TravelController.init()
 		if state == nil and arriving then
 			info.Text = "Presque arrivé..." -- le groupe est là, ou le Nexus se charge
 		end
-		setShown(texts ~= nil, arriving)
+		if veil then
+			title.Text = UiStyle.upper(TEXTS[veil].title)
+			info.Text = TEXTS[veil].info
+		end
+		-- Au départ, on voit d'abord le vaisseau décoller : l'écran attend `setVeil`.
+		local watching = state == "Aller" and player:GetAttribute("EnVol") ~= nil
+		setShown(veil ~= nil or (texts ~= nil and not watching), arriving)
 		if state == "Aller" or state == "Retour" then
 			-- Copie donnée à Roblox : elle reste affichée pendant le changement de serveur.
 			local copy = screen:Clone()
@@ -156,6 +174,7 @@ function TravelController.init()
 		end
 	end
 	player:GetAttributeChangedSignal("Voyage"):Connect(update)
+	refresh = update
 	update()
 
 	TravelController.onArrival(function()
