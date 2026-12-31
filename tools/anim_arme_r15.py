@@ -110,6 +110,29 @@ def jambe(sortie, cote, bassin, R, pied):
     return np.linalg.norm(glisse)
 
 
+def bras_droit(sortie, cote, haut, buste, centre, sens, avant, main=None):
+    """Bras d'un seul bloc (style R6) : coude jamais plié, épaule posée en `centre`. Renvoie la poignée."""
+    m = np.array([1 if cote == "Right" else -1, 1, 1]); R = repere(sens, avant); cible = centre + sens * (BRAS + AVANT)
+    sortie[cote + "UpperArm"] = (R, buste.T @ (centre - R @ (CENTRE * m) - haut - buste @ (EPAULE * m)))
+    sortie[cote + "LowerArm"] = (R, np.zeros(3))
+    M = R if main is None else main
+    poignet = cible + M @ np.array([0, 0, .275])
+    sortie[cote + "Hand"] = (M, R.T @ (poignet - (centre + sens * BRAS + R @ np.array([0, 0, -.76]))))
+    return cible
+
+
+def jambe_droite(sortie, cote, bassin, bas, pied):
+    """Jambe d'un seul bloc, pied compris : si le bassin est bas, elle rentre dans le buste (comme en R6)."""
+    s = 1 if cote == "Right" else -1; repos = np.array([.5 * s, 0, 0]); hanche = bassin + bas @ repos
+    x, y, z, _, lacet = pied; S = np.array([x, y, z]); av = rot([0, 0, 1], lacet) @ np.array([0, 1.0, 0])
+    R = repere(S - hanche, av)
+    S = S + np.array([0, 0, .5 * (abs(R[2, 0]) + abs(R[2, 1]))])  # le coin le plus bas du pied touche le sol
+    R = repere(S - hanche, av); d = S + R[:, 2] * HANCHE - hanche
+    sortie[cote + "UpperLeg"] = (R, bas.T @ d)
+    sortie[cote + "LowerLeg"] = (R, np.zeros(3)); sortie[cote + "Foot"] = (R, np.zeros(3))
+    return np.linalg.norm(d)
+
+
 def limiter(lame, axe):
     """Écarte la lame de l'axe de l'avant-bras pour que le poignet plie de POIGNET degrés au plus."""
     c = lame @ axe; perp = lame - axe * c; ang = np.degrees(np.arctan2(np.linalg.norm(perp), c)) - 90
@@ -132,9 +155,10 @@ def garde():
 CANAUX = dict(h=3, t=4, tete=2, deux=1, pd=5, pg=5)
 
 
-def coup(cles, elan=(0, 0, 0), nom="", glisse=False):
+def coup(cles, elan=(0, 0, 0), nom="", glisse=False, droit=None):
     """cles = {image: clé partielle} (ce qui manque reprend la clé d'avant). elan = (studs, début, fin en images).
     glisse : les pieds sont donnés par rapport au corps (dash, saut), l'élan ne leur est pas retiré.
+    droit : bras et jambes d'un seul bloc (style R6), épaules rentrées dans le buste de `droit` studs.
     Renvoie une liste de poses {pièce: (rotation monde, décalage)} plus la lame, une par image."""
     ims = sorted(cles); pleines, cour = [], {}
     for i in ims:
@@ -161,13 +185,17 @@ def coup(cles, elan=(0, 0, 0), nom="", glisse=False):
         # la taille est au-dessus du bassin : le buste tourne autour d'elle
         haut = bassin + bas @ np.array([0, 0, .4]) - buste @ np.array([0, 0, .4])
         cR = haut + buste @ (EPAULE + CENTRE); cL = haut + buste @ ((EPAULE + CENTRE) * [-1, 1, 1])
+        if droit is not None:
+            cR = haut + buste @ (EPAULE + CENTRE - [droit, 0, 0]); cL = haut + buste @ ((EPAULE + CENTRE - [droit, 0, 0]) * [-1, 1, 1])
+            pm[j] = pg[j] = BRAS + AVANT
         cible = cR + Dm[j] * pm[j]; lame = Db[j]
         ang = np.degrees(np.arccos(np.clip(lame @ Dm[j], -1, 1))); rap["angle"] = min(rap["angle"], ang)
-        for _ in range(2):  # le coude dépend de la lame et la lame de l'avant-bras
+        for _ in range(0 if droit is not None else 2):  # le coude dépend de la lame et la lame de l'avant-bras
             gl, coude = deux_os(cR, cible, BRAS, AVANT, -lame); lame = limiter(Db[j], unit(cible - coude))
+        if droit is not None: coude = cR + Dm[j] * BRAS; lame = limiter(Db[j], Dm[j])
         av_bras = unit(cible - coude)
         tr = unit(av_bras - lame * (av_bras @ lame)); main = np.array([np.cross(lame, -tr), lame, -tr]).T
-        g1, w1 = bras(o, "Right", haut, buste, cible, lame, main)
+        g1, w1 = (0, 0) if droit is not None else bras(o, "Right", haut, buste, cible, lame, main)
         libre = cL + Dg[j] * pg[j]; w = C["deux"][j][0]
         prise = cible - lame * .42; ciblL = libre * (1 - w) + prise * w
         av_b = buste @ np.array([.2, 1, .5]); mL = None
@@ -175,11 +203,14 @@ def coup(cles, elan=(0, 0, 0), nom="", glisse=False):
             dl = unit(ciblL - cL); tl = dl - lame * (dl @ lame)
             if np.linalg.norm(tl) > .2:
                 tl = unit(tl); mL = np.array([np.cross(lame, -tl), lame, -tl]).T
-        g2, _ = bras(o, "Left", haut, buste, ciblL, av_b * (1 - w) + lame * w, None)
+        if droit is not None:
+            g2 = 0; bras_droit(o, "Right", haut, buste, cR, Dm[j], lame, main); bras_droit(o, "Left", haut, buste, cL, Dg[j], buste[:, 1] + .5 * buste[:, 2])
+        else:
+            g2, _ = bras(o, "Left", haut, buste, ciblL, av_b * (1 - w) + lame * w, None)
         P = [C[c][j].copy() for c in ("pd", "pg")]
         l = []
         for cote, p in zip(("Right", "Left"), P):
-            p[1] -= 0 if glisse else av; p[2] = max(p[2], 0); l.append(jambe(o, cote, bassin, bas, p))
+            p[1] -= 0 if glisse else av; p[2] = max(p[2], 0); l.append((jambe if droit is None else jambe_droite)(o, cote, bassin, bas, p))
         rap["poignet"] = max(rap["poignet"], w1); rap["glisse"] = max(rap["glisse"], g1, g2); rap["jambe"] = max(rap["jambe"], *l)
         if poses:
             v = np.degrees(np.arccos(np.clip((np.trace(poses[-1]["_lame"][0].T @ main) - 1) / 2, -1, 1)))
