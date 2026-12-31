@@ -29,7 +29,7 @@ MATIERES = {
     "Papier": ("C99A60", "Neon", 0.85), "Rouleau": ("E2D8C0", "Fabric", 0), "Feuille": ("A565DC", "Fabric", 0), "Feuille2": ("CFA2F2", "Fabric", 0), "Pierre": ("7C808C", "Slate", 0),
     "Gravier": ("B9B4AA", "Pebble", 0), "Laque": ("8E2F2A", "SmoothPlastic", 0), "Or": ("C9963E", "Metal", 0), "Cuir": ("3A2A2C", "Leather", 0),
     "Fresque1": ("3D3478", "Plaster", 0), "Fresque2": ("2B2658", "Plaster", 0), "Fresque3": ("17163A", "Plaster", 0), "Soleil": ("D8894A", "Plaster", 0),
-    "Sol2": ("41455A", "Concrete", 0), "Ecran": ("151033", "Neon", 0.8),
+    "Sol2": ("41455A", "Concrete", 0), "Acier": ("98A2B4", "Metal", 0), "Acier2": ("4C566C", "DiamondPlate", 0), "Cuivre": ("B0703E", "Metal", 0), "Robot": ("D07A2C", "SmoothPlastic", 0), "Ecran": ("151033", "Neon", 0.8),
 }
 ANCRES = {  # x, y, z (Blender)
     "Ancre_Ecran": (0, -1.7, 45), "Ancre_Records": (0, 176.2, 26), "Ancre_Arene": (0, 93, 1.2), "Ancre_Borne": (20, 31, 0),
@@ -80,8 +80,8 @@ def materiau(nom):
     else:
         s = nt.nodes.new("ShaderNodeBsdfPrincipled")
         s.inputs["Base Color"].default_value = _lin(h)
-        s.inputs["Roughness"].default_value = {"Glass": 0.1, "Metal": 0.4}.get(kind, 0.75)
-        s.inputs["Metallic"].default_value = 0.5 if kind == "Metal" else 0.0
+        s.inputs["Roughness"].default_value = {"Glass": 0.1, "Metal": 0.32, "DiamondPlate": 0.45}.get(kind, 0.75)
+        s.inputs["Metallic"].default_value = 0.6 if kind in ("Metal", "DiamondPlate") else 0.0
         # aperçu du grain des matières Roblox (la matière elle-même est posée dans Studio)
         if kind in ("Concrete", "Plaster", "WoodPlanks", "Wood", "Fabric"):
             tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -289,14 +289,10 @@ def hall():
         x = -28 + 14 * i
         for y in (157, 173.6): g.b("Alu", x - .7, x + .7, y, y + 1.4, 0, 9, sans=("bas",)); g.b("Vert", x - .75, x + .75, y + .5, y + .9, 2.4, 8.4)
         g.b("Alu", x - .7, x + .7, 157, 175, 9, 10)
-    # ---- accueil : comptoir de la borne, bancs, râteliers d'armes, lanternes
+    # ---- accueil : comptoir de la borne, bancs
     g.b("Bois2", 15, 25, 29.6, 32.4, 0, 3.2, sans=("bas",)); g.b("Alu", 14.6, 25.4, 29.2, 32.8, 3.2, 3.6); g.fr("Ambre", 15.2, 24.8, .5, .8, 29.55)
     g.b("Cadre", 16.5, 23.5, 31.2, 31.8, 3.6, 8.6); g.fr("Ecran", 16.9, 23.1, 4, 8.2, 31.15)
     for y in (16, 24): g.b("Bois", -32, -20, y, y + 2.4, 1.4, 1.8); [g.b("Alu", x, x + .6, y + .3, y + 2.1, 0, 1.4, sans=("bas", "haut")) for x in (-31, -21.6)]
-    for x0 in (-60,):
-        g.b("Bois2", x0, x0 + 12, 9, 10, 2, 2.6); g.b("Bois2", x0, x0 + 12, 9, 10, 6, 6.6)
-        for k in range(6):
-            x = x0 + 1 + 2 * k; g.b("Alu", x - .12, x + .12, 9.6, 9.8, 2.6, 8.8 - (k % 3) * .8); g.b("Bois", x - .2, x + .2, 9.5, 9.9, .9, 2.4); g.b("Cadre", x - .5, x + .5, 9.5, 9.9, 2.4, 2.65)
     # ---- bannières pendues entre les poteaux
     for s in (1,):
         for i in range(5):
@@ -427,8 +423,8 @@ def deco():
         for p, q in zip(Q, Q[1:]): g.tube("Cadre", p, q, .07, 3)
         for i in (1, 2, 3, 4, 5, 6):
             x, y, z = Q[i]; m = ("Ambre", "Papier", "Violet")[(i + k) % 3] if i % 3 == 0 else "Papier"; g.cylindre(m, x, y, z - 2, z - .3, .62, 6); g.cylindre("Bois2", x, y, z - .3, z - .1, .45, 6)
-    # ---- tambour géant sur son chevalet, angle du fond à gauche
-    c = Vector((-54, 172, 7)); n1 = Vector((.35, -1, 0)).normalized(); u = Vector((n1.y, -n1.x, 0)); A = angs(0, 2 * PI, 16)
+    # ---- tambour géant sur son chevalet, angle avant gauche
+    c = Vector((-59, 15.5, 7)); n1 = Vector((.45, 1, 0)).normalized(); u = Vector((n1.y, -n1.x, 0)); A = angs(0, 2 * PI, 16)
     P = lambda r, t, d: c + n1 * d + (u * math.cos(t) + Vector((0, 0, 1)) * math.sin(t)) * r
     for a, b in zip(A, A[1:]):
         w = u * math.cos((a + b) / 2) + Vector((0, 0, 1)) * math.sin((a + b) / 2)
@@ -438,7 +434,7 @@ def deco():
     for d in (-2, 2):
         for e in (-1, 1): p = c + n1 * d; g.tube("Bois2", p + u * e * 5.5 + Vector((0, 0, -7)), p + u * e * 3.4 + Vector((0, 0, -3)), .5, 4)
         g.tube("Bois2", c + n1 * d - u * 5.6 + Vector((0, 0, -6.3)), c + n1 * d + u * 5.6 + Vector((0, 0, -6.3)), .4, 4)
-    # ---- armures anciennes sur socle, sous l'écran des boss vaincus (fond, à droite) et près de l'entrée
+    # ---- armures anciennes sur socle, près de l'entrée
     def armure(x, y, m, s):                                  # s : -1 regarde -Y, 1 regarde +Y
         b = lambda mt, x0, x1, y0, y1, z0, z1: g.b(mt, x + x0, x + x1, *sorted((y + s * y0, y + s * y1)), z0, z1)
         g.b("Pierre", x - 2.6, x + 2.6, y - 2, y + 2, 0, 1.6, sans=("bas",)); g.b("Violet", x - 2.65, x + 2.65, y - 2.05, y + 2.05, 1.1, 1.3)
@@ -448,7 +444,6 @@ def deco():
         for k in range(4): b(m if k % 2 else "Cadre", -1.5 + .8 * k, -.8 + .8 * k, .1, .8, 2.7, 4.6)
         b("Cadre", -.7, .7, -.6, .55, 7.9, 9); b("Laque", -.55, .55, .55, .72, 7.95, 8.5); b(m, -1.05, 1.05, -.95, .95, 9, 9.35); b(m, -.75, .75, -.7, .7, 9.35, 9.95)
         for e in (-1, 1): g.tube("Or", (x + e * .3, y + s * .75, 9.5), (x + e * 1.5, y + s * .9, 11.3), .13, 4)
-    armure(48, 173.4, "Laque", -1); armure(55, 173.4, "Banniere", -1); armure(62, 173.4, "Or", -1)
     for x, m in ((-27, "Banniere"), (27, "Laque")): armure(x, 12, m, 1)
     # ---- coin échauffement : sacs de frappe et mannequins de bois, à droite de l'entrée
     for x in (33, 42.6): g.b("Alu", x - .3, x + .3, 9, 21, 12, 12.6); g.b("Alu", x - .3, x + .3, 20.4, 21, 0, 12, sans=("bas",)); g.b("Alu", x - .3, x + .3, 9, 9.6, 0, 12, sans=("bas",))
@@ -461,7 +456,7 @@ def deco():
         for a in range(4):
             for b_ in range(3): g.b(("Laque", "LED", "Or", "Vert")[(a + b_ + i) % 4], x + .5 + .6 * a, x + .85 + .6 * a, y + 2.84, y + 2.95, 3.5 + 1.3 * b_, 4.4 + 1.3 * b_, sans=("avant",))
     # ---- sol : dalle sombre autour de l'arène, joints, trois lignes de couleur qui mènent aux zones, lames du plancher
-    g.anneau("Sol2", (0, CY), 26, 30.2, .03, angs(0, 2 * PI, 40)); g.anneau("LED", (0, CY), 30.2, 30.45, .05, angs(0, 2 * PI, 40))
+    g.anneau("Acier2", (0, CY), 26, 30.2, .03, angs(0, 2 * PI, 40)); g.anneau("LED", (0, CY), 30.2, 30.45, .05, angs(0, 2 * PI, 40))
     for y in range(22, 158, 17): g.hz("Sol2", -36, 45, y, y + .14, .015)
     for x in (-34, -17, 17, 34): g.hz("Sol2", x, x + .14, 10, 157, .015)
     def ligne(m, *pts):
@@ -474,10 +469,121 @@ def deco():
     return g
 
 
+def cyber():
+    """La couche machine : gardiens mécas, bras robotisés, capsules de recharge, acier, câbles et turbines."""
+    g = T(); CY = 93; V = Vector
+    def tronc(m, c, z0, z1, b0, b1, dec=(0, 0)):             # bloc évasé : dessous b0 (l, p), dessus b1, décalé de dec
+        q = lambda b, z, d: [V((c[0] + d[0] + sx * b[0] / 2, c[1] + d[1] + sy * b[1] / 2, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        a, b = q(b0, z0, (0, 0)), q(b1, z1, dec); mid = sum(a + b, V()) / 8
+        for f in (a, b, *[[a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]] for k in range(4)]): g.face(m, f, sum(f, V()) / 4 - mid)
+    def rotule(m, p, axe, r, l, n=10):                       # articulation : cylindre court avec ses deux flasques
+        axe = V(axe).normalized(); a, b = V(p) - axe * l / 2, V(p) + axe * l / 2; g.tube(m, a, b, r, n)
+        u = axe.cross(V((0, 0, 1)) if abs(axe.z) < .9 else V((1, 0, 0))).normalized(); w = axe.cross(u)
+        for c, d, k, mm in ((a, -axe, 1, m), (b, axe, 1, m), (a - axe * .03, -axe, .5, "Acier"), (b + axe * .03, axe, .5, "Acier")): g.face(mm, [c + (u * math.cos(t) + w * math.sin(t)) * r * k for t in angs(0, 2 * PI, n)[:-1]], d)
+    def bras(pts, axe, e, feu, coul="Robot"):                # bras robotisé : base, segments, vérins, projecteur au bout
+        x, y, z = pts[0]
+        for k, (p, q) in enumerate(zip(pts, pts[1:])):
+            p, q = V(p), V(q); f = e * (1 - .2 * k); g.tube(coul if k % 2 == 0 else "Acier", p, q, f * .55, 6); g.tube("Acier", p + V((0, 0, f * .8)), p.lerp(q, .7) + V((0, 0, f * .75)), f * .18, 4); g.tube("Cadre", p - V((0, 0, f * .7)), q - V((0, 0, f * .6)), f * .13, 4)
+        for k, p in enumerate(pts): rotule("Acier2" if k else "Cadre", p, axe, e * (1 - .15 * k), e * (1.9 - .25 * k))
+        p, d = V(pts[-1]), (V(pts[-1]) - V(pts[-2])); d.z = -abs(d.length); d.normalize()
+        g.tube("Cadre", p, p + d * e * 1.6, e * .7, 8); u = d.orthogonal().normalized(); w = d.cross(u); g.face(feu, [p + d * e * 1.62 + (u * math.cos(t) + w * math.sin(t)) * e * .62 for t in angs(0, 2 * PI, 8)[:-1]], d)
+    # ---- deux gardiens mécas de 28 studs, sabre d'énergie planté devant eux, de part et d'autre du fond
+    for s in (-1, 1):
+        cx, cy = s * 58.5, 170.5; c = lambda dx, dy=0: (cx + dx, cy + dy)
+        g.b("Acier2", cx - 8, cx + 8, cy - 5.5, cy + 6, 0, 1.6, sans=("bas",)); g.b("Violet", cx - 8.05, cx + 8.05, cy - 5.55, cy + 6, 1, 1.25, sans=("arriere",))
+        for e in (-1, 1):
+            tronc("Acier2", c(e * 2.6, -.8), 1.6, 2.9, (3, 5), (2.4, 3.6)); tronc("Acier", c(e * 2.6), 2.9, 7.6, (2, 2.2), (2.8, 2.8)); g.b("Cuivre", cx + e * 2.6 - 1.2, cx + e * 2.6 + 1.2, cy - 1.75, cy - 1.3, 6.7, 8.5)
+            tronc("Cadre", c(e * 2.5), 7.6, 12, (2, 2), (2.6, 2.6)); g.b("Violet", cx + e * 2.6 - .15, cx + e * 2.6 + .15, cy - 1.45, cy - 1.1, 3.4, 6.4)
+            for k in range(3): tronc("Laque" if k % 2 == 0 else "Acier2", c(e * (3 + .25 * k), -1.2), 11.6 - 1.7 * k, 13.2 - 1.7 * k, (3.6 + .2 * k, 1), (3.2, .8))   # tassettes
+            for k in range(4): tronc("Laque" if k % 2 == 0 else "Acier2", c(e * (6.2 + .28 * k)), 20.6 - 1.45 * k, 22.3 - 1.45 * k, (3.3, 4.4), (2.8, 3.8), (-e * .3, 0))   # épaulières
+            g.b("Ambre", *sorted((cx + e * 4.7, cx + e * 7.4)), cy - 2.35, cy - 2.1, 21.2, 21.45)
+            A_, B_, C_ = V((cx + e * 5.6, cy, 20)), V((cx + e * 6.6, cy - 1.6, 14.8)), V((cx + e * .7, cy - 5, 13.6))
+            g.tube("Cadre", A_, B_, 1, 6); g.tube("Acier", B_, C_, .95, 6); rotule("Cuivre", B_, (1, 0, 0), 1.25, 2.4, 8); g.b("Acier2", cx + e * .7 - .8, cx + e * .7 + .8, cy - 5.9, cy - 4.3, 12.6 + (e > 0) * 1.5, 14.2 + (e > 0) * 1.5)
+            g.tube("Cadre", (cx + e * 1.4, cy + 1.8, 22.6), (cx + e * 3.6, cy + 2.4, 17), .25, 5); g.tube("Cuivre", (cx + e * 1, cy + 1.9, 22.8), (cx + e * 2.8, cy + 2.6, 15), .2, 5)
+            g.tube("Or", (cx + e * .5, cy - 1.7, 26.2), (cx + e * 1.9, cy - 2, 28.2), .22, 4); g.tube("Or", (cx + e * 1.9, cy - 2, 28.2), (cx + e * 2.2, cy - 1.9, 30.4), .15, 4)   # cornes
+            g.b("Violet", *sorted((cx + e * .25, cx + e * 1)), cy - 1.52, cy - 1.4, 24.5, 24.85)      # yeux
+        tronc("Cadre", c(0), 12, 14.4, (6, 3.2), (4.4, 2.8)); tronc("Acier", c(0), 14.4, 21.8, (5, 3.4), (8.6, 4.4)); tronc("Laque", c(0, -1.9), 15.4, 21, (3.6, .8), (6, 1.2), (0, -.4)); g.b("Or", cx - 3, cx + 3, cy - 2.6, cy + 1.8, 12.6, 13.2)
+        rotule("Cadre", (cx, cy - 2.6, 18.6), (0, 1, 0), 1.35, .9, 12)
+        g.face("Violet", [(cx + .95 * math.cos(t), cy - 3.12, 18.6 + .95 * math.sin(t)) for t in angs(0, 2 * PI, 12)[:-1]], AV)
+        tronc("Cadre", c(0), 21.8, 23.2, (2, 2), (1.8, 1.8)); tronc("Acier2", c(0), 23.2, 25.6, (2.2, 2.4), (2.7, 2.8)); tronc("Laque", c(0, -1.35), 23.2, 24.3, (1.3, .5), (1.9, .5))
+        tronc("Acier", c(0, .1), 25.4, 26, (4.8, 4.8), (3.4, 3.6)); tronc("Acier", c(0, .1), 26, 27.4, (3.4, 3.6), (1.6, 1.8)); tronc("Acier2", c(0, 1.6), 22.6, 25.4, (4.4, .8), (3.8, .8))
+        g.b("Bois2", cx - .4, cx + .4, cy - 5.5, cy - 4.7, 11.6, 16.8); g.b("Or", cx - 1.3, cx + 1.3, cy - 5.9, cy - 4.3, 11.1, 11.6); g.b("Violet", cx - .5, cx + .5, cy - 5.2, cy - 5, 1.6, 11.1); g.b("Acier", cx - .7, cx - .5, cy - 5.25, cy - 4.95, 1.6, 11.1)
+    # ---- deux grands bras robotisés qui éclairent et filment l'arène
+    for s in (-1, 1):
+        x, y = s * 34, 68; g.cylindre("Acier2", x, y, 0, 1, 3.4, 12); g.cylindre("Cadre", x, y, 1, 2.6, 2.4, 12); g.cylindre("Ambre", x, y, 1.9, 2.2, 2.45, 12)
+        bras([(x, y, 3.6), (x + s * 3.4, y - 2.4, 12.6), (x - s * 5.5, y + 5, 19.5), (x - s * 11, y + 9.4, 17.4)], (.6, .8 * s, 0), 1.35, "Blanc")
+        for k in range(6): t = 2 * PI * k / 6; g.cylindre("Acier", x + 2.9 * math.cos(t), y + 2.9 * math.sin(t), 1, 1.2, .22, 6)
+    # ---- box : rail d'acier et un bras de maintenance par mannequin, socle lumineux
+    g.b("Acier", 67.2, 68.2, 13, 163, 11.5, 12.1)
+    for i in range(10):
+        y = 20.5 + 15 * i + 5.4; g.b("Acier2", 66.6, 68.3, y - .9, y + .9, 10.8, 12.3); bras([(66.4, y, 11), (63.6, y - .6, 13), (61.6, y - 2.6, 9.6)], (0, 1, 0), .5, "LED")
+        g.anneau("LED", (62, 20.5 + 15 * i), 2.1, 2.35, .36, angs(0, 2 * PI, 14)); g.tube("Cadre", (68, 20.5 + 15 * i - 2, 9), (63.6, 20.5 + 15 * i - 1.2, .5), .14, 4)
+    # ---- cercles d'esquive : plaque d'acier, crans, quatre bornes émettrices
+    for i in range(4):
+        c = (-51, 43 + 36 * i); g.anneau("Acier2", c, 2, 4.6, .13, angs(0, 2 * PI, 16)); g.anneau("Violet", c, 4.6, 4.8, .15, angs(0, 2 * PI, 16))
+        for k in range(4):
+            t = PI / 4 + k * PI / 2; x, y = c[0] + 16.2 * math.cos(t), c[1] + 16.2 * math.sin(t); tronc("Acier2", (x, y), 0, 2.6, (1.7, 1.7), (1.1, 1.1)); g.b("Ambre", x - .57, x + .57, y - .57, y + .57, 2.6, 2.9, sans=("bas",))
+    # ---- arène : seize mâchoires d'acier avec projecteur
+    for k in range(16):
+        t = 2 * PI * (k + .5) / 16; n = V((math.cos(t), math.sin(t), 0)); u = V((-n.y, n.x, 0)); o = V((0, CY, 0))
+        P = lambda a, b, z: o + n * a + u * b + V((0, 0, z))
+        g.face("Acier2", [P(24.2, -1.5, 1.5), P(24.2, 1.5, 1.5), P(26.6, 2, 1.5), P(26.6, -2, 1.5)], HT); g.face("Acier2", [P(26.6, -2, 1.5), P(26.6, 2, 1.5), P(27.4, 2.3, 0), P(27.4, -2.3, 0)], n); g.face("Acier2", [P(24.2, -1.5, 1.2), P(24.2, 1.5, 1.2), P(24.2, 1.5, 1.5), P(24.2, -1.5, 1.5)], -n)
+        for e in (-1, 1): g.face("Acier2", [P(24.2, e * 1.5, 1.2), P(24.2, e * 1.5, 1.5), P(26.6, e * 2, 1.5), P(27.4, e * 2.3, 0), P(26, e * 1.9, 0)], u * e)
+        g.face("LED" if k % 2 else "Violet", [P(24.8, -.7, 1.53), P(24.8, .7, 1.53), P(25.3, .7, 1.53), P(25.3, -.7, 1.53)], HT)
+    # ---- poteaux gainés d'acier, trait de lumière ; câbles et tuyaux de cuivre le long des murs
+    for s in (-1, 1):
+        for i in range(11):
+            y = 9.8 + i * 16.7; x = s * (X - .9); tronc("Acier2", (x, y), 0, 12.6, (2.6, 2.8), (2.2, 2.2)); g.b("Violet" if i % 2 else "LED", *sorted((s * (X - 2.35), s * (X - 2.1))), y - .14, y + .14, 2, 11.6)
+            tronc("Acier", (x, y), 12.6, 13.2, (2.7, 2.7), (2.7, 2.7)); tronc("Acier", (x, y), 40, 41.4, (2.4, 2.4), (3.6, 3.6))
+        for z, rr, m in ((35.4, .5, "Cuivre"), (36.8, .35, "Acier"), (37.7, .25, "Cadre")): g.tube(m, (s * (X - 2.4), Y0, z), (s * (X - 2.4), Y1, z), rr, 6)
+        for i in range(10):                                  # faisceaux de câbles qui pendent entre les fermes
+            y0, y1 = 9.8 + 16.7 * i, 26.5 + 16.7 * i; Q = [(s * (X - 3.2), y0 + (y1 - y0) * u, 39.5 - 9 * u * (1 - u)) for u in (0, .25, .5, .75, 1)]
+            for p, q in zip(Q, Q[1:]): g.tube("Cadre", p, q, .16, 3)
+    # ---- torii : colliers d'acier boulonnés, liserés de lumière, câbles qui descendent dans le sol
+    for s in (-1, 1):
+        x = 13 * s; g.cylindre("Acier2", x, 60, 1.6, 2.9, 1.5, 10); g.cylindre("Acier", x, 60, 9, 11, 1.32, 10); g.cylindre("Violet", x, 60, 9.8, 10.2, 1.38, 10); g.cylindre("Acier2", x, 60, 15.5, 16.4, 1.35, 10); g.b("Acier", *sorted((s * 14.6, s * 16.2)), 59.1, 60.9, 15.8, 17.8)
+        for d in (-.5, .5): g.tube("Cadre", (x + s * 1.35, 60 + d, 15.8), (x + s * 1.75, 60 + d, 1.6), .16, 4)
+    g.b("Violet", -11.7, 11.7, 59.2, 60.8, 15.8, 16, sans=("haut",)); g.b("Violet", -10, 10, 58.98, 59.1, 22.2, 22.4)
+    for s, cy in ((-1, 47), (1, 50)):                        # bacs des jardins : cornières d'acier et trait violet
+        cx = 24 * s; a, b, c, d = cx - 9.55, cx + 9.55, cy - 9.05, cy + 7.05
+        for q in ((a, b, c, c + .1), (a, b, d - .1, d), (a, a + .1, c, d), (b - .1, b, c, d)): g.b("Violet", *q, .35, .55)
+        for x in (a, b):
+            for y in (c, d): g.b("Acier", x - .5, x + .5, y - .5, y + .5, 0, 1.5, sans=("bas",))
+    # ---- trois capsules où se rechargent les mannequins, mur d'entrée à droite
+    avant = {m: len(b.verts) for m, b in g.bm.items()}
+    for k in range(3):
+        x, y = 49 + 6.6 * k, 9.8; g.b("Acier2", x - 2.9, x + 2.9, 8, 12.2, 0, .9, sans=("bas",)); g.b("Acier2", x - 2.9, x + 2.9, 8, 12.2, 9.4, 11, sans=()); g.fr("Violet", x - 2.4, x + 2.4, .9, 9.4, 8.12, AR); g.b("LED", x - 2.95, x + 2.95, 12.2, 12.3, 9.9, 10.3)
+        for e in (-1, 1): g.b("Acier", *sorted((x + e * 2.3, x + e * 2.9)), 8, 11.6, .9, 9.4); g.tube("Cadre", (x + e * 1.2, 9, 11), (x + e * 1.6, 8.6, 20), .3, 5)
+        for (a, b, z0, z1), m in (((-1, 1, 3.9, 5.9), "Acier"), ((-2, -1.05, 3.9, 5.9), "Cadre"), ((1.05, 2, 3.9, 5.9), "Cadre"), ((-1, -.05, 1.9, 3.8), "Cadre"), ((.05, 1, 1.9, 3.8), "Cadre"), ((-.6, .6, 6, 7.1), "Acier")): g.b(m, x + a, x + b, y - .5, y + .5, z0, z1)
+        g.b("LED", x - .45, x + .45, y + .5, y + .6, 6.5, 6.75); g.b("LED", x - .3, x + .3, y + .5, y + .6, 4.8, 5.3)
+    for m, b in g.bm.items():                                # accrochées en hauteur : visibles par-dessus la barrière du premier box
+        b.verts.ensure_lookup_table()
+        for v in b.verts[avant.get(m, 0):]: v.co.z += 5.2
+    for k in range(4): g.b("Acier", 45.4 + 6.6 * k, 46 + 6.6 * k, 8, 11.4, 3.6, 5.2)
+    # ---- murs d'entrée blindés : plaques d'acier boulonnées, joints lumineux
+    for s in (-1, 1):
+        for i in range(4):
+            a, b = sorted((s * (23.5 + 11 * i), s * (34 + 11 * i)))
+            for j, (z0, z1) in enumerate(((12, 21.6), (22.2, 32.4))):
+                g.b("Acier2" if (i + j) % 2 else "Acier", a, b, 8, 8.35, z0, z1, sans=("avant",))
+                for x in (a + .7, b - .7):
+                    for z in (z0 + .7, z1 - .7): g.b("Cadre", x - .22, x + .22, 8.35, 8.5, z - .22, z + .22, sans=("avant",))
+        a, b = sorted((s * 23.5, s * 67.5)); g.b("Violet", a, b, 8, 8.25, 21.75, 22.05, sans=("avant",))
+    # ---- turbines d'aération au plafond
+    for x, y in ((-46, 50), (46, 50), (-46, 134), (46, 134)):
+        A = angs(0, 2 * PI, 18); g.arc("Acier2", (x, y), 6, 36.6, 38.6, A); g.anneau("Acier", (x, y), 5.5, 6, 36.6, A, False); g.anneau("Ambre", (x, y), 5.2, 5.5, 36.7, A, False); g.cylindre("Cadre", x, y, 36.8, 38.4, 1, 8); g.hz("Cadre", x - 1, x + 1, y - 1, y + 1, 36.75, BS)
+        for k in range(6):
+            t = 2 * PI * k / 6; g.face("Acier", [(x + rr * math.cos(t + d), y + rr * math.sin(t + d), z) for rr, d, z in ((.9, 0, 37.2), (5.1, 0, 37.2), (5.1, .5, 38.2), (.9, .8, 38.2))], BS, True)
+    # ---- allée : plaques d'acier striées de part et d'autre du tapis
+    for x in (-10.8, 9.3):
+        for k in range(6): g.b("Acier2", x, x + 1.5, 10.4 + 8 * k, 17.8 + 8 * k, 0, .12, sans=("bas",))
+    return g
+
+
 def construire():
     coll = collection(COLL)
     res = []
-    for nom, f in (("Facade_", facade), ("Hall_", hall), ("Toit_", toit), ("Deco_", deco)):
+    for nom, f in (("Facade_", facade), ("Hall_", hall), ("Toit_", toit), ("Deco_", deco), ("Cyber_", cyber)):
         r = objets(f(), nom, coll); n = sum(len(p.vertices) - 2 for o in r for p in o.data.polygons)
         print(nom, n, "triangles,", len(r), "pièces ; max", max((sum(len(p.vertices) - 2 for p in o.data.polygons), o.name) for o in r)); res += r
     return res
@@ -557,6 +663,7 @@ def decor_rendu():
         for x in (-42, 42): lum("Hall", "AREA", 9000, (x, y, 37), "FFE6CC" if x > 0 else "C9D6FF", 26, (x, y, 0))
     for y in (30, 63, 97, 130, 160):
         for x in (-66, 66): lum("Papier", "AREA", 900, (x, y, 6), "FFC98A", 8, (0, y, 3))
+    for x in (-50, 50): lum("Gardien", "AREA", 3800, (x, 150, 20), "D8CCFF", 8, (x * 1.16, 170, 15))
     for x, y in ((-24, 44), (24, 47)): lum("Jardin", "POINT", 900, (x, y - 4, 5), "B79AFF")
     lum("Fresque", "AREA", 7000, (-46, 90, 34), "CFC6FF", 50, (-70, 90, 20))
     lum("Arene", "AREA", 14000, (0, 93, 23), "E4DBFF", 20, (0, 93, 0))
@@ -567,7 +674,7 @@ def decor_rendu():
 
 
 VUES = {"rue": ((3, -92, 8), (0, 0, 28), 26), "esplanade": ((-30, -37, 7), (6, 0, 27), 17), "entree": ((4, 10, 10), (-2, 93, 10), 18),
-        "arene": ((-30, 62, 14), (14, 110, 5), 20), "box": ((34, 60, 8), (66, 100, 7), 20), "esquive": ((-20, 22, 12), (-54, 90, 5), 20), "jardin": ((-7, 24, 6), (-22, 58, 9), 20), "fresque": ((22, 104, 11), (-70, 88, 17), 20), "fond": ((22, 132, 9), (58, 178, 9), 22), "tambour": ((-26, 148, 8), (-56, 176, 8), 24), "accueil": ((6, 52, 8), (-14, 8, 9), 18), "dash": ((-44, 146, 9), (10, 170, 6), 20)}
+        "arene": ((-30, 62, 14), (14, 110, 5), 20), "box": ((38, 52, 8), (64, 120, 8), 20), "esquive": ((-20, 22, 12), (-54, 90, 5), 20), "jardin": ((-7, 24, 6), (-22, 58, 9), 20), "fresque": ((22, 104, 11), (-70, 88, 17), 20), "fond": ((22, 132, 9), (58, 178, 9), 22), "tambour": ((-34, 40, 8), (-60, 10, 8), 22), "gardien": ((34, 138, 7), (58, 171, 16), 20), "bras": ((10, 72, 8), (42, 74, 12), 20), "capsules": ((36, 40, 9), (54, 8, 10), 24), "accueil": ((6, 52, 8), (-14, 8, 9), 18), "dash": ((-44, 146, 9), (10, 170, 6), 20)}
 
 
 def viser(nom):
