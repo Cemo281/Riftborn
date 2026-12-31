@@ -40,7 +40,7 @@ export type Look = {
 	cut: boolean, -- entaille nette sur la cible (sinon choc sourd : étincelles et poussière)
 	spark: Color3,
 	impact: { Clip }, -- joués ensemble quand le coup touche
-	impactRandom: boolean?, -- un seul son de `impact`, tiré au hasard, au lieu de tous
+	impactPerHit: boolean?, -- un son de `impact` par coup du combo, dans l'ordre, au lieu de tous ensemble
 	dark: Color3?, -- présent : traînée « buggée » de SlashArc, avec un bord de cette couleur sombre
 }
 
@@ -85,7 +85,14 @@ local Swings: { [string]: WeaponSwings } = {
 			width = 2.6, center = -0.9, color = Color3.fromRGB(255, 20, 36), transparency = 0, lifetime = 0.17,
 			rich = false, cut = true, spark = Color3.fromRGB(255, 45, 55),
 			dark = Color3.fromRGB(8, 4, 8),
-			impact = { clip(9114485291, 1, 0.13), clip(9114483898, 1, 0.15), clip(9114485429, 1, 0.17) }, impactRandom = true, -- taillade
+			impactPerHit = true,
+			impact = {
+				clip(128411836132792, 0.5, 0.05),
+				clip(88916475042033, 0.5, 0.05),
+				clip(74707878314612, 0.5, 0.05),
+				clip(128411836132792, 0.5, 0.05),
+				clip(132507690315406, 0.6, 0.05), -- coup final
+			},
 		},
 		stance = Animations.Katana.stance,
 		hits = {

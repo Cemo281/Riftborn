@@ -339,7 +339,7 @@ local function createWeaponSounds()
 	end
 end
 
-local function playImpactSound(isFinisher: boolean)
+local function playImpactSound(isFinisher: boolean, comboIndex: number?)
 	-- Plus grave au coup final ; légère variation pour ne pas lasser.
 	local variation = (math.random() - 0.5) * 0.15
 	local look = currentLook()
@@ -348,7 +348,7 @@ local function playImpactSound(isFinisher: boolean)
 		SoundService:PlayLocalSound(impactSound)
 		return
 	end
-	local clips = if look.impactRandom then { look.impact[math.random(#look.impact)] } else look.impact
+	local clips = if look.impactPerHit then { look.impact[comboIndex or 1] or look.impact[1] } else look.impact
 	for _, clip in clips do
 		local sound = weaponSounds[clip.id]
 		sound.PlaybackSpeed = (clip.speed or 1) * (if isFinisher then 0.92 else 1) + variation
@@ -436,7 +436,7 @@ local function onDamageDealt(position: Vector3, damage: number, comboIndex: numb
 	end
 	lastSwingEffect = now
 
-	playImpactSound(isFinisher)
+	playImpactSound(isFinisher, comboIndex)
 	hitstop(if isFinisher then FINISHER_HITSTOP_DURATION else HITSTOP_DURATION)
 	startShake(if isFinisher then FINISHER_SHAKE_AMPLITUDE else SHAKE_AMPLITUDE)
 	if isFinisher then

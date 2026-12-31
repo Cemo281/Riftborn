@@ -23,4 +23,9 @@ dans le fichier de données.
 | Souffle, coups 2 et 5 | 9119750447 | Sword Swishes | Pro Sound Effects |
 | Souffle, coup 3 | 9126013382 | Swish Med High End Sharp Swords | Pro Sound Effects |
 | Souffle, coup 4 | 9119750131 | Sword Swishes | Pro Sound Effects |
-| Impact (un au hasard) | 9114485291, 9114483898, 9114485429 | Flesh Slash | Pro Sound Effects |
+| Impact, coups 1 et 4 | 128411836132792 | JJS Katana M1 Hit Sfx | Erick211320 |
+| Impact, coup 2 | 88916475042033 | JJS Katana M2 Hit Sfx | Erick211320 |
+| Impact, coup 3 | 74707878314612 | JJS Katana M3 Hit Sfx | Erick211320 |
+| Impact, coup 5 | 132507690315406 | JJS Katana M4 Hit Sfx | Erick211320 |
+
+Les impacts « JJS » viennent, d'après leur nom, du jeu Jujutsu Shenanigans (choix du développeur).

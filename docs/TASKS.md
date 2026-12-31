@@ -297,7 +297,7 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
 - [x] **T2b.16 : Combo du katana**
   - 5 coups R15 presque sur place (0,5 stud, 0,8 au dernier) et pose de repos (`tools/combo_katana_r15.py`).
   - Frappe toutes les 0,3 s au lieu de 0,6, pour deux fois moins de dégâts de base : même puissance globale.
-  - Traînée rouge et noire qui « bugge » (`SlashArc`), souffle à chaque coup, son de taillade à l'impact (sans sang).
+  - Traînée rouge et noire qui « bugge » (`SlashArc`), souffle à chaque coup, un son d'impact par coup (la première version, une taillade, faisait « trop sang »).
   - Dans Studio seulement, le katana est ajouté dans le sac pour l'essayer (`STUDIO_WEAPONS`, CombatService).
   - Reste : marche propre au katana (celle de l'épée en attendant), dash en coup spécial, deuxième coup spécial.
 
