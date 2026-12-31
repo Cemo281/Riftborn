@@ -437,6 +437,11 @@ local function openStation(id: string, counter: BasePart, prompt: ProximityPromp
 	end
 end
 
+-- Une fenêtre de stand ou un dialogue de vendeur est-il ouvert ?
+function StationController.isOpen(): boolean
+	return openWindow ~= nil
+end
+
 -- Parle au vendeur du stand ; « Vendre » ouvre la fenêtre.
 local function talk(id: string, counter: BasePart, prompt: ProximityPrompt, entry: Counter)
 	if openWindow then

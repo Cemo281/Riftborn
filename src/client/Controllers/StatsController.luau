@@ -105,6 +105,10 @@ local function setOpen(open: boolean)
 	end
 end
 
+function StatsController.isOpen(): boolean
+	return isOpen
+end
+
 function StatsController.toggle()
 	setOpen(not isOpen)
 end

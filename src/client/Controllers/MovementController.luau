@@ -17,6 +17,8 @@ local Movement = require(ReplicatedStorage.Shared.Data.Movement)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local LocomotionAnimations = require(script.Parent.LocomotionAnimations)
 local RollAnimation = require(script.Parent.RollAnimation)
+local StationController = require(script.Parent.StationController)
+local StatsController = require(script.Parent.StatsController)
 
 local player = Players.LocalPlayer
 
@@ -272,7 +274,11 @@ local function tryDash()
 	end)
 end
 
-local function onDashAction(_name: string, state: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+local function onDashAction(_name: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+	-- Un écran est ouvert : B le ferme, sans rouler en plus.
+	if input.KeyCode == DASH_GAMEPAD and (StatsController.isOpen() or StationController.isOpen()) then
+		return Enum.ContextActionResult.Pass
+	end
 	if state == Enum.UserInputState.Begin then
 		tryDash()
 	end
