@@ -9,7 +9,7 @@
 # Hall : x -70..70, y 8..178, haut de 45. En entrant : box de frappe à droite (+X), esquive à gauche (-X),
 # arène au milieu, couloir de dash au fond. Une MeshPart par matière et par partie (Facade_, Hall_, Toit_).
 # Mannequins, lasers, écrans (SurfaceGui) et collisions sont posés dans Roblox, sur ANCRES.
-import bpy, bmesh, math, json, os
+import bpy, bmesh, math, json, os, random
 from mathutils import Vector
 
 OUTILS = globals().get("OUTILS_CENTRE", r"C:\Users\alice\Documents\Roblox\Riftborn-entrainement\tools")
@@ -25,7 +25,11 @@ MATIERES = {
     "Bois": ("9A6238", "WoodPlanks", 0), "Bois2": ("5A3826", "Wood", 0), "Tatami": ("A9A868", "Fabric", 0),
     "Tapis": ("2C3148", "Fabric", 0), "Banniere": ("5B3FC0", "Fabric", 0), "Banniere2": ("C98A3C", "Fabric", 0),
     "LED": ("4EAECA", "Neon", 2.4), "Violet": ("7A4DFF", "Neon", 2.6), "Ambre": ("E8A05A", "Neon", 1.7),
-    "Blanc": ("DCEBFF", "Neon", 1.8), "Vert": ("3FD98A", "Neon", 1.8), "Ecran": ("151033", "Neon", 0.8),
+    "Blanc": ("DCEBFF", "Neon", 1.8), "Vert": ("3FD98A", "Neon", 1.8),
+    "Papier": ("C99A60", "Neon", 0.85), "Rouleau": ("E2D8C0", "Fabric", 0), "Feuille": ("A565DC", "Fabric", 0), "Feuille2": ("CFA2F2", "Fabric", 0), "Pierre": ("7C808C", "Slate", 0),
+    "Gravier": ("B9B4AA", "Pebble", 0), "Laque": ("8E2F2A", "SmoothPlastic", 0), "Or": ("C9963E", "Metal", 0), "Cuir": ("3A2A2C", "Leather", 0),
+    "Fresque1": ("3D3478", "Plaster", 0), "Fresque2": ("2B2658", "Plaster", 0), "Fresque3": ("17163A", "Plaster", 0), "Soleil": ("D8894A", "Plaster", 0),
+    "Sol2": ("41455A", "Concrete", 0), "Ecran": ("151033", "Neon", 0.8),
 }
 ANCRES = {  # x, y, z (Blender)
     "Ancre_Ecran": (0, -1.7, 45), "Ancre_Records": (0, 176.2, 26), "Ancre_Arene": (0, 93, 1.2), "Ancre_Borne": (20, 31, 0),
@@ -83,7 +87,7 @@ def materiau(nom):
             tc = nt.nodes.new("ShaderNodeTexCoord")
             mix = nt.nodes.new("ShaderNodeMixRGB")
             mix.blend_type = "MULTIPLY"
-            mix.inputs[0].default_value = 0.55
+            mix.inputs[0].default_value = 0.22 if kind in ("WoodPlanks", "Wood") else 0.5
             mix.inputs[1].default_value = _lin(h)
             if kind in ("WoodPlanks", "Wood"):
                 t = nt.nodes.new("ShaderNodeTexWave")
@@ -289,12 +293,12 @@ def hall():
     g.b("Bois2", 15, 25, 29.6, 32.4, 0, 3.2, sans=("bas",)); g.b("Alu", 14.6, 25.4, 29.2, 32.8, 3.2, 3.6); g.fr("Ambre", 15.2, 24.8, .5, .8, 29.55)
     g.b("Cadre", 16.5, 23.5, 31.2, 31.8, 3.6, 8.6); g.fr("Ecran", 16.9, 23.1, 4, 8.2, 31.15)
     for y in (16, 24): g.b("Bois", -32, -20, y, y + 2.4, 1.4, 1.8); [g.b("Alu", x, x + .6, y + .3, y + 2.1, 0, 1.4, sans=("bas", "haut")) for x in (-31, -21.6)]
-    for x0 in (-62, -46):
+    for x0 in (-60,):
         g.b("Bois2", x0, x0 + 12, 9, 10, 2, 2.6); g.b("Bois2", x0, x0 + 12, 9, 10, 6, 6.6)
         for k in range(6):
             x = x0 + 1 + 2 * k; g.b("Alu", x - .12, x + .12, 9.6, 9.8, 2.6, 8.8 - (k % 3) * .8); g.b("Bois", x - .2, x + .2, 9.5, 9.9, .9, 2.4); g.b("Cadre", x - .5, x + .5, 9.5, 9.9, 2.4, 2.65)
     # ---- bannières pendues entre les poteaux
-    for s in (-1, 1):
+    for s in (1,):
         for i in range(5):
             y = 17.8 + i * 33.4 + 8; m = "Banniere" if (i + (s > 0)) % 2 == 0 else "Banniere2"
             x = s * (X - 2.2)
@@ -318,13 +322,13 @@ def toit():
     for x in (-34, 34): g.tube("Beton", (x, Y0, H - 9), (x, Y1, H - 9), 1.5, 8)   # gaines
     # couronne au-dessus de l'arène
     A = angs(0, 2 * PI, 36)
-    for r, z, m in ((22, 30, "Violet"), (15, 33, "Blanc")):
+    for r, z, m in ((22, 34, "Violet"),):
         g.arc("Cadre", (0, 93), r, z, z + 1, A); g.anneau(m, (0, 93), r - 1, r, z, A, False); g.anneau("Cadre", (0, 93), r - 1, r, z + 1, A)
         for a, b in zip(A, A[1:]):
             P = lambda t, h: ((r - 1) * math.cos(t), 93 + (r - 1) * math.sin(t), h); t = (a + b) / 2
             g.face("Cadre", [P(a, z), P(b, z), P(b, z + 1), P(a, z + 1)], (-math.cos(t), -math.sin(t), 0))
     for k in range(4):
-        t = PI / 4 + k * PI / 2; g.tube("Alu", (21.5 * math.cos(t), 93 + 21.5 * math.sin(t), 31), (21.5 * math.cos(t), 93 + 21.5 * math.sin(t), H - 1), .1, 4)
+        t = PI / 4 + k * PI / 2; g.tube("Alu", (21.5 * math.cos(t), 93 + 21.5 * math.sin(t), 35), (21.5 * math.cos(t), 93 + 21.5 * math.sin(t), H - 1), .1, 4)
     # lanternes de papier de l'entrée
     for x in (-17, -11, 11, 17):
         for y in (22, 40):
@@ -332,10 +336,148 @@ def toit():
     return g
 
 
+def deco():
+    """Ce qui donne vie au hall : fresque, torii, jardins, cloisons de papier, tambour, armures, sacs, guirlandes."""
+    g = T(); rnd = random.Random(7); CY = 93
+    def boule(m, c, r, sub=1, ecrase=1.0, jeu=.18):
+        bm = g.bm[m]; vs = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)["verts"]
+        for v in vs: v.co = Vector(c) + Vector((v.co.x * r, v.co.y * r, v.co.z * r * ecrase)) * rnd.uniform(1 - jeu, 1 + jeu)
+    # ---- fresque du mur gauche : la ville, la faille dans le ciel, un combattant seul sur la crête
+    xm = -X + .12
+    def peint(m, pts, d=0.0): g.face(m, [(xm + d, y, z) for y, z in pts], DR)
+    peint("Fresque1", [(9, 11.4), (177, 11.4), (177, 32.6), (9, 32.6)])
+    peint("Soleil", [(118 + 8.6 * math.cos(t), 22.5 + 8.6 * math.sin(t)) for t in angs(0, 2 * PI, 24)[:-1]], .04)
+    y = 9
+    while y < 176:                                           # tours lointaines
+        w = rnd.uniform(4, 9); h = rnd.uniform(15, 25); b = min(y + w, 177); peint("Fresque2", [(y, 11.4), (b, 11.4), (b, h), (y, h + rnd.choice((0, 0, 1.6)))], .08)
+        for k in range(int(h - 14) // 3): peint("Papier" if rnd.random() < .5 else "Fresque1", [(y + 1, 13.4 + 3 * k), (y + 1.9, 13.4 + 3 * k), (y + 1.9, 14.6 + 3 * k), (y + 1, 14.6 + 3 * k)], .1)
+        y += w + rnd.uniform(-.5, 2)
+    crete = [(9, 14), (30, 17.5), (52, 14.5), (78, 16), (100, 13.8), (122, 18.6), (146, 14), (163, 16.5), (177, 13.5)]
+    for (a, za), (b, zb) in zip(crete, crete[1:]): peint("Fresque3", [(a, 11.4), (b, 11.4), (b, zb), (a, za)], .14)
+    F = [(26, 32.2), (37, 27.5), (34, 24.6), (50, 21.5), (46, 26), (61, 28), (72, 23.4), (69, 27), (88, 31.8)]
+    for i, ((a, za), (b, zb)) in enumerate(zip(F, F[1:])):   # la faille, en zigzag, plus épaisse au milieu
+        e = .35 + .5 * math.sin(PI * (i + .5) / 8); peint("Violet", [(a, za - e), (b, zb - e), (b, zb + e), (a, za + e)], .18)
+    L = [[(-.5, 3), (.7, 3), (.8, 5.2), (-.5, 5.2)], [(-.5, 3), (0, 3), (-1, 0), (-1.7, 0)], [(0, 3), (.7, 3), (1.6, 0), (.9, 0)],
+         [(.5, 5.1), (.6, 4.4), (2.2, 3.3), (2.4, 3.8)], [(2, 3.2), (2.3, 3), (6.2, 6.8), (6, 7)], [(-.5, 5), (-.4, 3.4), (-3.4, 2.2), (-2.9, 4.4)]]
+    for q in L: peint("Fresque3", [(119 + a * 1.35, 18 + c * 1.35) for a, c in q], .2)
+    peint("Fresque3", [(119.2 + .85 * math.cos(t), 26 + .85 * math.sin(t)) for t in angs(0, 2 * PI, 8)[:-1]], .2)
+    # ---- cloisons de papier éclairées (shoji), entre les poteaux des deux grands murs
+    for s in (-1, 1):
+        for i in range(10):
+            y0 = 11.6 + i * 16.7; x = s * (X - .15); n = (-s, 0, 0)
+            g.co("Papier", x, y0 + 1, y0 + 12.6, 1.4, 9.8, n)
+            p, q = sorted((x, x - s * .35))
+            for k in range(6): g.b("Bois2", p, q, y0 + .85 + k * 2.32, y0 + 1.1 + k * 2.32, 1.1, 10.1, sans=("bas",))
+            for z in (1.1, 3.9, 6.7, 9.8): g.b("Bois2", p, q, y0 + .85, y0 + 12.75, z, z + .3)
+    for a in (-66, 41):                                      # et au fond, de part et d'autre de l'écran
+        g.fr("Papier", a, a + 25, 1.4, 9.8, Y1 - .12)
+        for k in range(11): g.b("Bois2", a - .12 + 2.5 * k, a + .12 + 2.5 * k, Y1 - .5, Y1 - .1, 1.1, 10.1, sans=("bas", "arriere"))
+        for z in (1.1, 3.9, 6.7, 9.8): g.b("Bois2", a, a + 25, Y1 - .5, Y1 - .1, z, z + .3, sans=("arriere",))
+    # ---- colombages du mur de droite et deux grands rouleaux peints au fond
+    for z in (18.4, 25.2): g.b("Bois2", X - .5, X, Y0, Y1, z, z + .7, sans=("droite",))
+    for i in range(10):
+        y0 = 10.6 + i * 16.7; g.co("Tatami" if i % 2 else "Fresque1", X - .06, y0, y0 + 15.1, 18.4, 32.6, GA)
+        for k in (5, 10): g.b("Bois2", X - .4, X, y0 + k - .2, y0 + k + .4, 19.1, 32.6, sans=("droite", "bas", "haut"))
+    for i, a in enumerate((-49.5, 35.5)):
+        c = a + 7; y = Y1 - 1.75; g.fr("Bois2", a - .6, a + 14.6, 12.6, 38.4, y + .08); g.fr("Rouleau", a, a + 14, 13.6, 37.4, y)
+        for z in (12.2, 38.2): g.b("Bois2", a - 1.4, a + 15.4, y - .5, y + .3, z, z + .8)
+        for k, (t0, t1, ep) in enumerate(((.5, 2.2, 1.1), (2.2, 3.9, .8), (3.9, 5.4, .45), (5.4, 6.4, .2))):   # cercle à l'encre, ouvert
+            for t, u_ in zip(angs(t0, t1, 6), angs(t0, t1, 6)[1:]):
+                e0, e1 = ep, ep * .93; Q = lambda R, t_: (c + R * math.cos(t_), y - .05, 27 + R * math.sin(t_)); g.face("Fond", [Q(4.8 - e0, t), Q(4.8 + e0 * .3, t), Q(4.8 + e1 * .3, u_), Q(4.8 - e1, u_)], AV)
+        g.fr("Laque", a + 10.8, a + 12.4, 15, 16.6, y - .05)
+    # ---- grand torii de bois laqué, sur l'allée, face à l'arène
+    ty = 60
+    for s in (-1, 1):
+        x = s * 13; g.cylindre("Pierre", x, ty, 0, 1.6, 2, 10); g.cylindre("Laque", x, ty, 1.6, 21, 1.15, 10); g.cylindre("Or", x, ty, 3, 3.6, 1.25, 10); g.cylindre("Or", x, ty, 17, 17.6, 1.25, 10)
+    g.b("Laque", -16, 16, ty - .7, ty + .7, 16, 17.6); g.b("Cadre", -1.8, 1.8, ty - .9, ty + .9, 17.6, 21); g.b("Or", -1.4, 1.4, ty - 1, ty - .9, 18, 20.6)
+    N = 8                                                    # linteau courbe
+    P = lambda i: (-19 + 38 * i / N, 21 + 1.9 * abs(2 * i / N - 1) ** 2.2)
+    for i in range(N):
+        (a, za), (b, zb) = P(i), P(i + 1)
+        for m, z0, z1, e in (("Laque", 0, 1.5, .9), ("Cadre", 1.5, 2.2, 1.35)):
+            for yy, n in ((ty - e, AV), (ty + e, AR)): g.face(m, [(a, yy, za + z0), (b, yy, zb + z0), (b, yy, zb + z1), (a, yy, za + z1)], n)
+            g.face(m, [(a, ty - e, za + z1), (b, ty - e, zb + z1), (b, ty + e, zb + z1), (a, ty + e, za + z1)], HT); g.face(m, [(a, ty - e, za + z0), (b, ty - e, zb + z0), (b, ty + e, zb + z0), (a, ty + e, za + z0)], BS)
+    for s in (-1, 1): g.co("Cadre", s * 19, ty - 1.35, ty + 1.35, 24.4, 25.1, (s, 0, 0)); g.co("Laque", s * 19, ty - .9, ty + .9, 22.9, 24.4, (s, 0, 0))
+    # ---- deux jardins secs avec un arbre violet, de part et d'autre de l'allée
+    for s, cy in ((-1, 47), (1, 50)):
+        cx = 24 * s; a, b, c, d = cx - 9.5, cx + 9.5, cy - 9, cy + 7
+        for q in ((a, b, c, c + .7), (a, b, d - .7, d), (a, a + .7, c + .7, d - .7), (b - .7, b, c + .7, d - .7)): g.b("Pierre", *q, 0, 1.2, sans=("bas",))
+        g.hz("Gravier", a + .7, b - .7, c + .7, d - .7, .7)
+        for k in range(4): g.anneau("Pierre", (cx + 2 * s, cy + 1), 3 + 1.1 * k, 3.18 + 1.1 * k, .73, angs(0, 2 * PI, 18))
+        for x, y, r in ((cx + 2 * s, cy + 1, 2.1), (cx - 5 * s, cy - 5.5, 1.5), (cx - 3.4 * s, cy - 6.4, .9), (cx + 6.6 * s, cy + 4, 1.1)): boule("Pierre", (x, y, .9), r, 1, .75)
+        T0 = [(cx + 2 * s, cy + 1, 1.5), (cx + 1.2 * s, cy + 1.4, 5), (cx + 3.2 * s, cy + .6, 8.4), (cx + 2 * s, cy + 1, 12)]
+        for i, (p, q) in enumerate(zip(T0, T0[1:])): g.tube("Bois2", p, q, .75 - .15 * i, 6)
+        for p, q in (((cx + 1.4 * s, cy + 1.3, 5.6), (cx - 3.6 * s, cy - 1.6, 9)), ((cx + 3 * s, cy + .7, 8), (cx + 7 * s, cy - 1.5, 10.4)), ((cx + 2.4 * s, cy + .8, 9), (cx + .5 * s, cy + 4.5, 11.5))): g.tube("Bois2", p, q, .32, 5)
+        for i, (x, y, z, r) in enumerate(((2, 1, 14.4, 2.9), (-4.6, -2.2, 9.8, 2.1), (-2.6, -1, 10.9, 2.2), (-5, .2, 11, 1.7), (7.6, -1.9, 11, 2.1), (6, -.4, 12.3, 2), (8.6, .2, 11.6, 1.5), (.4, 4.8, 12, 2.3), (4.4, 2.4, 14, 2.1), (-.6, -.6, 13.2, 2.2), (2.6, -1.8, 13.2, 1.9))): boule("Feuille2" if i % 3 == 1 else "Feuille", (cx + x * s, cy + y, z), r, 2 if r > 2.8 else 1, .62, .12)
+        for i in range(26):                                  # feuilles tombées
+            x, y = rnd.uniform(a + 1, b - 1), rnd.uniform(c + 1, d - 1); t = rnd.uniform(0, 6); g.face("Feuille2", [(x + .3 * math.cos(t + k), y + .3 * math.sin(t + k), .76) for k in (0, 1.6, 3.1, 4.7)], HT)
+        lx, ly = cx - 6.6 * s, cy + 3.6                      # lanterne de pierre
+        g.cylindre("Pierre", lx, ly, .7, 1.3, 1, 6); g.cylindre("Pierre", lx, ly, 1.3, 3.6, .45, 6); g.cylindre("Pierre", lx, ly, 3.6, 4, 1.1, 6); g.cylindre("Ambre", lx, ly, 4, 5.3, .75, 6); g.cylindre("Pierre", lx, ly, 5.3, 5.7, 1.5, 6); g.cylindre("Pierre", lx, ly, 5.7, 6.4, .7, 6)
+    # ---- cube d'écrans au-dessus de l'arène et guirlandes de lanternes vers les murs
+    g.b("Cadre", -8, 8, CY - 8, CY + 8, 24, 32)
+    for y, n in ((CY - 8.05, AV), (CY + 8.05, AR)): g.fr("Ecran", -7.4, 7.4, 24.6, 31.4, y, n)
+    for x, n in ((-8.05, GA), (8.05, DR)): g.co("Ecran", x, CY - 7.4, CY + 7.4, 24.6, 31.4, n)
+    for z in (23.7, 32):
+        for a, b, c, d in ((-8.3, 8.3, -8.3, -7.9), (-8.3, 8.3, 7.9, 8.3), (-8.3, -7.9, -7.9, 7.9), (7.9, 8.3, -7.9, 7.9)): g.b("Violet", a, b, CY + c, CY + d, z, z + .35)
+    g.anneau("Papier", (0, CY), 3, 5, 23.95, angs(0, 2 * PI, 20), False)
+    for x in (-6, 6): g.tube("Alu", (x, CY, 32.4), (x, CY, H - 1), .2, 4)
+    for k in range(10):
+        t = 2 * PI * k / 10 + .31; c, d = math.cos(t), math.sin(t); R = min(66 / max(abs(c), .01), 74); Q = []
+        for i in range(8): u = i / 7; Q.append((c * (21 + (R - 21) * u), CY + d * (21 + (R - 21) * u), 34 + 3 * u - 5.5 * 4 * u * (1 - u) * .5))
+        for p, q in zip(Q, Q[1:]): g.tube("Cadre", p, q, .07, 3)
+        for i in (1, 2, 3, 4, 5, 6):
+            x, y, z = Q[i]; m = ("Ambre", "Papier", "Violet")[(i + k) % 3] if i % 3 == 0 else "Papier"; g.cylindre(m, x, y, z - 2, z - .3, .62, 6); g.cylindre("Bois2", x, y, z - .3, z - .1, .45, 6)
+    # ---- tambour géant sur son chevalet, angle du fond à gauche
+    c = Vector((-54, 172, 7)); n1 = Vector((.35, -1, 0)).normalized(); u = Vector((n1.y, -n1.x, 0)); A = angs(0, 2 * PI, 16)
+    P = lambda r, t, d: c + n1 * d + (u * math.cos(t) + Vector((0, 0, 1)) * math.sin(t)) * r
+    for a, b in zip(A, A[1:]):
+        w = u * math.cos((a + b) / 2) + Vector((0, 0, 1)) * math.sin((a + b) / 2)
+        for (r0, d0), (r1, d1), m in (((4.4, -3), (5.2, -1), "Laque"), ((5.2, -1), (5.2, 1), "Laque"), ((5.2, 1), (4.4, 3), "Laque"), ((4.6, 2.5), (4.6, 3), "Or")): g.face(m, [P(r0, a, d0), P(r0, b, d0), P(r1, b, d1), P(r1, a, d1)], w)
+    for d, n in ((3.02, n1), (-3.02, -n1)): g.face("Gravier", [P(4.5, t, d) for t in A[:-1]], n)
+    for k in range(3): t = PI / 2 + 2 * PI * k / 3; g.face("Violet", [P(1.7, t, 3.06), P(1.1, t + .9, 3.06), P(.3, t + .5, 3.06)], n1)
+    for d in (-2, 2):
+        for e in (-1, 1): p = c + n1 * d; g.tube("Bois2", p + u * e * 5.5 + Vector((0, 0, -7)), p + u * e * 3.4 + Vector((0, 0, -3)), .5, 4)
+        g.tube("Bois2", c + n1 * d - u * 5.6 + Vector((0, 0, -6.3)), c + n1 * d + u * 5.6 + Vector((0, 0, -6.3)), .4, 4)
+    # ---- armures anciennes sur socle, sous l'écran des boss vaincus (fond, à droite) et près de l'entrée
+    def armure(x, y, m, s):                                  # s : -1 regarde -Y, 1 regarde +Y
+        b = lambda mt, x0, x1, y0, y1, z0, z1: g.b(mt, x + x0, x + x1, *sorted((y + s * y0, y + s * y1)), z0, z1)
+        g.b("Pierre", x - 2.6, x + 2.6, y - 2, y + 2, 0, 1.6, sans=("bas",)); g.b("Violet", x - 2.65, x + 2.65, y - 2.05, y + 2.05, 1.1, 1.3)
+        b("Bois2", -.2, .2, -.2, .2, 1.6, 4); b(m, -1.3, 1.3, -.7, .7, 4.6, 7.4); b("Or", -1.35, 1.35, -.75, .75, 5.7, 5.95); b("Cadre", -1.1, 1.1, -.6, .6, 7.4, 7.8)
+        for e in (-1, 1):
+            for k in range(3): xx = sorted((e * 1.4, e * (2.5 + .12 * k))); b(m if k % 2 == 0 else "Cadre", *xx, -.75, .75, 6.5 - .75 * k, 7.2 - .75 * k)
+        for k in range(4): b(m if k % 2 else "Cadre", -1.5 + .8 * k, -.8 + .8 * k, .1, .8, 2.7, 4.6)
+        b("Cadre", -.7, .7, -.6, .55, 7.9, 9); b("Laque", -.55, .55, .55, .72, 7.95, 8.5); b(m, -1.05, 1.05, -.95, .95, 9, 9.35); b(m, -.75, .75, -.7, .7, 9.35, 9.95)
+        for e in (-1, 1): g.tube("Or", (x + e * .3, y + s * .75, 9.5), (x + e * 1.5, y + s * .9, 11.3), .13, 4)
+    armure(48, 173.4, "Laque", -1); armure(55, 173.4, "Banniere", -1); armure(62, 173.4, "Or", -1)
+    for x, m in ((-27, "Banniere"), (27, "Laque")): armure(x, 12, m, 1)
+    # ---- coin échauffement : sacs de frappe et mannequins de bois, à droite de l'entrée
+    for x in (33, 42.6): g.b("Alu", x - .3, x + .3, 9, 21, 12, 12.6); g.b("Alu", x - .3, x + .3, 20.4, 21, 0, 12, sans=("bas",)); g.b("Alu", x - .3, x + .3, 9, 9.6, 0, 12, sans=("bas",))
+    g.b("Alu", 33, 42.6, 14.7, 15.3, 12, 12.6)
+    for x, m in ((35.4, "Cuir"), (40.2, "Banniere")): g.tube("Alu", (x, 15, 12), (x, 15, 8.6), .08, 4); g.cylindre(m, x, 15, 2.6, 8.6, 1.15, 10); g.cylindre("Or", x, 15, 7.2, 7.6, 1.2, 10); g.cylindre("Or", x, 15, 3.6, 4, 1.2, 10)
+    # ---- distributeurs de boissons et fontaine, à gauche de l'entrée
+    for i, m in enumerate(("LED", "Violet", "Ambre")):
+        x = -44 + 4.4 * i - 0; y = 8.3
+        g.b("Beton2", x, x + 4, y, y + 2.8, 0, 8.4, sans=("bas", "avant")); g.fr("Ecran", x + .3, x + 2.9, 3.2, 7.4, y + 2.84, AR); g.fr(m, x + .3, x + 3.7, 7.6, 8.1, y + 2.84, AR); g.fr("Fond", x + .5, x + 3.5, .8, 1.9, y + 2.84, AR); g.fr(m, x + 3.1, x + 3.6, 4.6, 6, y + 2.84, AR)
+        for a in range(4):
+            for b_ in range(3): g.b(("Laque", "LED", "Or", "Vert")[(a + b_ + i) % 4], x + .5 + .6 * a, x + .85 + .6 * a, y + 2.84, y + 2.95, 3.5 + 1.3 * b_, 4.4 + 1.3 * b_, sans=("avant",))
+    # ---- sol : dalle sombre autour de l'arène, joints, trois lignes de couleur qui mènent aux zones, lames du plancher
+    g.anneau("Sol2", (0, CY), 26, 30.2, .03, angs(0, 2 * PI, 40)); g.anneau("LED", (0, CY), 30.2, 30.45, .05, angs(0, 2 * PI, 40))
+    for y in range(22, 158, 17): g.hz("Sol2", -36, 45, y, y + .14, .015)
+    for x in (-34, -17, 17, 34): g.hz("Sol2", x, x + .14, 10, 157, .015)
+    def ligne(m, *pts):
+        for (a, b), (c_, d) in zip(pts, pts[1:]):
+            if a == c_: g.hz(m, a - .3, a + .3, min(b, d) - .3, max(b, d) + .3, .055)
+            else: g.hz(m, min(a, c_) - .3, max(a, c_) + .3, b - .3, b + .3, .055)
+    ligne("LED", (11, 12), (11, 36), (39, 36), (39, 156)); ligne("Ambre", (-11, 12), (-11, 36), (-35, 36), (-35, 150)); ligne("Vert", (-12.2, 12), (-12.2, 34.6), (-33.8, 34.6), (-33.8, 157))
+    for k in range(-9, 10):
+        d = 2.45 * k; l = math.sqrt(23.3 ** 2 - d * d); g.hz("Bois2", -l, l, CY + d - .05, CY + d + .05, 1.215)
+    return g
+
+
 def construire():
     coll = collection(COLL)
     res = []
-    for nom, f in (("Facade_", facade), ("Hall_", hall), ("Toit_", toit)):
+    for nom, f in (("Facade_", facade), ("Hall_", hall), ("Toit_", toit), ("Deco_", deco)):
         r = objets(f(), nom, coll); n = sum(len(p.vertices) - 2 for o in r for p in o.data.polygons)
         print(nom, n, "triangles,", len(r), "pièces ; max", max((sum(len(p.vertices) - 2 for p in o.data.polygons), o.name) for o in r)); res += r
     return res
@@ -376,9 +518,13 @@ def decor_rendu():
     objets(v, "Voisin_", cr)
     texte(cr, "訓練所", (0, -1.6, 50), 11.5, "Violet"); texte(cr, "FRAPPE  ·  ESQUIVE  ·  DÉFIS", (0, -1.6, 41), 2.8, "Blanc", police="segoeuib.ttf")
     for i, c in enumerate("訓練所"): texte(cr, c, (35.3, -5.5, 41.5 - 9.5 * i), 3.6, "Ambre")
-    texte(cr, "RECORDS", (0, Y1 - 2.2, 32), 4, "Violet", police="segoeuib.ttf")
-    for i, t in enumerate(("1.  S   4 820", "2.  A   4 310", "3.  A   3 975")): texte(cr, t, (0, Y1 - 2.2, 27 - 4 * i), 3, "Blanc", police="segoeuib.ttf")
+    texte(cr, "RECORDS", (0, Y1 - 2.2, 28.4), 3.6, "Violet", police="segoeuib.ttf")
+    for i, t in enumerate(("1.  S   4 820", "2.  A   4 310", "3.  A   3 975")): texte(cr, t, (0, Y1 - 2.2, 25 - 3.1 * i), 2.5, "Blanc", police="segoeuib.ttf")
     for i in range(10): texte(cr, "LIBRE" if i in (3, 7) else f"DPS {38 + 17 * i}", (68, 20.5 + 15 * i, 15), 2.2, "LED", (PI / 2, 0, -PI / 2), "segoeuib.ttf")
+    for i, c in enumerate("心技体速勇"): texte(cr, c, (67.65, 25.8 + 33.4 * i, 25.5), 5, "Blanc", (PI / 2, 0, -PI / 2))   # esprit, technique, corps, vitesse, courage
+    for pos, rot in (((0, 84.9, 28), 0), ((8.1, 93, 28), PI / 2), ((-8.1, 93, 28), -PI / 2)): texte(cr, "闘", (pos[0], pos[1], pos[2]), 5.5, "Violet", (PI / 2, 0, rot))
+    texte(cr, "道", (0, 58.95, 19.3), 2.1, "Fond")
+    for x, c in ((-42.5, "静"), (42.5, "動")): texte(cr, c, (x, Y1 - 1.85, 27), 4.4, "Fond")   # le calme, le mouvement
     texte(cr, "DÉFIS", (20, 31.1, 6.1), 1.7, "Ambre", police="segoeuib.ttf")
     las = T()
     for i in (0, 2, 4):
@@ -409,7 +555,11 @@ def decor_rendu():
     lum("Facade", "AREA", 26000, (0, -42, 40), "8E8CFF", 40, (0, 0, 28)); lum("Auvent", "AREA", 5000, (0, -4, 25), "FFD9A8", 22, (0, -5, 0))
     for y in (30, 72, 114, 156):
         for x in (-42, 42): lum("Hall", "AREA", 9000, (x, y, 37), "FFE6CC" if x > 0 else "C9D6FF", 26, (x, y, 0))
-    lum("Arene", "AREA", 14000, (0, 93, 29), "E4DBFF", 20, (0, 93, 0))
+    for y in (30, 63, 97, 130, 160):
+        for x in (-66, 66): lum("Papier", "AREA", 900, (x, y, 6), "FFC98A", 8, (0, y, 3))
+    for x, y in ((-24, 44), (24, 47)): lum("Jardin", "POINT", 900, (x, y - 4, 5), "B79AFF")
+    lum("Fresque", "AREA", 7000, (-46, 90, 34), "CFC6FF", 50, (-70, 90, 20))
+    lum("Arene", "AREA", 14000, (0, 93, 23), "E4DBFF", 20, (0, 93, 0))
     cam = bpy.data.objects.new("Centre_Cam", bpy.data.cameras.new("Centre_Cam")); cr.objects.link(cam); sc.camera = cam; cam.data.clip_end = 2000
     sc.render.resolution_x, sc.render.resolution_y = 1700, 1000
     if not getattr(sc, "compositing_node_group", None): _F["_halo"](sc)
@@ -417,7 +567,7 @@ def decor_rendu():
 
 
 VUES = {"rue": ((3, -92, 8), (0, 0, 28), 26), "esplanade": ((-30, -37, 7), (6, 0, 27), 17), "entree": ((4, 10, 10), (-2, 93, 10), 18),
-        "arene": ((-30, 62, 14), (14, 110, 5), 20), "box": ((34, 60, 8), (66, 100, 7), 20), "esquive": ((-20, 22, 12), (-54, 90, 5), 20), "dash": ((-44, 146, 9), (10, 170, 6), 20)}
+        "arene": ((-30, 62, 14), (14, 110, 5), 20), "box": ((34, 60, 8), (66, 100, 7), 20), "esquive": ((-20, 22, 12), (-54, 90, 5), 20), "jardin": ((-7, 24, 6), (-22, 58, 9), 20), "fresque": ((22, 104, 11), (-70, 88, 17), 20), "fond": ((22, 132, 9), (58, 178, 9), 22), "tambour": ((-26, 148, 8), (-56, 176, 8), 24), "accueil": ((6, 52, 8), (-14, 8, 9), 18), "dash": ((-44, 146, 9), (10, 170, 6), 20)}
 
 
 def viser(nom):
