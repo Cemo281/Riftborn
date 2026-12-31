@@ -530,13 +530,12 @@ function StatsController.init()
 	refresh()
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
-			return
-		end
-		if table.find(OPEN_KEYS, input.KeyCode) then
-			StatsController.toggle()
-		elseif isOpen and table.find(CLOSE_KEYS, input.KeyCode) then
+		-- Avant `processed` : B sert aussi à l'esquive et Échap au menu de Roblox, qui les marquent
+		-- comme déjà traités. L'écran ouvert doit se fermer quand même.
+		if isOpen and table.find(CLOSE_KEYS, input.KeyCode) then
 			setOpen(false)
+		elseif not processed and table.find(OPEN_KEYS, input.KeyCode) then
+			StatsController.toggle()
 		end
 	end)
 end

@@ -462,8 +462,19 @@ end
 
 -- Pose l'invite sur un comptoir (et la repose s'il revient avec le streaming).
 local function setupCounter(id: string, counter: Instance)
-	if not counter:IsA("BasePart") or counter:FindFirstChild("InviteStand") then
+	if not counter:IsA("BasePart") then
 		return
+	end
+	-- Comptoir revenu avec le streaming : il peut avoir gardé son ancienne invite, que updateSight
+	-- ne suit plus. On repart d'une neuve, sinon elle resterait éteinte.
+	local old = counter:FindFirstChild("InviteStand")
+	if old then
+		old:Destroy()
+	end
+	for i = #counters, 1, -1 do
+		if counters[i].part == counter then
+			table.remove(counters, i)
+		end
 	end
 	local info = STATIONS[id]
 	local prompt = new("ProximityPrompt", {

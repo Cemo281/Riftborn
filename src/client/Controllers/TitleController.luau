@@ -218,10 +218,15 @@ function TitleController.init()
 	opened = true
 
 	local camera = workspace.CurrentCamera
-	local controls = getControls()
-	if controls then
-		controls:Disable()
-	end
+	-- En parallèle : si le module des contrôles tarde, l'écran titre s'affiche quand même tout de suite.
+	local controls: any = nil
+	task.spawn(function()
+		local found = getControls()
+		if found and player:GetAttribute("TitreFerme") ~= true then
+			controls = found
+			found:Disable()
+		end
+	end)
 
 	local screen = new("ScreenGui", {
 		Name = "EcranTitre",

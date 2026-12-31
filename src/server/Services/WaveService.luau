@@ -156,10 +156,14 @@ function WaveService.placeOnSpawn(character: Model)
 	local offset = Vector3.new(math.cos(angle) * radius, 3, math.sin(angle) * radius)
 	local look = spawn.CFrame.LookVector
 	local position = spawn.Position + offset
-	character:PivotTo(CFrame.lookAt(position, position + Vector3.new(look.X, 0, look.Z)))
+	local target = CFrame.lookAt(position, position + Vector3.new(look.X, 0, look.Z))
+	-- On place la racine (le pivot du personnage peut être ailleurs, sa tête par exemple).
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
+		character:PivotTo(target * root.CFrame:ToObjectSpace(character:GetPivot()))
 		root.AssemblyLinearVelocity = Vector3.zero
+	else
+		character:PivotTo(target)
 	end
 end
 

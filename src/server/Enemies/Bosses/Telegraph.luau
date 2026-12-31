@@ -18,7 +18,8 @@ local Telegraph = {}
 Telegraph.DANGER = Color3.fromRGB(255, 60, 40)
 Telegraph.VORTEX = Color3.fromRGB(150, 70, 255)
 
--- Rayons qui ignorent les ennemis et les joueurs : on ne cherche que le décor.
+-- Rayons qui ignorent les ennemis et les joueurs : on ne cherche que le décor solide
+-- (une zone invisible ou un effet qu'on traverse n'arrête pas une charge).
 local function sceneryParams(model: Model): RaycastParams
 	local ignore: { Instance } = { model.Parent or model }
 	for _, player in Players:GetPlayers() do
@@ -29,6 +30,7 @@ local function sceneryParams(model: Model): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
 	return params
 end
 Telegraph.sceneryParams = sceneryParams

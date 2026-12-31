@@ -37,9 +37,16 @@ local function addHealthBar(model: Instance)
 	if not model:IsA("Model") then
 		return
 	end
-	local humanoid = model:WaitForChild("Humanoid", 5)
-	local head = model:WaitForChild("Head", 5)
-	if not (humanoid and humanoid:IsA("Humanoid") and head and head:IsA("BasePart")) then
+	-- Un ennemi apparu loin n'a pas encore son corps chez ce joueur (streaming) : on attend qu'il
+	-- arrive, sans limite de temps, tant que l'ennemi existe.
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local head = model:FindFirstChild("Head")
+	while model.Parent and not (humanoid and head) do
+		task.wait(0.25)
+		humanoid = model:FindFirstChildOfClass("Humanoid")
+		head = model:FindFirstChild("Head")
+	end
+	if not (humanoid and head and head:IsA("BasePart")) or not model.Parent or model:FindFirstChild("HealthBar") then
 		return
 	end
 
@@ -471,6 +478,7 @@ local function createProgressionHud()
 	screen.Parent = player:WaitForChild("PlayerGui")
 
 	local shownLevel: number? = nil
+	local shownRatio = 0 -- remplissage voulu de la barre d'XP
 	local bannerToken = 0
 
 	local function levelUp()
@@ -526,13 +534,15 @@ local function createProgressionHud()
 			ratio = if needed > 0 then math.clamp(xp / needed, 0, 1) else 0
 		end
 
+		shownRatio = ratio
 		if shownLevel and level > shownLevel then
 			-- La barre finit de se remplir, puis repart du début du nouveau niveau.
 			TweenService:Create(barFill, TweenInfo.new(0.18), { Size = UDim2.fromScale(1, 1) }):Play()
 			task.delay(0.2, function()
 				barFill.Size = UDim2.fromScale(0, 1)
+				-- La valeur du moment : un autre ennemi a pu mourir entre-temps.
 				TweenService:Create(barFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
-					Size = UDim2.fromScale(ratio, 1),
+					Size = UDim2.fromScale(shownRatio, 1),
 				}):Play()
 			end)
 			levelUp()

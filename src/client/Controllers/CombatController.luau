@@ -133,6 +133,9 @@ local function hookTool(child: Instance)
 	-- Activated : le joueur clique (ou touche l'écran) avec l'arme en main.
 	local tool = child :: Tool
 	tool.Activated:Connect(function()
+		if player:GetAttribute("TitreFerme") ~= true then
+			return -- écran titre encore ouvert
+		end
 		local weaponId = tool:GetAttribute("WeaponId") :: string
 		local weapon = Weapons[weaponId]
 		local index = weapon and tryAttack(weapon)

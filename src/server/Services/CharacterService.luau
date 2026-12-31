@@ -47,6 +47,8 @@ local CharacterService = {}
 local descriptions: { [Player]: HumanoidDescription } = {}
 -- Un seul « StarterCharacter » à la fois : deux apparitions simultanées passent l'une après l'autre.
 local busy = false
+-- Joueurs dont l'apparition est en cours : une 2e demande (mort juste avant la vague suivante) est ignorée.
+local loading: { [Player]: boolean } = {}
 
 local function getDescription(player: Player): HumanoidDescription
 	local cached = descriptions[player]
@@ -73,7 +75,10 @@ local function getDescription(player: Player): HumanoidDescription
 	for _, field in ANIMATION_FIELDS do
 		animationFields[field] = 0
 	end
-	descriptions[player] = description
+	-- Appel réseau raté : pas gardé, on réessaie à la prochaine apparition. Joueur parti : rien à garder.
+	if (ok or player.UserId <= 0) and player.Parent == Players then
+		descriptions[player] = description
+	end
 	return description
 end
 
@@ -114,6 +119,13 @@ end
 
 -- Fait apparaître le joueur (R6 ou R15, voir RIG_TYPE). Bloque jusqu'à ce que le personnage existe.
 function CharacterService.load(player: Player)
+	if loading[player] then
+		while loading[player] do
+			task.wait()
+		end
+		return
+	end
+	loading[player] = true
 	local description = getDescription(player)
 
 	while busy do
@@ -136,6 +148,7 @@ function CharacterService.load(player: Player)
 	end)
 
 	busy = false
+	loading[player] = nil
 	if not ok then
 		warn(("[Personnage] apparition de %s impossible : %s"):format(player.Name, tostring(err)))
 	end

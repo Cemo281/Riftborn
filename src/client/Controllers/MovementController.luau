@@ -206,8 +206,8 @@ end
 
 local function tryDash()
 	local h = humanoid
-	if not h or h.Health <= 0 then
-		return
+	if not h or h.Health <= 0 or player:GetAttribute("TitreFerme") ~= true then
+		return -- mort, ou écran titre encore ouvert
 	end
 	local root = h.RootPart
 	if not root then
