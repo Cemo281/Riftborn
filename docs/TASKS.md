@@ -513,7 +513,7 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] **T3.1b : Verrou de session de la sauvegarde**
   - Scripts : `ServerScriptService.Services.DataService`, `tools/test_sauvegarde.luau`
   - Contenu : un joueur qui change vite de serveur ne perd plus sa progression ; le nouveau serveur attend la dernière écriture de l'ancien (30 s au plus). Nécessaire avant la Forge et les missions sur serveurs séparés.
-  - Test : 16 cas sur deux serveurs simulés, hors de Studio. Reste à faire : un passage en Play et un changement de serveur dans le jeu publié.
+  - Test : 16 cas sur deux serveurs simulés, hors de Studio. Passé en Play le 2026-12-31 : verrou posé au chargement, retiré à la fin, données identiques. Reste à faire : un changement de serveur dans le jeu publié.
 - [x] **T3.2 : HUD niveau, XP et or**
   - Scripts : `StarterPlayerScripts.Controllers.HudController`
   - Contenu : niveau, barre d'XP et or en bas de l'écran, style `UiStyle` (police FAILLE pour le niveau), mis à jour par `PlayerDataChanged` ; petite animation quand le niveau monte.
