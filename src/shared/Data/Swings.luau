@@ -87,20 +87,21 @@ local Swings: { [string]: WeaponSwings } = {
 			dark = Color3.fromRGB(8, 4, 8),
 			impactPerHit = true,
 			impact = {
-				clip(128411836132792, 0.5, 0.05),
-				clip(88916475042033, 0.5, 0.05),
-				clip(74707878314612, 0.5, 0.05),
-				clip(128411836132792, 0.5, 0.05),
-				clip(132507690315406, 0.6, 0.05), -- coup final
+				-- lame laser : impacts d'énergie, pas d'acier
+				clip(140418587981237, 0.5, 0.09),
+				clip(122346893009548, 0.45, 0.13),
+				clip(82258756274228, 0.45, 0.17),
+				clip(140418587981237, 0.5, 0.09),
+				clip(116403979646551, 0.5, 0.08), -- coup final
 			},
 		},
 		stance = Animations.Katana.stance,
 		hits = {
-			{ animation = Animations.Katana.slash1, length = 0.733, link = 0.433, trail = { 0.183, 0.3 }, lunge = { distance = 0.5, delay = 0.117, duration = 0.117 }, sound = clip(9126013644, 0.5, 0.15) },
-			{ animation = Animations.Katana.slash2, length = 0.733, link = 0.333, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(9119750447, 0.4, 0.11) },
-			{ animation = Animations.Katana.slash3, length = 0.633, link = 0.283, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(9126013382, 0.5, 0.13) },
-			{ animation = Animations.Katana.slash4, length = 0.683, link = 0.283, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(9119750131, 0.8, 0.09) },
-			{ animation = Animations.Katana.slash5, length = 0.867, link = 0.5, trail = { 0.117, 0.25 }, lunge = { distance = 0.8, delay = 0.05, duration = 0.133 }, sound = clip(9119750447, 0.45, 0.11, 0.85) },
+			{ animation = Animations.Katana.slash1, length = 0.733, link = 0.433, trail = { 0.183, 0.3 }, lunge = { distance = 0.5, delay = 0.117, duration = 0.117 }, sound = clip(125394574633762, 0.2, 0.13) },
+			{ animation = Animations.Katana.slash2, length = 0.733, link = 0.333, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(128635503611415, 0.2, 0.11) },
+			{ animation = Animations.Katana.slash3, length = 0.633, link = 0.283, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(105156223200660, 0.2, 0.04) },
+			{ animation = Animations.Katana.slash4, length = 0.683, link = 0.283, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(133583679559592, 0.2, 0.09) },
+			{ animation = Animations.Katana.slash5, length = 0.867, link = 0.5, trail = { 0.117, 0.25 }, lunge = { distance = 0.8, delay = 0.05, duration = 0.133 }, sound = clip(109399419198014, 0.25, 0.11, 0.9) },
 		},
 	},
 }
