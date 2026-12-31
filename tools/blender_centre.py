@@ -458,6 +458,8 @@ def deco():
             for b_ in range(3): g.b(("Laque", "LED", "Or", "Vert")[(a + b_ + i) % 4], x + .5 + .6 * a, x + .85 + .6 * a, y + 2.84, y + 2.95, 3.5 + 1.3 * b_, 4.4 + 1.3 * b_, sans=("avant",))
     # ---- sol : dalle sombre autour de l'arène, joints, trois lignes de couleur qui mènent aux zones, lames du plancher
     g.anneau("Acier2", (0, CY), 26, 30.2, .03, angs(0, 2 * PI, 40)); g.anneau("LED", (0, CY), 30.2, 30.45, .05, angs(0, 2 * PI, 40))
+    for y in range(22, 158, 17): g.hz("Sol2", -36, 45, y, y + .14, .015)
+    for x in (-34, -17, 17, 34): g.hz("Sol2", x, x + .14, 10, 157, .015)
     def ligne(m, *pts):
         for (a, b), (c_, d) in zip(pts, pts[1:]):
             if a == c_: g.hz(m, a - .3, a + .3, min(b, d) - .3, max(b, d) + .3, .055)
