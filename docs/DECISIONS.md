@@ -110,3 +110,7 @@ Le développeur trouvait la ville trop lisse, puis le premier essai de textures 
 ## 2026-12-31 — Une seule partie ouverte par sauvegarde
 
 La sauvegarde porte un verrou de session. Si l'ancien serveur ne répond plus au bout de 30 s, le nouveau prend la main : un joueur n'est jamais bloqué dehors, et l'ancien ne peut plus rien écraser.
+
+## 2026-12-31 — Un serveur par groupe pour les missions
+
+Le développeur veut des Nexus de 10 à 15 joueurs, où quelqu'un peut partir en mission sans attendre les autres. Chaque groupe part donc dans un serveur réservé, avec sa copie de la map. Remplace « une mission à la fois par serveur » (2026-12-07 et 2026-12-08), sauf dans Studio où la mission se joue sur place par défaut.

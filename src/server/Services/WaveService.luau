@@ -4,7 +4,8 @@
 
 	Joue une mission : les états d'une partie (attente, combat, pause, défaite) et la montée de la
 	difficulté, d'après Data/Waves. Une seule mission à la fois par serveur, pour un groupe de
-	joueurs choisi au départ (le cercle d'un portail du Nexus, voir HubService).
+	joueurs choisi au départ (le cercle d'un portail du Nexus, voir HubService). Dans le jeu publié,
+	chaque groupe a son propre serveur (voir TravelService).
 	Gère aussi la réapparition des joueurs de la mission : un joueur mort en combat attend la vague
 	suivante, et si tous sont morts, la mission échoue et ils reviennent au Nexus.
 	Un joueur peut quitter la mission (`leaveMission`, bouton « Rentrer au Nexus ») : les autres
@@ -70,6 +71,7 @@ local pendingJump: number? = nil -- vague demandée par la commande de debug
 -- Mission en cours (nil = aucune).
 local currentMap: MapInfo? = nil
 local missionPlayers: { Player } = {}
+local enrolled: { [number]: boolean } = {} -- UserId déjà entrés dans la mission en cours
 
 -- Appelé à la fin d'une mission avec ses joueurs encore connectés (HubService les ramène au Nexus).
 local returnHandler: ((players: { Player }) -> ())? = nil
@@ -366,6 +368,35 @@ local function runMission(map: MapInfo, startWave: number, firstDelay: number)
 	end
 end
 
+-- Inscrit un joueur dans la mission en cours, et le pose sur la place s'il est vivant.
+local function enroll(player: Player)
+	table.insert(missionPlayers, player)
+	enrolled[player.UserId] = true
+	player:SetAttribute("Zone", "Mission")
+	if isAlive(player) and player.Character then
+		WaveService.placeOnSpawn(player.Character)
+	end
+end
+
+-- Un joueur du groupe arrive après le début (chargement long, reconnexion). Renvoie false s'il n'y
+-- a pas de mission en cours. Déjà passé par cette mission, il attend la vague suivante comme un
+-- mort : se déconnecter ne permet pas de revenir plus vite.
+function WaveService.joinMission(player: Player): boolean
+	if not currentMap or currentState == "Defaite" or player.Parent ~= Players then
+		return false
+	end
+	if table.find(missionPlayers, player) then
+		return true
+	end
+	local returning = enrolled[player.UserId]
+	enroll(player)
+	print(("[Vagues] %s rejoint la mission"):format(player.Name))
+	if not returning or currentState == "Pause" then
+		respawn(player)
+	end
+	return true
+end
+
 -- Lance la mission `missionId` pour ces joueurs (placés sur la place de la map, `Zone = "Mission"`).
 -- Renvoie false si une mission est déjà en cours, si la mission est inconnue ou si sa map manque.
 function WaveService.startMission(missionId: string, players: { Player }, startWave: number?): boolean
@@ -389,14 +420,11 @@ function WaveService.startMission(missionId: string, players: { Player }, startW
 
 	currentMap = map
 	table.clear(missionPlayers)
+	table.clear(enrolled)
 	pendingJump = nil
 	for _, player in players do
 		if player.Parent == Players then
-			table.insert(missionPlayers, player)
-			player:SetAttribute("Zone", "Mission")
-			if isAlive(player) and player.Character then
-				WaveService.placeOnSpawn(player.Character)
-			end
+			enroll(player)
 		end
 	end
 	print(("[Vagues] mission %s lancée pour %d joueur(s)"):format(missionId, #missionPlayers))

@@ -115,7 +115,7 @@ Mini-boss du MVP (vague 5) : **Quartier-maître Brisecoque**, un pirate costaud 
 ### Simplifications choisies pour le MVP
 Ces points du concept sont réduits pour rester faisables seul (détails dans `DECISIONS.md`) :
 1. **Hub et arène dans la même place.** Le Portail téléporte le joueur dans l'arène (simple changement de position), sans téléportation entre places.
-2. **Une mission à la fois par serveur.** Le groupe parti par un portail combat seul ; les autres attendent au Nexus que le portail se libère.
+2. **Un serveur par groupe.** Le groupe parti par un portail joue dans son propre serveur, avec sa copie de la map ; le portail est libre aussitôt pour les suivants. Le Nexus est public, pour 10 à 15 joueurs.
 3. **L'Écho Gardien monte de niveau avec la stat Esprit.** Il n'a pas encore d'XP à lui.
 4. **Les stats changent seulement les valeurs** (dégâts, PV, vitesse). Le « type de dégâts selon les stats » viendra plus tard.
 5. **La faiblesse à l'eau est simple :** dans l'eau, le pouvoir du Fruit ne marche pas.

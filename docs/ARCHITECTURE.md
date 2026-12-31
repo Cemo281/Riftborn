@@ -55,6 +55,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | Module | Rôle |
 |---|---|
 | `Main` | Démarre tous les services dans le bon ordre. |
+| `Services/TravelService` | Départ en mission dans un serveur réservé, attente du groupe à l'arrivée, retour dans un Nexus public. Dans Studio, la mission se joue sur place, sauf avec l'attribut `TesterVoyages`. Écran côté joueur : `TravelController` (attribut `Voyage`). |
 | `Services/DataService` | Charge et sauvegarde les données des joueurs (seul accès au DataStore). |
 | `Services/CharacterService` | Fait apparaître les joueurs en R6 avec l'apparence de leur avatar (utilisé par `HubService` et `WaveService` à chaque apparition). |
 | `Services/CombatService` | Valide les attaques (cooldown, portée) et applique tous les dégâts (aucun si le personnage a l'attribut `Invincible`). |

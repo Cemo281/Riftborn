@@ -269,6 +269,8 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 
 > T2c.29m — Matières de la ville : textures photo dosées et couleurs d'immeubles variées, testées en Play.
 
+> T3.8 — Missions séparées : chaque groupe joue dans son propre serveur. Aller et retour testés dans Studio ; à essayer à plusieurs dans le jeu publié.
+
 > T3.1b — Verrou de session de la sauvegarde : changer vite de serveur ne fait plus perdre de progression. Testé sur deux serveurs simulés, pas encore dans le jeu publié.
 
 > T2c.29n — Grain léger sur les murs de la forge, de la déchetterie et de l'épicerie, couleurs inchangées.

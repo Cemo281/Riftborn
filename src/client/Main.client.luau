@@ -18,9 +18,11 @@ local PortalController = require(Controllers:WaitForChild("PortalController"))
 local StationController = require(Controllers:WaitForChild("StationController"))
 local StatsController = require(Controllers:WaitForChild("StatsController"))
 local TitleController = require(Controllers:WaitForChild("TitleController"))
+local TravelController = require(Controllers:WaitForChild("TravelController"))
 local VendeurController = require(Controllers:WaitForChild("VendeurController"))
 
--- L'écran titre d'abord : il s'affiche dès la connexion.
+-- L'écran de traversée et l'écran titre d'abord : ils s'affichent dès la connexion.
+TravelController.init()
 TitleController.init()
 
 -- Attend que le serveur ait créé les Remotes avant de lancer les controllers.

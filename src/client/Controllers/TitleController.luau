@@ -10,6 +10,7 @@
 	celle-ci se rapproche aussitôt (elle ne passe jamais dans un immeuble), puis repart doucement.
 	Tant que le Nexus n'existe pas, la caméra tourne au-dessus de la place de la Ville envahie,
 	plus près (40 studs, 26 de haut) : son brouillard cache tout au-delà d'une centaine de studs.
+	Il ne se montre pas quand on change de serveur (départ en mission, retour : TravelController).
 	ENTRER (clic, toucher, Entrée ou bouton A) : fondu au noir de 0,6 s, puis caméra normale.
 
 	Pendant l'écran titre, les contrôles du personnage sont coupés.
@@ -25,6 +26,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local TravelController = require(script.Parent:WaitForChild("TravelController"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 
 local TitleController = {}
@@ -490,6 +492,11 @@ function TitleController.init()
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter)
+
+	-- Départ en mission ou retour au Nexus : le joueur est déjà passé par l'écran titre.
+	TravelController.onArrival(function()
+		close(true)
+	end)
 
 	-- Raccourci de test (Studio) : passer l'écran titre sans cliquer.
 	if RunService:IsStudio() then

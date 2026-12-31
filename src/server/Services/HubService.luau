@@ -12,8 +12,9 @@
 	  WaveService décide (le mort attend la vague suivante).
 	- Portails de mission (`Nexus.Jeu.Portails.<id>`, config dans Data/Missions) : un joueur vivant
 	  dans le cercle (`Zone`) d'un portail ouvert lance un compte à rebours, remis à zéro si le
-	  cercle se vide. À 0, les joueurs du cercle partent ensemble (WaveService.startMission).
-	  Une seule mission à la fois : pendant une mission, les portails sont « en mission ».
+	  cercle se vide. À 0, les joueurs du cercle partent ensemble dans leur propre serveur
+	  (TravelService), et le portail est libre pour les suivants. Dans Studio, la mission se joue
+	  dans le même serveur : une seule à la fois, et les portails sont alors « en mission ».
 	- Fin de mission : WaveService rend ses joueurs, qui reviennent au Nexus.
 	- « Rentrer au Nexus » (Remote `ReturnToNexus`) : un joueur de la mission, vivant ou mort, la
 	  quitte et revient au Nexus. Ce qu'il a gagné est déjà dans ses données : il le garde.
@@ -32,6 +33,7 @@ local Missions = require(ReplicatedStorage.Shared.Data.Missions)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RateLimit = require(ServerScriptService.Util.RateLimit)
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local TravelService = require(ServerScriptService.Services.TravelService)
 local WaveService = require(ServerScriptService.Services.WaveService)
 
 local SPAWN_SPREAD = 5 -- les joueurs apparaissent dans un rayon de 5 studs autour du repère
@@ -151,6 +153,10 @@ end
 
 -- Ramène des joueurs au Nexus (fin de mission) : vivants téléportés, morts réapparus.
 local function sendToNexus(players: { Player })
+	if TravelService.isMissionServer() then
+		TravelService.goHome(players) -- le Nexus est sur un autre serveur
+		return
+	end
 	for _, player in players do
 		if player.Parent == Players then
 			player:SetAttribute("Zone", "Nexus")
@@ -192,6 +198,10 @@ local function onCharacterAdded(player: Player, character: Model)
 			if player.Parent ~= Players or player.Character ~= character then
 				return
 			end
+			-- Mission finie sur son serveur : il est en route vers le Nexus.
+			if TravelService.isMissionServer() and not WaveService.isInMission(player) then
+				return
+			end
 			-- En mission, le mort attend la vague suivante (WaveService le fait revenir).
 			if WaveService.isInMission(player) and not WaveService.canRespawnNow() then
 				return
@@ -202,10 +212,14 @@ local function onCharacterAdded(player: Player, character: Model)
 end
 
 local function onPlayerAdded(player: Player)
-	player:SetAttribute("Zone", "Nexus")
+	local onMission = TravelService.receive(player)
+	player:SetAttribute("Zone", if onMission then "Mission" else "Nexus")
 	player.CharacterAdded:Connect(function(character)
 		onCharacterAdded(player, character)
 	end)
+	if onMission then
+		return -- la mission le fait apparaître quand le groupe est là
+	end
 	if player.Character then
 		task.spawn(onCharacterAdded, player, player.Character)
 	else
@@ -232,7 +246,13 @@ local function playersInCircle(portal: Portal): { Player }
 	local found: { Player } = {}
 	for _, player in Players:GetPlayers() do
 		local root = getRoot(player)
-		if root and isAlive(player) and not isInMissionZone(player) and isInside(portal.zone, root.Position) then
+		if
+			root
+			and isAlive(player)
+			and not isInMissionZone(player)
+			and not TravelService.isTraveling(player)
+			and isInside(portal.zone, root.Position)
+		then
 			table.insert(found, player)
 		end
 	end
@@ -281,6 +301,11 @@ local function updatePortal(portal: Portal)
 	-- Départ : les premiers arrivés dans la limite des places.
 	portal.endsAt = nil
 	local group = table.move(inside, 1, math.min(#inside, mission.maxPlayers), 1, {})
+	if TravelService.isEnabled() then
+		TravelService.depart(portal.id, group)
+		setPortal(portal, "Libre", 0, 0)
+		return
+	end
 	if WaveService.startMission(portal.id, group) then
 		setPortal(portal, "EnMission", 0, #inside)
 	else
