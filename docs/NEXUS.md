@@ -208,6 +208,7 @@ Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `doc
 > - **Sol** : dalles sur les bandes droites, crépi sans sens visible sur les triangles, joints courbes autour de la place (`Rues.JointsTrottoir`). Les flaques plates sont masquées.
 > - **Immeubles** : gardé, foncé ou changé, sans répéter le voisin. `IMPOSES` fixe ceux des vues validées par le développeur ; les autres sont tirés.
 > - **Façades** : `Ville.FacadesVecues` (tuyaux, climatiseurs, affiches) sur les murs nus au bord des rues.
+> - **Lieux (T2c.29n)** : murs clairs de la forge, de la déchetterie et de l'épicerie en `Ville_Crepi`, sans coulures. `COMPENSE` rattrape la teinte de la texture pour garder leur couleur à l'écran.
 > - **Piège** : dans un immeuble, plusieurs pièces s'appellent `Corps` ; le mur porteur est la seule qui soit une `Part`.
 
 - Cour de 50 × 40 entourée de grilles et de tôles.

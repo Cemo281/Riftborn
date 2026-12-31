@@ -5127,6 +5127,21 @@ do
 	end
 	facades.Parent = decor.Ville
 
+	-- Lieux (forge, déchetterie, épicerie) : grain léger sur les murs clairs, sans les coulures des immeubles. Leur couleur
+	-- à l'écran ne change pas : COMPENSE est la teinte moyenne du crépi, mesurée en Play, que la couleur rattrape.
+	local COMPENSE = Color3.new(0.82, 0.8, 0.763)
+	for _, lieu in { "Forge", "Dechetterie", "Boutique" } do
+		for _, p in decor[lieu]:GetDescendants() do
+			if p:IsA("BasePart") and p.Transparency < 1 and p.Material == M.SmoothPlastic then
+				local c = p.Color
+				local origine = c:ToHex()
+				if origine == "909ba9" or origine == "758293" then
+					poser(p, "Crepi", Color3.new(c.R / COMPENSE.R, c.G / COMPENSE.G, c.B / COMPENSE.B))
+				end
+			end
+		end
+	end
+
 	nexus:SetAttribute("Matieres", ("%d gardés, %d foncés, %d changés, %d joints, %d pièces de façade"):format(compte[1], compte[2], compte[3], #joints:GetChildren(), #facades:GetChildren()))
 end
 -- MATIERES:FIN
