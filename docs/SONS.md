@@ -14,3 +14,13 @@ dans le fichier de données.
 | Impact (coup) | 9117969717 | Punch Kit Beefy Hit 3 | Pro Sound Effects |
 | Impact (basses) | 9113524237 | Body Impact 2 | Pro Sound Effects |
 | Lame au sol | 132884577181863 | Rubble Hit 2 | golthrim |
+
+## Katana (`Data/Swings`, 2026-12-31)
+
+| Usage | ID | Nom | Mis en ligne par |
+|---|---|---|---|
+| Souffle, coup 1 | 9126013644 | Swish Med High End Sharp Swords | Pro Sound Effects |
+| Souffle, coups 2 et 5 | 9119750447 | Sword Swishes | Pro Sound Effects |
+| Souffle, coup 3 | 9126013382 | Swish Med High End Sharp Swords | Pro Sound Effects |
+| Souffle, coup 4 | 9119750131 | Sword Swishes | Pro Sound Effects |
+| Impact (un au hasard) | 9114485291, 9114483898, 9114485429 | Flesh Slash | Pro Sound Effects |

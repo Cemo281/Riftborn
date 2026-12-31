@@ -258,6 +258,8 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 > T2b.14 — Marche, marche à l'épée et garde refaites en R15, publiées, testées en Play. Ressenti à valider.
 
 > T2b.15 — Épée émoussée : modèle, combo, sons et effets en jeu, testés en Play.
+>
+> T2b.16 — Katana : combo de 5 coups, pose de repos, traînée rouge et noire, sons ; testés en Play. Ressenti à valider.
 
 > T2c.29j — Ciel peint du Nexus et course V5 publiée, testés en Play.
 

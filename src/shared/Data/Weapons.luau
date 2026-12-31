@@ -44,13 +44,17 @@ local Weapons: { [string]: Types.WeaponConfig } = {
 	Katana = {
 		displayName = "Katana",
 		rarity = "Rare",
-		baseDamage = 14,
+		baseDamage = 7, -- frappe deux fois plus vite qu'avant (0,6 s) pour deux fois moins : mêmes dégâts par seconde
 		range = 8,
-		cooldown = 0.6,
+		cooldown = 0.3,
+		-- knockback réduit : le joueur avance à peine (0,5 stud), la cible doit rester à portée des 5 coups.
+		-- 5 coups : horizontale, montante, deux tombantes croisées, grande horizontale
 		combo = {
-			{ damage = 1, knockback = 18 },
-			{ damage = 1, knockback = 18 },
-			{ damage = 1.6, knockback = 40 },
+			{ damage = 1, knockback = 4, delay = 0.18 },
+			{ damage = 1, knockback = 4, delay = 0.12 },
+			{ damage = 1, knockback = 4, delay = 0.12 },
+			{ damage = 1.2, knockback = 4, delay = 0.12 },
+			{ damage = 1.8, knockback = 40, delay = 0.13 }, -- coup final
 		},
 		comboWindow = 0.6,
 	},

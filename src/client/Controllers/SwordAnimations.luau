@@ -3,7 +3,7 @@
 	SwordAnimations
 
 	Joue les coups des armes, la garde (arme en main), et déclenche les effets et les sons de la lame.
-	Réglages par arme : Shared/Data/Swings. Animations faites par tools/combo_epee_r15.py.
+	Réglages par arme : Shared/Data/Swings. Animations faites par tools/combo_epee_r15.py et combo_katana_r15.py.
 
 	Les effets partent quand l'Animator d'un personnage joue un des coups : chaque client les voit
 	donc aussi sur les autres joueurs. Ils suivent la position de lecture, pas l'horloge : l'arrêt
@@ -127,26 +127,31 @@ end
 -- « toolnone » du script Animate : bras tendu à l'horizontale quand un outil est en main.
 -- Même priorité (Idle) que la garde : on la coupe pour qu'elles ne se mélangent pas.
 local ROBLOX_TOOL_NONE: { [string]: boolean } = { ["182393478"] = true, ["507768375"] = true } -- R6, R15
-local stanceOn: { [Animator]: boolean } = {}
+local stanceOn: { [Animator]: string } = {} -- ID de la pose de repos en cours
 local stanceWatched: { [Animator]: boolean } = {}
 
 local function isToolNone(track: AnimationTrack): boolean
 	return ROBLOX_TOOL_NONE[assetNumber(track.Animation and track.Animation.AnimationId or "")] == true
 end
 
--- Met ou retire la garde (arme en main / rangée).
-function SwordAnimations.setStance(character: Model, on: boolean)
+-- Met la garde de l'arme en main, ou la retire (nil : arme rangée).
+function SwordAnimations.setStance(character: Model, weaponId: string?)
 	local animator = getAnimator(character)
 	if not animator then
 		return
 	end
-	local track = getTrack(animator, Animations.Combat.stance, Enum.AnimationPriority.Idle, true)
-	local wasOn = stanceOn[animator] == true
-	stanceOn[animator] = on
-	if not on then
-		track:Stop(STANCE_FADE)
+	local set = weaponId and Swings[weaponId]
+	local id = if weaponId then (set and set.stance or Animations.Combat.stance) else nil
+	local before = stanceOn[animator]
+	if before and before ~= id then
+		getTrack(animator, before, Enum.AnimationPriority.Idle, true):Stop(STANCE_FADE)
+	end
+	if not id then
+		stanceOn[animator] = nil
 		return
 	end
+	stanceOn[animator] = id
+	local track = getTrack(animator, id, Enum.AnimationPriority.Idle, true)
 	if not stanceWatched[animator] then
 		stanceWatched[animator] = true
 		animator.AnimationPlayed:Connect(function(played)
@@ -166,7 +171,7 @@ function SwordAnimations.setStance(character: Model, on: boolean)
 	end
 	-- Une piste en train de s'éteindre (fondu de Stop) compte encore comme « IsPlaying » :
 	-- si la garde vient d'être retirée, on la relance quand même.
-	if not (wasOn and track.IsPlaying) then
+	if not (before == id and track.IsPlaying) then
 		track:Play(STANCE_FADE)
 	end
 end

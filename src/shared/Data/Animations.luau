@@ -35,6 +35,16 @@ local Animations = {
 		stance = "rbxassetid://134530461721888", -- garde, épée en main ; avant : "rbxassetid://107788052334535" ; R6 : "rbxassetid://121339130297209"
 	},
 
+	-- T2b.16 : katana (tools/combo_katana_r15.py), 5 coups et pose de repos
+	Katana = {
+		slash1 = "rbxassetid://100500431244835", -- horizontale gauche -> droite
+		slash2 = "rbxassetid://132104062621735", -- montante bas droite -> haut gauche
+		slash3 = "rbxassetid://122876958288279", -- tombante haut gauche -> bas droite
+		slash4 = "rbxassetid://99430387786999", -- tombante haut droite -> bas gauche
+		slash5 = "rbxassetid://96987669676382", -- grande horizontale, pose tenue
+		stance = "rbxassetid://77886690368800", -- repos, katana en main
+	},
+
 	-- T2b.13 : combo à mains nues (réglages dans Data/Fists)
 	Fists = {
 		punch1 = "rbxassetid://130976232749701", -- direct du gauche

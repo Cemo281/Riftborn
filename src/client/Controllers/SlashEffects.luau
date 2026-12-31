@@ -13,6 +13,7 @@
 	3. Sol : bouffée de poussière qui part sur les côtés et onde qui s'élargit.
 	Le dernier coup du combo est plus grand ; pour le joueur lui-même, la caméra s'ouvre brièvement.
 	Une arme simple (look.rich = false dans Data/Swings) n'a qu'une traînée mate et la poussière du coup final.
+	Une arme très rapide (look.dark) a son propre croissant, qui « bugge » : voir SlashArc.
 	SwordAnimations appelle start() pendant la fenêtre de traînée de chaque coup.
 ]]
 
@@ -23,6 +24,7 @@ local TweenService = game:GetService("TweenService")
 
 local Swings = require(ReplicatedStorage.Shared.Data.Swings)
 local Vfx = require(ReplicatedStorage.Shared.Data.Vfx)
+local SlashArc = require(script.Parent.SlashArc)
 
 local SlashEffects = {}
 
@@ -435,6 +437,14 @@ function SlashEffects.start(character: Model, tool: Tool, duration: number, isFi
 		placeBand(blade, blade.glow, inner - GLOW_EXTRA * width / maxWidth, outer + GLOW_EXTRA * width / maxWidth)
 		local windIn = center + maxWidth / 2 + WIND_OFFSET * scale
 		placeBand(blade, blade.wind, windIn, windIn + WIND_WIDTH * scale * (0.3 + 0.7 * width / maxWidth))
+	end
+
+	if look.dark then
+		SlashArc.start(handle, blade.axis, center, maxWidth, scale, duration, look)
+		if isFinisher and character == Players.LocalPlayer.Character then
+			fovKick()
+		end
+		return
 	end
 
 	placeAll(0)

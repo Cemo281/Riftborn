@@ -284,7 +284,7 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Scripts : `Data/Swings` (nouveau : coups, élan, traînée, sons et aspect par arme), `SwordAnimations` (réécrit), `CombatController`, `SlashEffects`, `PackEffects`, `EffectsController`, `CombatService`, `Weapons`, `Types`
   - Fait (2026-12-30) : combo de 4 coups refait en R15 (`tools/combo_epee_r15.py`), validé par le développeur sur vidéo et publié ; premiers sons de synthèse (remplacés depuis) ; effets sobres (traînée mate, étincelles, poussière, choc au sol).
   - Les dégâts tombent quand la lame arrive (`delay`), plus au clic. Recul des coups 1 à 3 réduit (20 / 20 / 30 → 9 / 9 / 12) : avant, le coup 3 ne touchait pas.
-  - Katana et Lance prennent les coups, les sons et les effets de l'épée en attendant les leurs.
+  - La Lance prend les coups, les sons et les effets de l'épée en attendant les siens.
   - Testé en Play : 4 clics → 4 coups, dégâts 10 / 10 / 12 / 18, poings toujours en état, aucune erreur de script.
   - Modèle : asset 14625936515 choisi par le développeur, nettoyé par liste blanche (17 pièces gardées, 1 script supprimé), réduit à 67 % pour garder l'allonge de l'animation, soudé à un `Handle` invisible dans `ServerStorage.WeaponModels.Epee`. Pointe toujours au-dessus du sol pendant les 4 coups.
   - Retouche (retour du développeur : « le manche est trop petit ») : manche 0,63 → 1,6 stud, plus épais, garde sortie de la main ; pointe au même endroit, les 4 coups touchent toujours.
@@ -293,6 +293,13 @@ On copie les références au plus près (poses, placements, rythme), voir `docs/
   - Retouche des sons (retour du développeur : impact « trop métallique », souffles 3 et 4 trop longs) : plus aucun métal, souffles simples aux 4 coups.
   - Poids voulu par le développeur : épée classique, entre deux, ni lourde ni légère (une grosse épée lourde viendra plus tard, à part). Impact plus sec et moins grave en conséquence.
   - Lame affinée d'un quart (largeur et épaisseur), garde de 12 % ; longueur et manche inchangés. Testé en Play.
+
+- [x] **T2b.16 : Combo du katana**
+  - 5 coups R15 presque sur place (0,5 stud, 0,8 au dernier) et pose de repos (`tools/combo_katana_r15.py`).
+  - Frappe toutes les 0,3 s au lieu de 0,6, pour deux fois moins de dégâts de base : même puissance globale.
+  - Traînée rouge et noire qui « bugge » (`SlashArc`), souffle à chaque coup, son de taillade à l'impact (sans sang).
+  - Dans Studio seulement, le katana est ajouté dans le sac pour l'essayer (`STUDIO_WEAPONS`, CombatService).
+  - Reste : marche propre au katana (celle de l'épée en attendant), dash en coup spécial, deuxième coup spécial.
 
 - [ ] **T2b.8 : Validation du ressenti**
   - Scripts : réglages dans `Weapons`, `Animations` et les constantes des controllers

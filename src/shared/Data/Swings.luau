@@ -4,7 +4,7 @@
 
 	Coups d'arme vus par les clients : animation, élan, traînée, sons et effets, par arme (clé de Weapons)
 	et dans l'ordre du combo. Les dégâts et leur délai restent dans Weapons.
-	Instants en secondes depuis le début du clip ; ceux de l'épée sortent de tools/combo_epee_r15.py.
+	Instants en secondes depuis le début du clip ; ils sortent de tools/combo_epee_r15.py et tools/combo_katana_r15.py.
 ]]
 
 local Animations = require(script.Parent.Animations)
@@ -40,15 +40,24 @@ export type Look = {
 	cut: boolean, -- entaille nette sur la cible (sinon choc sourd : étincelles et poussière)
 	spark: Color3,
 	impact: { Clip }, -- joués ensemble quand le coup touche
+	impactRandom: boolean?, -- un seul son de `impact`, tiré au hasard, au lieu de tous
+	dark: Color3?, -- présent : traînée « buggée » de SlashArc, avec un bord de cette couleur sombre
 }
 
-export type WeaponSwings = { look: Look, hits: { Swing } }
+export type WeaponSwings = {
+	look: Look,
+	stance: string?, -- pose de repos arme en main (par défaut : Animations.Combat.stance)
+	hits: { Swing },
+}
 
 local function clip(id: number, volume: number, peak: number?, speed: number?): Clip
 	return { id = "rbxassetid://" .. id, volume = volume, peak = peak, speed = speed }
 end
 
 local STEP: Lunge = { distance = 1.4, delay = 0.117, duration = 0.117 }
+
+-- Katana : presque sur place, comme les poings.
+local SLIDE: Lunge = { distance = 0.5, delay = 0.05, duration = 0.117 }
 
 local Swings: { [string]: WeaponSwings } = {
 	-- Épée émoussée : épée classique, ni lourde ni légère ; simple, peu d'effets.
@@ -70,9 +79,25 @@ local Swings: { [string]: WeaponSwings } = {
 			},
 		},
 	},
+	-- Katana : léger et rapide, traînée rouge et noire qui « bugge ».
+	Katana = {
+		look = {
+			width = 2.6, center = -0.9, color = Color3.fromRGB(255, 20, 36), transparency = 0, lifetime = 0.17,
+			rich = false, cut = true, spark = Color3.fromRGB(255, 45, 55),
+			dark = Color3.fromRGB(8, 4, 8),
+			impact = { clip(9114485291, 1, 0.13), clip(9114483898, 1, 0.15), clip(9114485429, 1, 0.17) }, impactRandom = true, -- taillade
+		},
+		stance = Animations.Katana.stance,
+		hits = {
+			{ animation = Animations.Katana.slash1, length = 0.733, link = 0.433, trail = { 0.183, 0.3 }, lunge = { distance = 0.5, delay = 0.117, duration = 0.117 }, sound = clip(9126013644, 0.5, 0.15) },
+			{ animation = Animations.Katana.slash2, length = 0.733, link = 0.333, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(9119750447, 0.4, 0.11) },
+			{ animation = Animations.Katana.slash3, length = 0.633, link = 0.283, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(9126013382, 0.5, 0.13) },
+			{ animation = Animations.Katana.slash4, length = 0.683, link = 0.283, trail = { 0.117, 0.233 }, lunge = SLIDE, sound = clip(9119750131, 0.8, 0.09) },
+			{ animation = Animations.Katana.slash5, length = 0.867, link = 0.5, trail = { 0.117, 0.25 }, lunge = { distance = 0.8, delay = 0.05, duration = 0.133 }, sound = clip(9119750447, 0.45, 0.11, 0.85) },
+		},
+	},
 }
--- Pas encore de combo à elles : elles prennent celui de l'épée.
-Swings.Katana = Swings.Epee
+-- Pas encore de combo à elle : elle prend celui de l'épée.
 Swings.Lance = Swings.Epee
 
 return table.freeze(Swings)

@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -38,6 +39,8 @@ local combos: { [Player]: ComboState } = {}
 
 -- Arme donnée à chaque apparition (en M4 : l'arme équipée dans la sauvegarde).
 local STARTING_WEAPON = "Epee"
+-- Armes en plus dans le sac, seulement dans Studio : pour les essayer avant de pouvoir les obtenir en jeu.
+local STUDIO_WEAPONS = { "Katana" }
 
 local CombatService = {}
 
@@ -59,6 +62,11 @@ local function onCharacterAdded(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	local tool = giveWeapon(player, STARTING_WEAPON)
 	humanoid:EquipTool(tool) -- l'arme est directement en main
+	if RunService:IsStudio() then
+		for _, weaponId in STUDIO_WEAPONS do
+			giveWeapon(player, weaponId)
+		end
+	end
 end
 
 -- Renvoie les Humanoids touchés par une frappe de `range` studs devant le personnage.

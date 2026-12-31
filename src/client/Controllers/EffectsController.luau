@@ -46,6 +46,7 @@ local STAR_SIZE = 7
 local CUT_SIZE = 7
 local RING_SIZE = 8
 local FINISHER_SCALE = 1.35
+local FAST_SCALE = 0.45 -- arme très rapide (look.dark) : l'impact ne doit pas cacher la traînée
 
 -- Coup final : écran un peu plus clair pendant un instant
 local SCREEN_FLASH_BRIGHTNESS = 0.12
@@ -54,6 +55,7 @@ local SCREEN_FLASH_TIME = 0.12
 -- Son d'impact (son de base de Roblox, toujours disponible)
 local IMPACT_SOUND_ID = "rbxasset://sounds/impact_explosion_03.mp3"
 local IMPACT_VOLUME = 0.35
+local IMPACT_LEAD = 0.03 -- secondes gardées avant le plus fort du son (attaque naturelle)
 
 -- Un coup qui touche plusieurs ennemis envoie plusieurs DamageDealt la même image :
 -- l'arrêt sur image, le son et le tremblement ne se jouent qu'une fois par coup.
@@ -67,6 +69,7 @@ local dustEmitter: ParticleEmitter
 local flashEmitter: ParticleEmitter
 local starEmitter: ParticleEmitter
 local cutEmitter: ParticleEmitter
+local darkCutEmitter: ParticleEmitter
 local ringEmitter: ParticleEmitter
 local screenFlash: ColorCorrectionEffect
 local impactSound: Sound
@@ -132,12 +135,6 @@ local function createImpactEffects()
 
 	-- Éclair : lueur blanche qui gonfle et s'éteint très vite.
 	flashEmitter = newEmitter("Flash", Vfx.texture("glow"))
-	flashEmitter.Color = ColorSequence.new(COLORS.core)
-	flashEmitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1.5),
-		NumberSequenceKeypoint.new(0.3, 4.5),
-		NumberSequenceKeypoint.new(1, 5),
-	})
 	flashEmitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0),
 		NumberSequenceKeypoint.new(1, 1),
@@ -176,6 +173,13 @@ local function createImpactEffects()
 	})
 	cutEmitter.Lifetime = NumberRange.new(0.2)
 	cutEmitter.ZOffset = 2.5
+
+	-- Ombre de l'entaille (armes avec look.dark) : même forme, sombre, un peu plus grande et plus lente.
+	darkCutEmitter = newEmitter("DarkCut", Vfx.texture("slashArc"))
+	darkCutEmitter.LightEmission = 0
+	darkCutEmitter.Transparency = NumberSequence.new(0, 1)
+	darkCutEmitter.Lifetime = NumberRange.new(0.28)
+	darkCutEmitter.ZOffset = 2
 
 	-- Anneau : une onde face à la caméra qui s'élargit.
 	ringEmitter = newEmitter("Ring", Vfx.texture("ring"))
@@ -247,6 +251,15 @@ local function emitImpact(position: Vector3, isFinisher: boolean)
 	local sparks = if isFinisher then FINISHER_SPARK_COUNT else SPARK_COUNT
 	impactAttachment.WorldPosition = position + Vector3.new(0, IMPACT_HEIGHT, 0)
 	local scale = if isFinisher then FINISHER_SCALE else 1
+	if look and look.dark then
+		scale *= FAST_SCALE
+	end
+	local cutSize = CUT_SIZE * (if look and look.dark then scale else 1)
+	cutEmitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, cutSize * 0.6),
+		NumberSequenceKeypoint.new(0.3, cutSize),
+		NumberSequenceKeypoint.new(1, cutSize * 1.15),
+	})
 	if look and not look.cut then
 		-- Arme émoussée : elle cogne, elle ne tranche pas. Moitié moins d'étincelles, et de la poussière.
 		sparkEmitter.Color = ColorSequence.new(spark)
@@ -259,17 +272,38 @@ local function emitImpact(position: Vector3, isFinisher: boolean)
 	end
 	sparkEmitter.Color = ColorSequence.new(COLORS.core, spark)
 	sparkEmitter:Emit(sparks)
+	local tint = if look and look.dark
+		then ColorSequence.new(look.color)
+		else ColorSequence.new(COLORS.core, if look then look.spark else COLORS.glow)
+	local flashScale = if look and look.dark then scale else 1
+	flashEmitter.Color = ColorSequence.new(if look and look.dark then look.color else COLORS.core)
+	flashEmitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.5 * flashScale),
+		NumberSequenceKeypoint.new(0.3, 4.5 * flashScale),
+		NumberSequenceKeypoint.new(1, 5 * flashScale),
+	})
 	flashEmitter:Emit(1)
+	starEmitter.Color = tint
+	cutEmitter.Color = tint
+	ringEmitter.Color = ColorSequence.new(spark)
 	starEmitter.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 3 * scale),
 		NumberSequenceKeypoint.new(1, STAR_SIZE * scale),
 	})
 	starEmitter:Emit(1)
-	ringEmitter:Emit(if isFinisher then 2 else 1)
+	if isFinisher or not (look and look.dark) then
+		ringEmitter:Emit(if isFinisher then 2 else 1)
+	end
 	-- Entaille en diagonale (sens au hasard) ; au coup final, une deuxième qui la croise.
 	local angle = (if math.random() < 0.5 then 1 else -1) * math.random(25, 55)
 	cutEmitter.Rotation = NumberRange.new(angle)
 	cutEmitter:Emit(1)
+	if look and look.dark then
+		darkCutEmitter.Size = NumberSequence.new(cutSize * 0.8, cutSize * 1.4)
+		darkCutEmitter.Color = ColorSequence.new(look.dark)
+		darkCutEmitter.Rotation = NumberRange.new(angle + 8)
+		darkCutEmitter:Emit(1)
+	end
 	if isFinisher then
 		cutEmitter.Rotation = NumberRange.new(angle + 180 - 2 * angle)
 		cutEmitter:Emit(1)
@@ -314,10 +348,17 @@ local function playImpactSound(isFinisher: boolean)
 		SoundService:PlayLocalSound(impactSound)
 		return
 	end
-	for _, clip in look.impact do
+	local clips = if look.impactRandom then { look.impact[math.random(#look.impact)] } else look.impact
+	for _, clip in clips do
 		local sound = weaponSounds[clip.id]
 		sound.PlaybackSpeed = (clip.speed or 1) * (if isFinisher then 0.92 else 1) + variation
-		SoundService:PlayLocalSound(sound)
+		if clip.peak then
+			-- Le coup a déjà touché : on saute le silence du début pour entendre le choc tout de suite.
+			sound:Play()
+			sound.TimePosition = math.max(clip.peak - IMPACT_LEAD, 0)
+		else
+			SoundService:PlayLocalSound(sound)
+		end
 	end
 end
 

@@ -150,11 +150,12 @@ end
 
 -- Garde : tant qu'une arme est en main (rangée dans le personnage).
 local function updateStance(character: Model)
-	local armed = false
+	local armed: string? = nil
 	for _, child in character:GetChildren() do
 		if isWeapon(child) then
-			armed = true
-			SwordAnimations.prepare(character, child:GetAttribute("WeaponId") :: string)
+			local weaponId = child:GetAttribute("WeaponId") :: string
+			armed = weaponId
+			SwordAnimations.prepare(character, weaponId)
 		end
 	end
 	SwordAnimations.setStance(character, armed)
