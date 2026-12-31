@@ -102,3 +102,7 @@ Le ciel du Nexus était noir. Il devient un plafond de nuages éclairé par la v
 ## 2026-12-30 — On entre dans la déchetterie
 
 Les bâtiments du Nexus ne se visitaient pas. Le développeur veut entrer dans la déchetterie et vendre ses objets en parlant à un personnage : elle devient l'exception. L'entrée passe dans l'axe de la Grand-Rue, le comptoir au fond d'un hall ouvert, tenu par Kuzu. La fenêtre de vente dit qu'il n'y a encore rien à vendre, car le butin et l'inventaire n'existent pas.
+
+## 2026-12-31 — Une ville qui a vécu, sans être sale
+
+Le développeur trouvait la ville trop lisse, puis le premier essai de textures trop sale. Il a choisi la version dosée : usure légère, route inchangée depuis l'essai précédent, trottoirs réguliers, et des immeubles dont une partie garde sa couleur, une partie est foncée et le reste change.

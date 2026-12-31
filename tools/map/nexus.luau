@@ -4789,6 +4789,348 @@ assert(facadesVerifiees > 0, "Aucune façade de rue à vérifier")
 if ancien then ancien:Destroy() end
 nexus.Parent = workspace
 
+-- 12. Matières de la ville (T2c.29m) : textures photo CC0 posées en MaterialVariant, une ville qui a vécu sans être
+-- sale. Dernière étape : elle reconnaît les surfaces à leur couleur d'origine et lance des rayons sur le Nexus posé.
+-- Pour l'appliquer seule à un Nexus déjà construit : lancer ce bloc avec nexus, decor, CENTRE_POS, TEMOIN, hex et M définis.
+-- MATIERES:DEBUT
+do
+	assert(not nexus:GetAttribute("Matieres"), "Matières déjà posées")
+	local MaterialService = game:GetService("MaterialService")
+	-- base, studs par carreau, couleur, normale, rugosité. « R » = tournée de 90° pour les angles (cylindres couchés).
+	local MATIERES = {
+		Route = { M.Asphalt, 24, 109975058139325, 111630393249247, 136835019329302 },
+		Dalles = { M.Pavement, 12.8, 97938784554334, 136654877035069, 83941705719276 },
+		Crepi = { M.Plaster, 14, 129181722996168, 139974310550282 },
+		Carreaux = { M.CeramicTiles, 11, 100047371029610, 139211014060986, 94001229603269 },
+		CarreauxR = { M.CeramicTiles, 11, 78933024512124, 111017504339094 },
+		Brique = { M.Brick, 12, 130795494827562, 85031749481171 },
+		BriqueR = { M.Brick, 12, 91904059671492, 89882385896484 },
+		Beton = { M.Concrete, 18, 81384529003505, 79747317232813 },
+		BetonR = { M.Concrete, 18, 112671009374688, 71810219301687 },
+		Enduit = { M.Plaster, 15, 78911101963062, 137981283473607 },
+		EnduitR = { M.Plaster, 15, 72546620892448, 77098299778550 },
+	}
+	for nom, d in MATIERES do
+		local v = MaterialService:FindFirstChild("Ville_" .. nom) or Instance.new("MaterialVariant")
+		v.Name = "Ville_" .. nom
+		v.BaseMaterial = d[1]
+		v.StudsPerTile = d[2]
+		v.ColorMap = "rbxassetid://" .. d[3]
+		v.NormalMap = "rbxassetid://" .. d[4]
+		v.RoughnessMap = if d[5] then "rbxassetid://" .. d[5] else ""
+		v.Parent = MaterialService
+	end
+	local function poser(p: BasePart, nom: string, couleur: Color3)
+		p.Material = MATIERES[nom][1]
+		p.MaterialVariant = "Ville_" .. nom
+		p.Color = couleur
+		p.Reflectance = 0
+	end
+	local function decorSeul(p: BasePart)
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+	end
+	local BLANC_PUR = Color3.new(1, 1, 1)
+	local function plan(p: Vector3): Vector2
+		return Vector2.new(p.X - CENTRE_POS.X, p.Z - CENTRE_POS.Z)
+	end
+
+	-- Sol : route, dalles sur les bandes droites, crépi (sans sens visible) sur les triangles.
+	local virages = {} -- triangles de trottoir autour de la place : ils reçoivent des joints courbes
+	for _, p in decor.Rues:GetDescendants() do
+		if not p:IsA("BasePart") then
+			continue
+		end
+		local origine = p.Color:ToHex()
+		if origine == "444a5a" then
+			poser(p, "Route", BLANC_PUR)
+		elseif p.Material == M.Pavement then
+			if p:IsA("WedgePart") or p.Name == "Ilot" then
+				if p:IsA("WedgePart") and origine == "8a909c" and plan(p.Position).Magnitude < 46 then
+					table.insert(virages, p)
+				end
+				poser(p, "Crepi", hex("B4B2AE"))
+			else
+				poser(p, "Dalles", BLANC_PUR)
+			end
+		elseif p.Name == "Sol" then
+			poser(p, "Crepi", hex("8E8E92"))
+		elseif origine == "b9bec8" then
+			poser(p, "Crepi", hex("D2D3D4"))
+		elseif p:FindFirstAncestor("Marquage") and p.Material == M.SmoothPlastic then
+			poser(p, "Beton", BLANC_PUR)
+		end
+	end
+	-- les flaques plates cachaient la texture de la route
+	for _, p in nexus:GetDescendants() do
+		if p.Name == "Flaque" and p:IsA("BasePart") then
+			p.Transparency = 1
+		end
+	end
+
+	-- Joints des virages : rangs concentriques décalés d'une demi-dalle, coupés au bord des triangles.
+	local joints = Instance.new("Folder")
+	joints.Name = "JointsTrottoir"
+	local surVirage = RaycastParams.new()
+	surVirage.FilterType = Enum.RaycastFilterType.Include
+	surVirage.FilterDescendantsInstances = virages
+	local function cercle(rayon: number, a: number): Vector3
+		return CENTRE_POS + Vector3.new(math.cos(a) * rayon, 0, math.sin(a) * rayon)
+	end
+	local function joint(a: Vector3, b: Vector3)
+		local N = 16
+		local debut
+		local function trace(i, j)
+			if j - i < 2 then
+				return
+			end
+			local p0, p1 = a:Lerp(b, i / N), a:Lerp(b, j / N)
+			local p = Instance.new("Part")
+			decorSeul(p)
+			p.Name = "Joint"
+			p.Material = M.Concrete
+			p.Color = hex("4E4D4C")
+			p.Size = Vector3.new(0.07, 0.02, (p1 - p0).Magnitude)
+			p.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
+			p.Parent = joints
+		end
+		for i = 0, N do
+			local o = a:Lerp(b, math.clamp(i / N, 0.01, 0.99)) + Vector3.new(0, 3, 0)
+			local dessus = workspace:Raycast(o, Vector3.new(0, -5, 0), surVirage) ~= nil
+			if dessus and not debut then
+				debut = i
+			elseif not dessus and debut then
+				trace(debut, i - 1)
+				debut = nil
+			end
+		end
+		if debut then
+			trace(debut, N)
+		end
+	end
+	local R0, R1, DIVISIONS = 31.3, 37.95, 104
+	local rang, pas = (R1 - R0) / 3, 2 * math.pi / DIVISIONS
+	for k = -1, 5 do
+		local r0, r1 = R0 + k * rang, R0 + (k + 1) * rang
+		for i = 0, DIVISIONS - 1 do
+			local a = (i + (k % 2) / 2) * pas
+			joint(cercle(r0, a), cercle(r1, a))
+			joint(cercle(r1, i * pas), cercle(r1, (i + 1) * pas))
+		end
+	end
+	joints.Parent = decor.Rues
+
+	-- Immeubles : un tiers garde sa couleur, un quart est foncé, le reste en change ; deux voisins ne se répètent pas.
+	local immeubles, centres = {}, {}
+	for _, m in decor.Ville:GetChildren() do
+		if m.Name == "Immeuble" then
+			for _, p in m:GetChildren() do
+				if p.Name == "Corps" and p:IsA("Part") then -- le mur porteur, pas une pièce du kit du même nom
+					centres[m] = p.Position
+					table.insert(immeubles, m)
+					break
+				end
+			end
+		end
+	end
+	table.sort(immeubles, function(a, b)
+		local p, q = centres[a], centres[b]
+		return p.X * 1000 + p.Z < q.X * 1000 + q.Z
+	end)
+	local MURS = { "Carreaux", "Beton", "Crepi" }
+	local FONCES = { "66759A", "8C817A", "7A6C86" }
+	local CHANGES = {
+		{ "Crepi", "DDB48A" }, { "Carreaux", "EFE3C8" }, { "Brique", "C98A70" }, { "Crepi", "8A5A80" },
+		{ "Carreaux", "3F8088" }, { "Crepi", "959C6C" }, { "Crepi", "D9A79C" }, { "Brique", "7F98B5" },
+		{ "Crepi", "CDB377" }, { "Carreaux", "B86F69" }, { "Enduit", "D8B48C" }, { "Enduit", "A8BCA8" },
+	}
+	-- Immeubles des vues validées par le développeur (essai E) : { x, z (repère Nexus), famille, numéro }. Le reste est tiré.
+	local IMPOSES = {
+		{ -56.9, -45.8, 3, 10 }, { -48.9, -31.9, 1, 1 }, { 3.2, -70.5, 3, 7 }, { 17.7, -76.0, 2, 1 },
+		{ 21.4, -47.0, 1, 3 }, { 51.4, -49.4, 1, 1 }, { 37.0, -34.6, 3, 4 }, { 64.9, -16.1, 3, 3 },
+		{ 67.8, -58.9, 3, 11 }, { 50.6, 9.6, 2, 2 }, { 72.3, 30.7, 3, 9 }, { -9.7, 59.1, 1, 3 },
+		{ 6.3, 67.6, 2, 2 }, { 84.9, 55.7, 1, 1 }, { 34.2, 142.9, 2, 3 }, { 61.0, 149.4, 3, 5 },
+		{ -84.2, -10.2, 3, 5 }, { -47.0, -14.6, 1, 2 }, { -98.9, -29.6, 2, 2 }, { -85.2, 50.8, 1, 3 },
+		{ -42.0, 28.7, 3, 6 }, { -23.0, 41.4, 2, 3 }, { -60.6, 35.2, 2, 3 }, { 121.6, 67.2, 2, 2 },
+		{ -32.4, -124.5, 1, 1 },
+	}
+	local tirage = Random.new(11)
+	local faits, compte = {}, { 0, 0, 0 }
+	local imposes = {}
+	for _, v in IMPOSES do
+		for _, m in immeubles do
+			if (plan(centres[m]) - Vector2.new(v[1], v[2])).Magnitude < 1 then
+				imposes[m] = { v[3], v[4] }
+				table.insert(faits, { centres[m], v[3], v[4] }) -- d'abord eux : leurs voisins les évitent
+			end
+		end
+	end
+	assert(TEMOIN or #faits == #IMPOSES, "Immeuble imposé introuvable")
+	for _, m in immeubles do
+		local c = centres[m]
+		local voisins = {}
+		for _, f in faits do
+			local d = (f[1] - c).Magnitude
+			if d < 55 then
+				table.insert(voisins, { d, f[2], f[3] })
+			end
+		end
+		table.sort(voisins, function(a, b)
+			return a[1] < b[1]
+		end)
+		local choix, meilleur = imposes[m], nil
+		for _ = 1, if choix then 0 else 12 do
+			local x = tirage:NextNumber()
+			local famille = if x < 0.36 then 1 elseif x < 0.62 then 2 else 3 -- gardé, foncé, changé
+			local i = if famille == 3 then tirage:NextInteger(1, #CHANGES) else tirage:NextInteger(1, 3)
+			local note = tirage:NextNumber() * 0.1
+			for j, v in voisins do
+				if j > 5 then
+					break
+				end
+				if v[2] == famille then
+					note -= if famille == 3 then 0.35 else 0.7
+					if v[3] == i then
+						note -= if famille == 3 then 3 else 0.5
+					end
+				end
+			end
+			if not meilleur or note > meilleur then
+				choix, meilleur = { famille, i }, note
+			end
+		end
+		local famille, i = choix[1], choix[2]
+		if not imposes[m] then
+			table.insert(faits, { c, famille, i })
+		end
+		compte[famille] += 1
+		local matiere = if famille == 3 then CHANGES[i][1] else MURS[i]
+		local function teinte(p: BasePart): Color3
+			if famille == 3 then
+				return hex(CHANGES[i][2])
+			elseif famille == 2 then
+				return hex(FONCES[i])
+			end
+			return p.Color:Lerp(BLANC_PUR, 0.12)
+		end
+		for _, p in m:GetChildren() do
+			if p:IsA("MeshPart") then
+				if p.Name == "Corps" then
+					if p.Position.Y < CENTRE_POS.Y + 12 then
+						poser(p, "Beton", hex(if famille == 2 then "7C7A7C" else "B8B6B2")) -- socle
+					else
+						poser(p, matiere, teinte(p))
+					end
+				end
+			elseif p:IsA("BasePart") and (p.Name == "Corps" or p.Name == "Angle" or p.Name == "Part") and (p.Material == M.SmoothPlastic or p.Material == M.Glass) then
+				poser(p, if p.Name == "Angle" and matiere ~= "Crepi" then matiere .. "R" else matiere, teinte(p))
+			end
+		end
+	end
+	for _, m in decor.Ville:GetChildren() do
+		if m.Name:sub(1, 9) == "TourHaute" and m:FindFirstChild("Corps") then
+			poser(m.Corps, "Beton", hex("20223C"))
+		end
+	end
+
+	-- Murs nus au bord des rues : quelques tuyaux de descente, climatiseurs et affiches.
+	local FACADE = game:GetService("ServerStorage").DecorModels.Nexus.Kit.Facade
+	local AFFICHES = { 111210528040886, 123215795661073, 126219217886022 }
+	local facades = Instance.new("Folder")
+	facades.Name = "FacadesVecues"
+	local corps = {}
+	for _, m in immeubles do
+		for _, p in m:GetChildren() do
+			if p:IsA("Part") and (p.Name == "Corps" or p.Name == "Part") and p.Size.Y > 15 then
+				table.insert(corps, p)
+			end
+		end
+	end
+	local surMur = RaycastParams.new()
+	surMur.FilterType = Enum.RaycastFilterType.Include
+	surMur.FilterDescendantsInstances = corps
+	local tirageFacade = Random.new(7)
+	local vus = {}
+	local function equiper(nom: string, cf: CFrame, echelle: number)
+		local piece = FACADE[nom]:Clone()
+		piece:ScaleTo(echelle)
+		piece:PivotTo(cf)
+		for _, p in piece:GetDescendants() do
+			if p:IsA("BasePart") then
+				decorSeul(p)
+			end
+		end
+		piece.Parent = facades
+	end
+	local function mur(origine: Vector3, direction: Vector3)
+		local touche = workspace:Raycast(origine, direction * 45, surMur)
+		if not touche or math.abs(touche.Normal.Y) > 0.1 then
+			return
+		end
+		local q = touche.Position
+		for _, v in vus do
+			if (v - q).Magnitude < 8 then
+				return
+			end
+		end
+		table.insert(vus, q)
+		for _, p in touche.Instance.Parent:GetChildren() do
+			if p:IsA("MeshPart") and (plan(p.Position) - plan(q)).Magnitude < 4.5 then
+				return -- façade déjà habillée par le kit
+			end
+		end
+		local haut = touche.Instance.Position.Y + touche.Instance.Size.Y / 2 - CENTRE_POS.Y
+		local pied = Vector3.new(q.X, CENTRE_POS.Y, q.Z)
+		local base = CFrame.lookAt(pied, pied + touche.Normal) * CFrame.new(0, 0, -0.02)
+		if tirageFacade:NextNumber() < 0.35 then
+			for y = 0, haut - 6, 9 do
+				equiper("Tuyau", base * CFrame.new(0, y, 0), 1.5)
+			end
+		end
+		for e = 1, math.floor((haut - 12) / 9.5 + 0.01) do
+			if tirageFacade:NextNumber() < 0.35 then
+				equiper("Clim", base * CFrame.new(2.6, 12 + (e - 1) * 9.5 + 1.7, 0), 1.9)
+			end
+		end
+		if tirageFacade:NextNumber() < 0.4 then
+			for k = 1, tirageFacade:NextInteger(1, 2) do
+				local p = Instance.new("Part")
+				decorSeul(p)
+				p.Name = "Affiche"
+				p.Transparency = 1
+				p.Size = Vector3.new(2.3, 3.4, 0.05)
+				p.CFrame = base * CFrame.new(-1 + k * 2.5, 4.7, -0.03)
+				local d = Instance.new("Decal")
+				d.Face = Enum.NormalId.Front
+				d.Texture = "rbxassetid://" .. AFFICHES[tirageFacade:NextInteger(1, 3)]
+				d.Color3 = Color3.new(0.8, 0.8, 0.82)
+				d.Parent = p
+				p.Parent = facades
+			end
+		end
+	end
+	for _, p in decor.Rues.Chaussees:GetChildren() do
+		if p.Name == "Trottoir" and p:IsA("Part") then
+			local enX = p.Size.X > p.Size.Z
+			local L = math.max(p.Size.X, p.Size.Z)
+			local direction = if enX then p.CFrame.LookVector else p.CFrame.RightVector
+			for t = -L / 2, L / 2, 5 do
+				local o = p.CFrame * (if enX then Vector3.new(t, 6, 0) else Vector3.new(0, 6, t))
+				mur(o, direction)
+				mur(o, -direction)
+			end
+		end
+	end
+	for i = 0, 71 do
+		local a = i / 72 * 2 * math.pi
+		mur(cercle(26, a) + Vector3.new(0, 5, 0), Vector3.new(math.cos(a), 0, math.sin(a)))
+	end
+	facades.Parent = decor.Ville
+
+	nexus:SetAttribute("Matieres", ("%d gardés, %d foncés, %d changés, %d joints, %d pièces de façade"):format(compte[1], compte[2], compte[3], #joints:GetChildren(), #facades:GetChildren()))
+end
+-- MATIERES:FIN
+
 local n = 0
 for _, d in nexus:GetDescendants() do
 	if d:IsA("BasePart") then

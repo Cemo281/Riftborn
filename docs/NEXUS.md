@@ -203,6 +203,13 @@ Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `doc
 > - **Kuzu** : corps R6 invisible habillé par les pièces Blender, tag `Vendeur`, animé par `Controllers/VendeurController` (repos, tête vers le joueur, dialogue). `StationController` ouvre la fenêtre Vendre.
 > - **Captures** : `Riftborn-references\visuels\dechetterie\captures_v2\` et `captures_v3\`.
 
+> **Matières de la ville (T2c.29m, 2026-12-31)** — `nexus.luau` section 12, dernière étape de la construction.
+> - **MaterialVariant `Ville_*`** dans MaterialService (sources CC0 Poly Haven) : Route, Dalles, Crepi, Carreaux, Brique, Beton, Enduit ; la version « R » est tournée de 90° pour les angles en cylindre couché.
+> - **Sol** : dalles sur les bandes droites, crépi sans sens visible sur les triangles, joints courbes autour de la place (`Rues.JointsTrottoir`). Les flaques plates sont masquées.
+> - **Immeubles** : gardé, foncé ou changé, sans répéter le voisin. `IMPOSES` fixe ceux des vues validées par le développeur ; les autres sont tirés.
+> - **Façades** : `Ville.FacadesVecues` (tuyaux, climatiseurs, affiches) sur les murs nus au bord des rues.
+> - **Piège** : dans un immeuble, plusieurs pièces s'appellent `Corps` ; le mur porteur est la seule qui soit une `Part`.
+
 - Cour de 50 × 40 entourée de grilles et de tôles.
 - **Tas de ferraille** : débris de combat (plaques, tuyaux, morceaux d'armes cassées, carcasses de machines), avec quelques pièces néon cassées qui clignotent.
 - **Broyeur** : grande trémie, 2 rouleaux dentés qui **tournent**, lumière violette dans la fente.
