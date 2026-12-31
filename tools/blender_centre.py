@@ -31,6 +31,15 @@ MATIERES = {
     "Fresque1": ("3D3478", "Plaster", 0), "Fresque2": ("2B2658", "Plaster", 0), "Fresque3": ("17163A", "Plaster", 0), "Soleil": ("D8894A", "Plaster", 0),
     "Sol2": ("41455A", "Concrete", 0), "Acier": ("98A2B4", "Metal", 0), "Acier2": ("4C566C", "DiamondPlate", 0), "Cuivre": ("B0703E", "Metal", 0), "Robot": ("D07A2C", "SmoothPlastic", 0), "Ecran": ("151033", "Neon", 0.8),
 }
+MATIERES.update(Parquet=("A86C3E", "WoodPlanks", 0), Bois2H=MATIERES["Bois2"])
+# matière -> (texture de tools/textures_centre.py, studs par carreau, métal) ; dans Studio : MaterialVariant « Centre_<texture> »
+IMAGES = r"C:\Users\alice\Documents\Roblox\Riftborn-uploads\images\centre"
+TEXTURES = {"Bois": ("Lambris", 11, 0), "Parquet": ("Parquet", 12, 0), "Bois2": ("Poutre", 5, 0), "Bois2H": ("PoutreH", 5, 0),
+    "Beton": ("Beton", 10, 0), "Beton2": ("Banche", 12, 0), "Sol": ("SolPoli", 20, 0), "Sol2": ("SolPoli", 20, 0), "Crepi": ("Enduit", 8, 0),
+    "Fresque1": ("Enduit", 8, 0), "Fresque2": ("Enduit", 8, 0), "Fresque3": ("Enduit", 8, 0), "Soleil": ("Enduit", 8, 0),
+    "Acier": ("Acier", 5, .7), "Alu": ("Acier", 5, .6), "Cuivre": ("Acier", 5, .75), "Or": ("Acier", 5, .75), "Acier2": ("Hexa", 5, .6),
+    "Tatami": ("Tatami", 5, 0), "Tapis": ("Tapis", 10, 0), "Banniere": ("Soie", 4, 0), "Banniere2": ("Soie", 4, 0), "Rouleau": ("Washi", 8, 0),
+    "Pierre": ("Granit", 5, 0), "Gravier": ("Gravier", 6, 0), "Cuir": ("Cuir", 3, 0), "Feuille": ("Feuillage", 5, 0), "Feuille2": ("Feuillage", 5, 0)}
 ANCRES = {  # x, y, z (Blender)
     "Ancre_Ecran": (0, -1.7, 45), "Ancre_Records": (0, 176.2, 26), "Ancre_Arene": (0, 93, 1.2), "Ancre_Borne": (20, 31, 0),
     **{f"Ancre_Box{i+1}": (62, 20.5 + 15 * i, 0.4) for i in range(10)},
@@ -82,27 +91,17 @@ def materiau(nom):
         s.inputs["Base Color"].default_value = _lin(h)
         s.inputs["Roughness"].default_value = {"Glass": 0.1, "Metal": 0.32, "DiamondPlate": 0.45}.get(kind, 0.75)
         s.inputs["Metallic"].default_value = 0.6 if kind in ("Metal", "DiamondPlate") else 0.0
-        # aperçu du grain des matières Roblox (la matière elle-même est posée dans Studio)
-        if kind in ("Concrete", "Plaster", "WoodPlanks", "Wood", "Fabric"):
-            tc = nt.nodes.new("ShaderNodeTexCoord")
-            mix = nt.nodes.new("ShaderNodeMixRGB")
-            mix.blend_type = "MULTIPLY"
-            mix.inputs[0].default_value = 0.22 if kind in ("WoodPlanks", "Wood") else 0.5
-            mix.inputs[1].default_value = _lin(h)
-            if kind in ("WoodPlanks", "Wood"):
-                t = nt.nodes.new("ShaderNodeTexWave")
-                t.inputs["Scale"].default_value, t.inputs["Distortion"].default_value = 0.35, 2.5
-            else:
-                t = nt.nodes.new("ShaderNodeTexNoise")
-                t.inputs["Scale"].default_value = {"Fabric": 1.6}.get(kind, 0.12)
-                t.inputs["Detail"].default_value = 9
-            r = nt.nodes.new("ShaderNodeValToRGB")
-            r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = 0.3, 0.7
-            r.color_ramp.elements[0].color = (0.35, 0.35, 0.35, 1)
-            nt.links.new(tc.outputs["Object"], t.inputs["Vector"])
-            nt.links.new(t.outputs[0], r.inputs[0])
-            nt.links.new(r.outputs[0], mix.inputs[2])
-            nt.links.new(mix.outputs[0], s.inputs["Base Color"])
+        if nom in ("Laque", "Robot"): s.inputs["Roughness"].default_value = .22
+        if nom in TEXTURES:                                  # projection par boîte en studs, comme les matières de Roblox
+            tex, studs, metal = TEXTURES[nom]; s.inputs["Metallic"].default_value = metal
+            tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / studs,) * 3
+            nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]); im = {}
+            for k in "crh":
+                t = im[k] = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(os.path.join(IMAGES, f"{tex}_{k}.png"), check_existing=True); t.image.reload()
+                t.image.colorspace_settings.name = "sRGB" if k == "c" else "Non-Color"; t.projection = "BOX"; t.projection_blend = .05; nt.links.new(mp.outputs[0], t.inputs[0])
+            mix = nt.nodes.new("ShaderNodeMixRGB"); mix.blend_type = "MULTIPLY"; mix.inputs[0].default_value = 1; mix.inputs[1].default_value = tuple(min(1, 1.35 * v) for v in _lin(h)[:3]) + (1,)
+            nt.links.new(im["c"].outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], s.inputs["Base Color"]); nt.links.new(im["r"].outputs[0], s.inputs["Roughness"])
+            bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .5; bp.inputs["Distance"].default_value = .06; nt.links.new(im["h"].outputs[0], bp.inputs["Height"]); nt.links.new(bp.outputs[0], s.inputs["Normal"])
     nt.links.new(s.outputs[0], out.inputs["Surface"])
     return m
 
@@ -127,7 +126,9 @@ class T(G):
     def fr(s, m, x0, x1, z0, z1, y=0.0, n=AV): s.face(m, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], n)
     def co(s, m, x, y0, y1, z0, z1, n): s.face(m, [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)], n)
     def hz(s, m, x0, x1, y0, y1, z, n=HT): s.face(m, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], n)
-    def b(s, m, x0, x1, y0, y1, z0, z1, sans=()): s.boite(m, x0, x1, y0, y1, z0, z1, sans)
+    def b(s, m, x0, x1, y0, y1, z0, z1, sans=()):
+        if max(abs(x1 - x0), abs(y1 - y0)) > abs(z1 - z0): m = {"Bois": "Parquet", "Bois2": "Bois2H"}.get(m, m)   # fil du bois dans le sens de la pièce
+        s.boite(m, x0, x1, y0, y1, z0, z1, sans)
 
 
 def silhouette(g, x, z, y, k=1.0, s=1):
@@ -249,7 +250,7 @@ def hall():
     # ---- arène centrale : plancher de bois, anneau, trois gradins au fond
     A = angs(0, 2 * PI, 40)
     g.arc("Beton", (0, CY), 26, 0, .8, A); g.arc("Violet", (0, CY), 26.05, .8, 1.05, A); g.arc("Beton", (0, CY), 26, 1.05, 1.2, A)
-    g.anneau("Beton", (0, CY), 23.6, 26, 1.2, A); g.anneau("Bois", (0, CY), 0, 23.6, 1.2, A)
+    g.anneau("Beton", (0, CY), 23.6, 26, 1.2, A); g.anneau("Parquet", (0, CY), 0, 23.6, 1.2, A)
     g.anneau("Violet", (0, CY), 23.4, 23.8, 1.24, A); g.anneau("Blanc", (0, CY), 7.8, 8.05, 1.24, angs(0, 2 * PI, 28))
     AG = angs(math.radians(48), math.radians(132), 14)
     for k in range(3):
@@ -257,7 +258,7 @@ def hall():
         for a, b in zip(AG, AG[1:]):
             m = (a + b) / 2; P = lambda r, t, z: (r * math.cos(t), CY + r * math.sin(t), z)
             g.face("Beton", [P(r0, a, h - 1.6), P(r0, b, h - 1.6), P(r0, b, h), P(r0, a, h)], (-math.cos(m), -math.sin(m), 0))
-        g.anneau("Bois", (0, CY), r0, r0 + 3.4, h, AG); g.anneau("Violet", (0, CY), r0, r0 + .2, h + .03, AG)
+        g.anneau("Parquet", (0, CY), r0, r0 + 3.4, h, AG); g.anneau("Violet", (0, CY), r0, r0 + .2, h + .03, AG)
     g.arc("Beton2", (0, CY), 40.7, 0, 4.8, AG)
     for t in (AG[0], AG[-1]):
         d = (math.sin(t), -math.cos(t), 0) if t < PI / 2 else (-math.sin(t), math.cos(t), 0)
@@ -429,7 +430,7 @@ def deco():
     for a, b in zip(A, A[1:]):
         w = u * math.cos((a + b) / 2) + Vector((0, 0, 1)) * math.sin((a + b) / 2)
         for (r0, d0), (r1, d1), m in (((4.4, -3), (5.2, -1), "Laque"), ((5.2, -1), (5.2, 1), "Laque"), ((5.2, 1), (4.4, 3), "Laque"), ((4.6, 2.5), (4.6, 3), "Or")): g.face(m, [P(r0, a, d0), P(r0, b, d0), P(r1, b, d1), P(r1, a, d1)], w)
-    for d, n in ((3.02, n1), (-3.02, -n1)): g.face("Gravier", [P(4.5, t, d) for t in A[:-1]], n)
+    for d, n in ((3.02, n1), (-3.02, -n1)): g.face("Rouleau", [P(4.5, t, d) for t in A[:-1]], n)
     for k in range(3): t = PI / 2 + 2 * PI * k / 3; g.face("Violet", [P(1.7, t, 3.06), P(1.1, t + .9, 3.06), P(.3, t + .5, 3.06)], n1)
     for d in (-2, 2):
         for e in (-1, 1): p = c + n1 * d; g.tube("Bois2", p + u * e * 5.5 + Vector((0, 0, -7)), p + u * e * 3.4 + Vector((0, 0, -3)), .5, 4)
@@ -457,15 +458,11 @@ def deco():
             for b_ in range(3): g.b(("Laque", "LED", "Or", "Vert")[(a + b_ + i) % 4], x + .5 + .6 * a, x + .85 + .6 * a, y + 2.84, y + 2.95, 3.5 + 1.3 * b_, 4.4 + 1.3 * b_, sans=("avant",))
     # ---- sol : dalle sombre autour de l'arène, joints, trois lignes de couleur qui mènent aux zones, lames du plancher
     g.anneau("Acier2", (0, CY), 26, 30.2, .03, angs(0, 2 * PI, 40)); g.anneau("LED", (0, CY), 30.2, 30.45, .05, angs(0, 2 * PI, 40))
-    for y in range(22, 158, 17): g.hz("Sol2", -36, 45, y, y + .14, .015)
-    for x in (-34, -17, 17, 34): g.hz("Sol2", x, x + .14, 10, 157, .015)
     def ligne(m, *pts):
         for (a, b), (c_, d) in zip(pts, pts[1:]):
             if a == c_: g.hz(m, a - .3, a + .3, min(b, d) - .3, max(b, d) + .3, .055)
             else: g.hz(m, min(a, c_) - .3, max(a, c_) + .3, b - .3, b + .3, .055)
     ligne("LED", (11, 12), (11, 36), (39, 36), (39, 156)); ligne("Ambre", (-11, 12), (-11, 36), (-35, 36), (-35, 150)); ligne("Vert", (-12.2, 12), (-12.2, 34.6), (-33.8, 34.6), (-33.8, 157))
-    for k in range(-9, 10):
-        d = 2.45 * k; l = math.sqrt(23.3 ** 2 - d * d); g.hz("Bois2", -l, l, CY + d - .05, CY + d + .05, 1.215)
     return g
 
 
