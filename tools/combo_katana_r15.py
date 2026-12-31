@@ -16,8 +16,8 @@ import numpy as np
 from anim_arme_r15 import controle, coup, ecrire, unit, vec
 
 POINTE = 4.4  # main -> pointe (katana réduit à 78 % dans le jeu)
-EPAULES = (.3, 0, .4, 0)  # pendant les coups : droite rentrée, droite avancée, gauche rentrée, gauche avancée (studs)
-EPAULES_REPOS = (.38, -.27, .4, -.08)  # au repos, l'épaule du katana recule : le bras disparaît derrière le buste vu de face
+EPAULES = (.3, 0, .2, 0)  # pendant les coups : droite rentrée, droite avancée, gauche rentrée, gauche avancée (studs)
+EPAULES_REPOS = (.38, -.27, .2, -.08)  # au repos, l'épaule du katana recule : le bras disparaît derrière le buste vu de face
 POIGNET = 16  # pendant les coups, la main reste presque dans l'axe du bras (degrés)
 LIEN = 17
 LIENS = {"KatanaV5_1": 26, "KatanaV5_2": 20}
