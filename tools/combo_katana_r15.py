@@ -1,7 +1,7 @@
 """Combo simple du katana (R15, 5 coups) et sa pose de repos, relevés image par image sur la vidéo de référence
 du développeur (combo classique, 4,9 à 6,6 s, 30 i/s). Sur place : 0,5 stud par coup.
 
-Bras et jambes d'un seul bloc, jamais pliés, épaules rentrées dans le buste (ENTREE), comme sur la vidéo.
+Bras et jambes d'un seul bloc, jamais pliés, épaules rentrées dans le buste (EPAULES), comme sur la vidéo.
 1 horizontale gauche -> droite, 2 montante bas droite -> haut gauche, 3 la lame tourne derrière la tête puis tombe
 haut gauche -> bas droite, 4 moulinet puis tombante haut droite -> bas gauche, 5 grande horizontale gauche -> droite,
 pose tenue. Contacts de la référence : 0 / 0,37 / 0,70 / 1,00 / 1,27 s, d'où un enchaînement par coup (LIENS).
@@ -16,27 +16,28 @@ import numpy as np
 from anim_arme_r15 import controle, coup, ecrire, unit, vec
 
 POINTE = 4.4  # main -> pointe (katana réduit à 78 % dans le jeu)
-ENTREE = .55  # épaules rentrées dans le buste (studs)
+EPAULES = (.3, 0, .4, 0)  # pendant les coups : droite rentrée, droite avancée, gauche rentrée, gauche avancée (studs)
+EPAULES_REPOS = (.38, -.27, .4, -.08)  # au repos, l'épaule du katana recule : le bras disparaît derrière le buste vu de face
 POIGNET = 16  # pendant les coups, la main reste presque dans l'axe du bras (degrés)
 LIEN = 17
 LIENS = {"KatanaV5_1": 26, "KatanaV5_2": 20}
 PAS = .5
 
 
-def P(z, y, t, m, b, g, pd, pg, tete=(0, 2), poignet=POIGNET):
+def P(z, y, t, m, b, g, pd, pg, tete=(0, 2), poignet=POIGNET, ep=EPAULES):
     """z, y : bassin ; t = (lacet, penché, roulis) d'un seul bloc ; m, b, g = (az, el) bras droit, lame, bras gauche ;
     pd, pg = (x, y, levé, lacet)."""
     a, v = vec(*m), vec(*b); n = np.degrees(np.arcsin(np.clip(v @ a, -1, 1)))
     if abs(n) > poignet:
         k = np.radians(np.sign(n) * poignet); v = a * np.sin(k) + unit(v - a * (v @ a)) * np.cos(k)
         b = (np.degrees(np.arctan2(v[0], v[1])), np.degrees(np.arcsin(v[2])))
-    return dict(h=(0, y, z), t=(*t, 0), tete=tete, m=(*m, 1), b=b, g=(*g, 1), deux=0,
+    return dict(h=(0, y, z), t=(*t, 0), tete=tete, m=(*m, 1), b=b, g=(*g, 1), deux=0, ep=ep,
                 pd=(pd[0], pd[1], pd[2], 0, pd[3]), pg=(pg[0], pg[1], pg[2], 0, pg[3]))
 
 
 # Repos : debout, corps presque de profil, bras arrière caché derrière le buste vu de face, lame basse, regard devant.
-REPOS = P(-.02, 0, (-60, 0, 0), (152, -73), (99, -25), (48, -49), (.53, -.57, 0, -59), (-.34, .49, 0, -60), (0, 0), 90)
-SOUFFLE = P(-.06, 0, (-60, 1.5, 0), (152, -71), (99, -23), (48, -46), (.53, -.57, 0, -59), (-.34, .49, 0, -60), (0, 1), 90)
+REPOS = P(-.02, 0, (-60, 0, 0), (159, -72), (99, -25), (48, -52), (.53, -.57, 0, -59), (-.34, .49, 0, -60), (0, 0), 90, EPAULES_REPOS)
+SOUFFLE = P(-.06, 0, (-60, 1.5, 0), (159, -70), (99, -23), (48, -49), (.53, -.57, 0, -59), (-.34, .49, 0, -60), (0, 1), 90, EPAULES_REPOS)
 
 
 def avancer(cle, avance):
@@ -143,12 +144,12 @@ COUPS = [("KatanaV5_1", C1, E1, (11, 18)), ("KatanaV5_2", C2, E2, (7, 14)), ("Ka
 
 
 def tout():
-    return [(nom, coup(c, e, nom, droit=ENTREE), e, traine) for nom, c, e, traine in COUPS]
+    return [(nom, coup(c, e, nom, droit=True), e, traine) for nom, c, e, traine in COUPS]
 
 
 def repos():
     """Boucle de 3 s : la pose de repos qui respire à peine."""
-    return coup({0: REPOS, 90: SOUFFLE, 180: REPOS}, nom="KatanaRepos", droit=ENTREE)
+    return coup({0: REPOS, 90: SOUFFLE, 180: REPOS}, nom="KatanaRepos", droit=True)
 
 
 if __name__ == "__main__":

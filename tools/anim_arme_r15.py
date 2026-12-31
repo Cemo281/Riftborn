@@ -155,16 +155,17 @@ def garde():
 CANAUX = dict(h=3, t=4, tete=2, deux=1, pd=5, pg=5)
 
 
-def coup(cles, elan=(0, 0, 0), nom="", glisse=False, droit=None):
+def coup(cles, elan=(0, 0, 0), nom="", glisse=False, droit=False):
     """cles = {image: clé partielle} (ce qui manque reprend la clé d'avant). elan = (studs, début, fin en images).
     glisse : les pieds sont donnés par rapport au corps (dash, saut), l'élan ne leur est pas retiré.
-    droit : bras et jambes d'un seul bloc (style R6), épaules rentrées dans le buste de `droit` studs.
+    droit : bras et jambes d'un seul bloc (style R6). Chaque clé donne alors ep=(droite rentrée, droite avancée,
+    gauche rentrée, gauche avancée) : place des épaules dans le repère du buste, en studs.
     Renvoie une liste de poses {pièce: (rotation monde, décalage)} plus la lame, une par image."""
     ims = sorted(cles); pleines, cour = [], {}
     for i in ims:
         cour = {**cour, **cles[i]}; pleines.append(cour)
     q = np.arange(ims[0], ims[-1] + 1)
-    C = {c: pchip(ims, [np.atleast_1d(k[c]) for k in pleines], q) for c in CANAUX}
+    C = {c: pchip(ims, [np.atleast_1d(k[c]) for k in pleines], q) for c in (*CANAUX, *(("ep",) if droit else ()))}
 
     def direction(c):
         v = pchip(ims, [vec(k[c][0], k[c][1]) for k in pleines], q)
@@ -185,17 +186,18 @@ def coup(cles, elan=(0, 0, 0), nom="", glisse=False, droit=None):
         # la taille est au-dessus du bassin : le buste tourne autour d'elle
         haut = bassin + bas @ np.array([0, 0, .4]) - buste @ np.array([0, 0, .4])
         cR = haut + buste @ (EPAULE + CENTRE); cL = haut + buste @ ((EPAULE + CENTRE) * [-1, 1, 1])
-        if droit is not None:
-            cR = haut + buste @ (EPAULE + CENTRE - [droit, 0, 0]); cL = haut + buste @ ((EPAULE + CENTRE - [droit, 0, 0]) * [-1, 1, 1])
+        if droit:
+            e = C["ep"][j]
+            cR = haut + buste @ (EPAULE + CENTRE + [-e[0], e[1], 0]); cL = haut + buste @ ((EPAULE + CENTRE + [-e[2], e[3], 0]) * [-1, 1, 1])
             pm[j] = pg[j] = BRAS + AVANT
         cible = cR + Dm[j] * pm[j]; lame = Db[j]
         ang = np.degrees(np.arccos(np.clip(lame @ Dm[j], -1, 1))); rap["angle"] = min(rap["angle"], ang)
-        for _ in range(0 if droit is not None else 2):  # le coude dépend de la lame et la lame de l'avant-bras
+        for _ in range(0 if droit else 2):  # le coude dépend de la lame et la lame de l'avant-bras
             gl, coude = deux_os(cR, cible, BRAS, AVANT, -lame); lame = limiter(Db[j], unit(cible - coude))
-        if droit is not None: coude = cR + Dm[j] * BRAS; lame = limiter(Db[j], Dm[j])
+        if droit: coude = cR + Dm[j] * BRAS; lame = limiter(Db[j], Dm[j])
         av_bras = unit(cible - coude)
         tr = unit(av_bras - lame * (av_bras @ lame)); main = np.array([np.cross(lame, -tr), lame, -tr]).T
-        g1, w1 = (0, 0) if droit is not None else bras(o, "Right", haut, buste, cible, lame, main)
+        g1, w1 = (0, 0) if droit else bras(o, "Right", haut, buste, cible, lame, main)
         libre = cL + Dg[j] * pg[j]; w = C["deux"][j][0]
         prise = cible - lame * .42; ciblL = libre * (1 - w) + prise * w
         av_b = buste @ np.array([.2, 1, .5]); mL = None
@@ -203,14 +205,14 @@ def coup(cles, elan=(0, 0, 0), nom="", glisse=False, droit=None):
             dl = unit(ciblL - cL); tl = dl - lame * (dl @ lame)
             if np.linalg.norm(tl) > .2:
                 tl = unit(tl); mL = np.array([np.cross(lame, -tl), lame, -tl]).T
-        if droit is not None:
+        if droit:
             g2 = 0; bras_droit(o, "Right", haut, buste, cR, Dm[j], lame, main); bras_droit(o, "Left", haut, buste, cL, Dg[j], buste[:, 1] + .5 * buste[:, 2])
         else:
             g2, _ = bras(o, "Left", haut, buste, ciblL, av_b * (1 - w) + lame * w, None)
         P = [C[c][j].copy() for c in ("pd", "pg")]
         l = []
         for cote, p in zip(("Right", "Left"), P):
-            p[1] -= 0 if glisse else av; p[2] = max(p[2], 0); l.append((jambe if droit is None else jambe_droite)(o, cote, bassin, bas, p))
+            p[1] -= 0 if glisse else av; p[2] = max(p[2], 0); l.append((jambe if not droit else jambe_droite)(o, cote, bassin, bas, p))
         rap["poignet"] = max(rap["poignet"], w1); rap["glisse"] = max(rap["glisse"], g1, g2); rap["jambe"] = max(rap["jambe"], *l)
         if poses:
             v = np.degrees(np.arccos(np.clip((np.trace(poses[-1]["_lame"][0].T @ main) - 1) / 2, -1, 1)))
