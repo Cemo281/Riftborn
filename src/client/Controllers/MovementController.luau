@@ -19,6 +19,7 @@ local LocomotionAnimations = require(script.Parent.LocomotionAnimations)
 local RollAnimation = require(script.Parent.RollAnimation)
 local StationController = require(script.Parent.StationController)
 local StatsController = require(script.Parent.StatsController)
+local UiStyle = require(script.Parent.UiStyle)
 
 local player = Players.LocalPlayer
 
@@ -152,58 +153,57 @@ end
 -- Esquive
 ----------------------------------------------------------------------
 
--- Petit affichage du cooldown : une barre qui se remplit en bas de l'écran.
-local cooldownFill: Frame? = nil
-local cooldownLabel: TextLabel? = nil
+-- Icône d'esquive en bas à droite : éteinte après une esquive, elle se rallume de bas en haut.
+local dashFill: Frame? = nil
 
 local function createCooldownGui()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "DashCooldown"
-	gui.ResetOnSpawn = false
-
-	local back = Instance.new("Frame")
-	back.AnchorPoint = Vector2.new(0.5, 1)
-	back.Position = UDim2.new(0.5, 0, 1, -90)
-	back.Size = UDim2.fromOffset(120, 18)
-	back.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-	back.BackgroundTransparency = 0.3
-	back.BorderSizePixel = 0
-	back.Parent = gui
-	Instance.new("UICorner").Parent = back
-
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(90, 170, 255)
-	fill.BorderSizePixel = 0
-	fill.Parent = back
-	Instance.new("UICorner").Parent = fill
-
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, 1)
-	label.FontFace = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.4
-	label.Text = if UserInputService.TouchEnabled then "Esquive" else "Esquive [Q]"
-	label.ZIndex = 2
-	label.Parent = back
-
+	local new, color = UiStyle.new, UiStyle.Neon.Combat
+	local gui = new("ScreenGui", {
+		Name = "DashCooldown",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 4,
+	})
+	local case = new("Frame", {
+		Name = "Esquive",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -36, 1, -28),
+		Size = UDim2.fromOffset(92, 92),
+	}, gui)
+	UiStyle.fitScale(case)
+	UiStyle.barePicto(case, "esquive", UiStyle.Neon.Off, 88, UDim2.fromScale(0.5, 0.5))
+	local dim = (case:FindFirstChild("esquive") :: Instance):FindFirstChild("Coeur") :: ImageLabel
+	dim.Visible = false
+	-- L'icône allumée, découpée à la hauteur de la recharge.
+	local fill = new("Frame", {
+		Name = "Recharge",
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 5,
+	}, case)
+	UiStyle.picto(fill, "esquive", color, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, -46), -- le centre de la case, compté depuis le bas
+		Size = UDim2.fromOffset(88, 88),
+	})
+	dashFill = fill
+	local key = UiStyle.keyBadge(case, color)
+	UiStyle.onInputKind(function(kind)
+		case.Visible = kind ~= Enum.PreferredInput.Touch -- au toucher, le bouton Esquive suffit
+		key.Text = if kind == Enum.PreferredInput.Gamepad then "B" else UiStyle.keyName(DASH_KEY)
+	end)
 	gui.Parent = player:WaitForChild("PlayerGui")
-	cooldownFill = fill
-	cooldownLabel = label
 end
 
 local function updateCooldownGui()
-	local fill, label = cooldownFill, cooldownLabel
-	if not fill or not label then
-		return
+	if dashFill then
+		local ratio = math.clamp((os.clock() - lastDash) / dashCooldown(), 0, 1)
+		dashFill.Size = UDim2.fromScale(1, ratio)
 	end
-	local cooldown = dashCooldown()
-	local ratio = math.clamp((os.clock() - lastDash) / cooldown, 0, 1)
-	fill.Size = UDim2.fromScale(ratio, 1)
-	fill.BackgroundTransparency = if ratio < 1 then 0.5 else 0
-	label.TextTransparency = if ratio < 1 then 0.4 else 0
 end
 
 local function tryDash()
@@ -305,13 +305,25 @@ function MovementController.init()
 	-- Q au clavier, B à la manette, et un bouton à l'écran sur mobile.
 	ContextActionService:BindAction("Dash", onDashAction, true, DASH_KEY, DASH_GAMEPAD)
 	ContextActionService:SetTitle("Dash", "Esquive")
-	ContextActionService:SetPosition("Dash", UDim2.new(1, -170, 1, -90))
 
 	-- Shift ou L3, et un bouton à l'écran sur mobile. Priorité haute : passe avant le Shift Lock.
 	ContextActionService:BindActionAtPriority("Sprint", onSprintAction, true, Enum.ContextActionPriority.High.Value, table.unpack(SPRINT_KEYS))
 	ContextActionService:SetTitle("Sprint", "Course")
-	ContextActionService:SetPosition("Sprint", UDim2.new(1, -240, 1, -150))
-	sprintButton = ContextActionService:GetButton("Sprint")
+	-- Roblox crée ces boutons un peu après le démarrage : une position donnée avant est perdue, et
+	-- l'esquive se retrouve sous le bouton de saut.
+	UiStyle.onInputKind(function(kind)
+		if kind ~= Enum.PreferredInput.Touch or sprintButton then
+			return
+		end
+		task.spawn(function()
+			while not (ContextActionService:GetButton("Dash") and ContextActionService:GetButton("Sprint")) do
+				task.wait(0.2)
+			end
+			ContextActionService:SetPosition("Dash", UDim2.new(1, -170, 1, -90))
+			ContextActionService:SetPosition("Sprint", UDim2.new(1, -240, 1, -150))
+			sprintButton = ContextActionService:GetButton("Sprint")
+		end)
+	end)
 	LocomotionAnimations.init()
 	RollAnimation.init()
 

@@ -587,3 +587,11 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
 - [x] **T2c.31 — Centre d'entraînement**. Labo de recherche cyberpunk au bout de la rue de la Fêlure (détail : `docs/NEXUS.md` § 5.6). Posé dans Studio et testé en Play : entrée à pied, sols et murs, 12 mannequins dont 4 qui attaquent, 60 images/s. Validé par le développeur, place sauvegardée (version 166). À venir, à part : lasers de la piste de dash, défis, records.
 - [ ] **Vente à la déchetterie** : objets, prix et échange côté serveur, quand `LootService` et `InventoryService` existeront. Le point d'entrée est `StationController` (station `Dechetterie`).
 - [ ] **Esquive contre un mur** (`MovementController.tryDash`) : la force est sans limite, le joueur traverse les parois fines, grimpe sur les obstacles bas ou part en arrière et tombe.
+
+- [x] **T3.7 : Interface « Enseignes » : combat et onglets**
+  - Scripts : `UiStyle`, `HudController`, `MovementController` (case d'esquive), `StatsController` (son bouton devient un onglet), nouveaux `TabsController`, `WeaponBarController`, `InputActions` ; `FailleFont` (titres trop petits et décentrés sous un `UIScale`)
+  - Contenu : vague et ennemis restants, barre du boss, niveau / vie / XP / or, barre d'armes à la place de celle de Roblox (1 à 5, L1 / R1, toucher ; rappuyer range l'arme), recharge de l'esquive ; placement dessiné par le développeur : onglets à gauche (deux par ligne), vague et boss tout en haut, Réglages en haut à droite et « Rentrer au Nexus » dessous ; seul Stats est ouvert, les autres répondent « Bientôt ».
+  - Testé en Play : Nexus, vague 10 avec boss, mort et réapparition, armes au clavier et au clic, onglet Stats, retour au Nexus avec confirmation, montée de niveau, iPhone 17 Pro en paysage et au toucher. Pas testé : manette.
+- [x] **Alertes de combat** : compteur de coups, gains, nom de l'arme, vie basse, annonces de vague (`AlertsController`).
+- [ ] **Images du HUD** : cadre de vague fendu, barres de vie, ombres, icône Missions (dessins choisis, à publier).
+- [ ] **Interface « Enseignes » : le reste** : stats, stands, portails, écran titre, défaite, fin de mission ; pictos à part pour Missions, Codex et Réglages.

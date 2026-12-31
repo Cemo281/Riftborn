@@ -8,12 +8,16 @@
 	Ce module ne crée rien tout seul : les controllers l'appellent pour fabriquer
 	panneaux, titres, boutons et effets (grésillement, balayage, apparition en glissé).
 
+	Depuis le 2026-12-31, le style est « Enseignes » (en bas du fichier : sign, band, picto, bar).
+	Combat et menu l'utilisent ; les autres écrans gardent les coins coupés en attendant d'y passer.
+
 	Cadres anguleux : Roblox ne sait faire que des coins arrondis. Un cadre « à coins coupés »
 	est donc dessiné en pièces (bandes + 4 coins en triangle), voir cutFill.
 ]]
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local FailleFont = require(script.Parent:WaitForChild("FailleFont"))
 
@@ -43,6 +47,12 @@ UiStyle.Gradients = {
 		ColorSequenceKeypoint.new(0.47, Color3.new(1, 1, 1)),
 		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 165, 255)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(240, 130, 255)),
+	}),
+	-- Enseignes : blanc net, à peine violet en bas (pas de rose).
+	Enseigne = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.55, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(205, 190, 255)),
 	}),
 	-- Coucher de soleil dans la brume : blanc rosé, rose néon, orange (pour un texte blanc).
 	Sunset = ColorSequence.new({
@@ -735,6 +745,244 @@ function UiStyle.onChild(parent: Instance, name: string, callback: (Instance) ->
 			connection:Disconnect()
 		end
 	end)
+end
+
+----------------------------------------------------------------------
+-- Style « Enseignes » (docs/NEXUS.md § 7.1) : enseignes au néon du Nexus. Cadre violet
+-- arrondi, bandeau plein avec un kanji qui dit la fonction du panneau, action en ambre.
+----------------------------------------------------------------------
+
+UiStyle.Neon = {
+	Frame = Color3.fromHex("9D7BFF"), -- cadres et bandeaux
+	FrameLight = Color3.fromHex("B79BFF"),
+	Action = Color3.fromHex("FFB347"), -- bouton principal
+	Combat = Color3.fromHex("5CE1FF"), -- esquive, XP, compteurs
+	Life = Color3.fromHex("FF6B6B"),
+	Gold = Color3.fromHex("FFD23F"), -- or, pastilles
+	Night = Color3.fromHex("0A1024"), -- fond des panneaux
+	Track = Color3.fromHex("2E3654"), -- fond des barres
+	Soft = Color3.fromHex("AEB9DA"),
+	Off = Color3.fromHex("6C789E"),
+}
+UiStyle.Rarity = {
+	Commun = Color3.fromHex("C8C8C8"),
+	Rare = Color3.fromHex("468CFF"),
+	["Épique"] = Color3.fromHex("AA50FF"),
+	["Légendaire"] = Color3.fromHex("FFAA28"),
+	Mythique = Color3.fromHex("FF3C5A"),
+}
+UiStyle.Fonts.Label = Font.new(family("BuilderExtended"), Enum.FontWeight.Bold)
+UiStyle.Fonts.Kanji = Font.new(family("BuilderSans"), Enum.FontWeight.Bold)
+
+-- Kanji des panneaux : chacun est le mot juste pour la fonction, jamais un décor au hasard.
+UiStyle.Kanji = {
+	Vague = "波", -- vague (aussi vague d'assaut)
+	Vie = "命", -- la vie
+	Stats = "能力", -- capacités
+	Inventaire = "所持品", -- objets que l'on possède
+	Boutique = "店", -- magasin
+	Forge = "鍛冶", -- travail du forgeron
+	Missions = "任務", -- mission
+	Codex = "図鑑", -- encyclopédie illustrée
+	Reglages = "設定", -- réglages
+	Retour = "帰還", -- retour à la base
+}
+
+-- Pictogrammes : planche de 8 × 4 cases de 128 px, deux cases par picto (tube, puis cœur blanc).
+local PICTOS_IMAGE = "rbxassetid://114918693650485"
+local PICTOS = {
+	"agilite", "cristal", "echo", "energie", "epee", "esprit", "esquive", "essence",
+	"fer", "feu", "force", "katana", "lance", "or", "vitalite",
+}
+function UiStyle.picto(parent: Instance, name: string, color: Color3, props: { [string]: any }?): ImageLabel
+	local index = assert(table.find(PICTOS, name), "Pictogramme inconnu : " .. name) - 1
+	local function layer(cell: number, tint: Color3): ImageLabel
+		return new("ImageLabel", {
+			Name = name,
+			BackgroundTransparency = 1,
+			Image = PICTOS_IMAGE,
+			ImageColor3 = tint,
+			ImageRectOffset = Vector2.new(cell % 8, cell // 8) * 128,
+			ImageRectSize = Vector2.new(128, 128),
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 4,
+		})
+	end
+	local tube = layer(index * 2, color)
+	for key, value in props or {} do
+		(tube :: any)[key] = value
+	end
+	local core = layer(index * 2 + 1, Color3.new(1, 1, 1))
+	core.Name = "Coeur"
+	core.ZIndex = tube.ZIndex
+	core.Parent = tube
+	tube.Parent = parent
+	return tube
+end
+
+-- Contour nuit : garde un texte lisible sans cadre derrière lui.
+function UiStyle.outline(label: TextLabel)
+	new("UIStroke", { Color = UiStyle.Neon.Night, Thickness = 2, Transparency = 0.1 }, label)
+end
+
+-- Pictogramme sans cadre : son ombre nuit, plus large, le détache d'un décor clair.
+function UiStyle.barePicto(parent: Instance, name: string, color: Color3, size: number, center: UDim2): ImageLabel
+	local shadow = UiStyle.picto(parent, name, UiStyle.Neon.Night, {
+		Name = "Ombre",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = center,
+		Size = UDim2.fromOffset(size * 1.15, size * 1.15),
+		ZIndex = 3,
+	});
+	(shadow:FindFirstChild("Coeur") :: ImageLabel).ImageColor3 = UiStyle.Neon.Night
+	return UiStyle.picto(parent, name, color, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = center,
+		Size = UDim2.fromOffset(size, size),
+	})
+end
+
+function UiStyle.corner(parent: Instance, radius: number)
+	new("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
+end
+
+export type Sign = {
+	stroke: UIStroke,
+	setColor: (color: Color3) -> (),
+}
+
+-- Habille un cadre ou un bouton en enseigne : fond nuit, coins arrondis, tube et halo.
+function UiStyle.sign(target: GuiObject, radius: number, color: Color3?, thickness: number?): Sign
+	target.BackgroundColor3 = UiStyle.Neon.Night
+	target.BackgroundTransparency = 0.06
+	target.BorderSizePixel = 0
+	UiStyle.corner(target, radius)
+	local width = thickness or 2.5
+	local function tube(parent: Instance, size: number, transparency: number): UIStroke
+		return new("UIStroke", {
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Color = color or UiStyle.Neon.Frame,
+			Thickness = size,
+			Transparency = transparency,
+		}, parent)
+	end
+	local stroke = tube(target, width, 0)
+	local halo = new("Frame", { Name = "Halo", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 0 }, target)
+	UiStyle.corner(halo, radius)
+	local glow = tube(halo, width + 5, 0.82)
+	return {
+		stroke = stroke,
+		setColor = function(value: Color3)
+			stroke.Color = value
+			glow.Color = value
+		end,
+	}
+end
+
+-- Kanji empilés de haut en bas, un par ligne.
+function UiStyle.kanji(parent: Instance, text: string, size: number, color: Color3, props: { [string]: any }?): TextLabel
+	local lines = {}
+	for _, code in utf8.codes(text) do
+		table.insert(lines, utf8.char(code))
+	end
+	local options: { [string]: any } = {
+		Name = "Kanji",
+		FontFace = UiStyle.Fonts.Kanji,
+		TextScaled = false,
+		TextSize = size,
+		TextColor3 = color,
+		Size = UDim2.fromScale(1, 1),
+	}
+	for key, value in props or {} do
+		options[key] = value
+	end
+	return UiStyle.text(parent, table.concat(lines, "\n"), options)
+end
+
+-- Bandeau violet à gauche d'une enseigne : arrondi à gauche, droit à droite.
+function UiStyle.band(parent: Instance, text: string, width: number, radius: number, size: number): Frame
+	local band = new("Frame", {
+		Name = "Bandeau",
+		BackgroundColor3 = UiStyle.Neon.Frame,
+		BorderSizePixel = 0,
+		Size = UDim2.new(0, width, 1, 0),
+	}, parent)
+	UiStyle.corner(band, radius)
+	new("Frame", {
+		BackgroundColor3 = UiStyle.Neon.Frame,
+		BorderSizePixel = 0,
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromScale(0.5, 1),
+	}, band)
+	UiStyle.kanji(band, text, size, UiStyle.Neon.Night)
+	return band
+end
+
+-- Barre arrondie. Retourne le remplissage : changer sa taille en X, de 0 à 1.
+function UiStyle.bar(parent: Instance, color: Color3, props: { [string]: any }): Frame
+	local track = new("CanvasGroup", { BackgroundColor3 = UiStyle.Neon.Track, BorderSizePixel = 0, ZIndex = 4 })
+	for key, value in props do
+		(track :: any)[key] = value
+	end
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, track)
+	local fill = new("Frame", {
+		Name = "Rempli",
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0, 1),
+	}, track)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
+	track.Parent = parent
+	return fill
+end
+
+-- Pastille de touche, au coin bas droit d'une case.
+function UiStyle.keyBadge(parent: Instance, color: Color3): TextLabel
+	local badge = new("Frame", {
+		Name = "Touche",
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -8, 1, -6),
+		Size = UDim2.fromOffset(28, 26),
+		ZIndex = 8,
+	}, parent)
+	UiStyle.corner(badge, 8)
+	return UiStyle.text(badge, "", {
+		FontFace = UiStyle.Fonts.Label,
+		TextColor3 = UiStyle.Neon.Night,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -4, 0, 17),
+		ZIndex = 9,
+	})
+end
+
+-- Garde une interface à la bonne taille sur tous les écrans (maquettes faites en 1600 × 900).
+function UiStyle.fitScale(parent: Instance): UIScale
+	local scale = new("UIScale", {}, parent)
+	local camera = workspace.CurrentCamera
+	local function fit()
+		local size = camera.ViewportSize
+		scale.Scale = math.clamp(math.min(size.X / 1500, size.Y / 840), 0.5, 1.2)
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	fit()
+	return scale
+end
+
+-- Appelle `callback` maintenant, puis à chaque changement de clavier / manette / tactile.
+function UiStyle.onInputKind(callback: (kind: Enum.PreferredInput) -> ())
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		callback(UserInputService.PreferredInput)
+	end)
+	callback(UserInputService.PreferredInput)
+end
+
+-- Nom de la touche tel qu'il est écrit sur le clavier du joueur (Q devient A en AZERTY).
+function UiStyle.keyName(key: Enum.KeyCode): string
+	local name = UserInputService:GetStringForKeyCode(key)
+	return if name ~= "" then name else key.Name
 end
 
 return UiStyle

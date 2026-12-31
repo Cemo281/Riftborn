@@ -2,17 +2,16 @@
 --[[
 	HudController
 
-	Interface de jeu, dans le style commun (UiStyle, docs/NEXUS.md § 7.3), aussi simple
-	qu'avant :
-	- en haut au centre : VAGUE 7 dans un petit cadre anguleux, et dessous « 12 ennemis »
-	  ou « Vague suivante dans 4 » ;
-	- défaite : grand MISSION ÉCHOUÉE en rouge, la vague atteinte et « Retour au Nexus… » ;
+	Interface de combat, style « Enseignes » (UiStyle, docs/NEXUS.md § 7.3) :
+	- en haut au centre : enseigne VAGUE 7 avec le nombre d'ennemis restants, ou le compte à
+	  rebours avant la vague suivante ; dessous, le nom et la vie du boss s'il y en a un ;
+	- en bas au centre, partout (Nexus compris) : niveau, vie, XP et or. La vie remplace la barre
+	  de Roblox ; XP et or arrivent par `PlayerDataChanged` ; le niveau qui monte fait gonfler le
+	  chiffre et annonce « NIVEAU SUPÉRIEUR » ; les gains (+XP, +or) défilent au-dessus ;
 	- en haut à droite, pendant la mission : « Rentrer au Nexus », puis confirmation (Oui / Non) ;
 	  le client envoie seulement la demande (ReturnToNexus), le serveur décide ;
 	- barre de PV au-dessus des ennemis ;
-	- en bas au centre, au-dessus de l'esquive (partout, Nexus compris) : niveau en police FAILLE, barre d'XP et or,
-	  mis à jour par `PlayerDataChanged` ; le niveau qui monte fait gonfler le chiffre et
-	  annonce « NIVEAU SUPÉRIEUR ».
+	- défaite : grand MISSION ÉCHOUÉE en rouge, la vague atteinte et « Retour au Nexus… ».
 
 	Le HUD des vagues est caché au Nexus : il s'affiche quand l'attribut `Zone` du joueur vaut
 	"Mission", ou, sans attribut (avant les portails de mission), dès qu'une partie est en cours.
@@ -20,6 +19,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -28,6 +28,7 @@ local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 local HudController = {}
 
 local Colors = UiStyle.Colors
+local Neon = UiStyle.Neon
 local new = UiStyle.new
 local player = Players.LocalPlayer
 
@@ -75,7 +76,7 @@ local function addHealthBar(model: Instance)
 		Position = UDim2.fromScale(0, 0.62),
 		Size = UDim2.fromScale(1, 0.3),
 	}, gui)
-	new("UIStroke", { Color = Colors.Cyan, Thickness = 1, Transparency = 0.35 }, background)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, background)
 
 	-- Traînée blanche qui rattrape la barre rouge : on voit ce que le coup vient d'enlever.
 	local trail = new("Frame", {
@@ -85,13 +86,12 @@ local function addHealthBar(model: Instance)
 		Size = UDim2.fromScale(1, 1),
 	}, background)
 	local fill = new("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = Neon.Life,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 	}, background)
-	new("UIGradient", {
-		Color = ColorSequence.new(Colors.Danger, Colors.Magenta),
-	}, fill)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, trail)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
 
 	local function update()
 		local ratio = math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1)
@@ -116,49 +116,129 @@ local function waveHudVisible(state: any): boolean
 	return zone == "Mission" and state ~= "Attente"
 end
 
+-- Barre du boss, sous l'enseigne de la vague : suit le premier boss vivant.
+local function createBossBar(parent: Instance)
+	local holder = new("Frame", {
+		Name = "Boss",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 76),
+		Size = UDim2.fromOffset(354, 32),
+		Visible = false,
+	}, parent)
+	local fill = UiStyle.bar(holder, Neon.Life, {
+		Name = "Vie",
+		Size = UDim2.fromScale(1, 1),
+	})
+	local name = UiStyle.text(holder, "", {
+		Name = "Nom",
+		FontFace = UiStyle.Fonts.Label,
+		TextColor3 = Color3.new(1, 1, 1),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -28, 0, 20),
+		ZIndex = 6,
+	})
+	new("UIStroke", { Color = Neon.Night, Thickness = 2, Transparency = 0.2 }, name)
+
+	local bosses: { [Humanoid]: string } = {}
+	local shown: Humanoid? = nil
+	local function update()
+		if not (shown and bosses[shown] and shown.Health > 0) then
+			shown = nil
+			for humanoid in bosses do
+				if humanoid.Health > 0 then
+					shown = humanoid
+					break
+				end
+			end
+			if shown then
+				name.Text = UiStyle.upper(bosses[shown])
+			end
+		end
+		holder.Visible = shown ~= nil
+		if shown then
+			TweenService:Create(fill, TweenInfo.new(0.2), {
+				Size = UDim2.fromScale(math.clamp(shown.Health / shown.MaxHealth, 0, 1), 1),
+			}):Play()
+		end
+	end
+	local function watch(model: Instance)
+		if not model:GetAttribute("IsBoss") then
+			return
+		end
+		-- Le corps d'un ennemi lointain arrive parfois plus tard (streaming).
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		while model.Parent and not humanoid do
+			task.wait(0.25)
+			humanoid = model:FindFirstChildOfClass("Humanoid")
+		end
+		if not humanoid or not model.Parent then
+			return
+		end
+		bosses[humanoid] = model.Name
+		humanoid.HealthChanged:Connect(update)
+		model.AncestryChanged:Connect(function()
+			if not model.Parent then
+				bosses[humanoid] = nil
+				update()
+			end
+		end)
+		update()
+	end
+	UiStyle.onChild(workspace, "Enemies", function(enemies)
+		enemies.ChildAdded:Connect(watch)
+		for _, model in enemies:GetChildren() do
+			task.spawn(watch, model)
+		end
+	end)
+end
+
 local function createWaveHud()
 	local screen = new("ScreenGui", {
 		Name = "WaveHud",
 		ResetOnSpawn = false, -- garde l'interface quand le joueur réapparaît
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		DisplayOrder = 5,
+		-- Tout en haut, à la hauteur de la barre de Roblox (le centre y est libre).
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	})
 
-	-- Bloc du haut : cadre « VAGUE 7 » et ligne d'information dessous.
+	-- Bloc du haut : enseigne « VAGUE 7 | 12 » et barre du boss dessous.
 	local top = new("Frame", {
 		Name = "Haut",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 10),
-		Size = UDim2.fromOffset(260, 84),
+		Position = UDim2.new(0.5, 0, 0, 4),
+		Size = UDim2.fromOffset(354, 108),
 		Visible = false,
 	}, screen)
-	local waveBox, waveContent = UiStyle.panel(top, {
-		name = "Vague",
-		size = UDim2.fromOffset(210, 48),
-		position = UDim2.fromScale(0.5, 0),
-		anchor = Vector2.new(0.5, 0),
-		cut = 11,
-	})
-	local waveTitle = UiStyle.title(waveContent, "Vague", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -28, 0, 22),
-	})
-	UiStyle.glitch(waveTitle, 6, 12)
-	-- Petits losanges de part et d'autre du cadre.
-	UiStyle.diamond(top, 6, Colors.Violet, { Position = UDim2.new(0.5, -118, 0, 24) })
-	UiStyle.diamond(top, 6, Colors.Violet, { Position = UDim2.new(0.5, 118, 0, 24) })
-
-	local info = UiStyle.text(top, "", {
-		Name = "Info",
+	UiStyle.fitScale(top)
+	local waveBox = new("Frame", {
+		Name = "Vague",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 54),
-		Size = UDim2.new(1, 0, 0, 20),
-		FontFace = UiStyle.Fonts.BodyBold,
-		TextStrokeTransparency = 0.5,
-		TextStrokeColor3 = Colors.Void,
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(354, 66),
+	}, top)
+	UiStyle.sign(waveBox, 16)
+	UiStyle.band(waveBox, UiStyle.Kanji.Vague, 46, 16, 28)
+	local waveTitle = UiStyle.title(waveBox, "Vague", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 64, 0.5, 0),
+		Size = UDim2.fromOffset(180, 26),
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, { gradient = UiStyle.Gradients.Enseigne, glow = Neon.Frame })
+	-- Combat : ennemis restants. Pause : secondes avant la vague suivante.
+	local info = UiStyle.text(waveBox, "", {
+		Name = "Info",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -22, 0.5, 0),
+		Size = UDim2.fromOffset(74, 28),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		FontFace = UiStyle.Fonts.Label,
+		TextColor3 = Neon.Combat,
 	})
+	createBossBar(top)
 
 	-- Écran de défaite.
 	local defeat = new("Frame", {
@@ -210,57 +290,82 @@ local function createWaveHud()
 		{ TextTransparency = 0.6 }
 	):Play()
 
-	-- « Rentrer au Nexus » : un bouton, puis une confirmation pour éviter un clic par erreur.
+	-- « Rentrer au Nexus », sous le bouton Réglages : un bouton, puis une confirmation pour éviter un
+	-- clic par erreur.
 	local returnRemote = Remotes.get("ReturnToNexus")
 	local back = new("Frame", {
 		Name = "Rentrer",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 10),
-		Size = UDim2.fromOffset(250, 64),
+		Position = UDim2.new(1, -16, 0, 4),
+		Size = UDim2.fromOffset(214, 168), -- le haut est la place de Réglages (TabsController)
 		Visible = false,
 	}, screen)
-	local ask = UiStyle.button(back, "Rentrer au Nexus", function() end, {
-		Name = "Demander",
-		Size = UDim2.fromScale(1, 1),
-	})
-	local confirm = new("Frame", {
-		Name = "Confirmer",
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		Visible = false,
-	}, back)
-	UiStyle.text(confirm, "Quitter la mission ?", {
-		FontFace = UiStyle.Fonts.BodyBold,
-		TextColor3 = Colors.Pink,
-		TextStrokeTransparency = 0.5,
-		TextStrokeColor3 = Colors.Void,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 26),
-		Size = UDim2.new(1, 0, 0, 22),
-	})
-	local function showConfirm(on: boolean)
-		ask.root.Visible = not on
-		confirm.Visible = on
+	UiStyle.fitScale(back)
+	local function textButton(name: string, text: string, x: number, width: number, color: Color3, onClick: () -> ()): TextButton
+		local button = new("TextButton", {
+			Name = name,
+			Text = "",
+			BackgroundTransparency = 1,
+			AutoButtonColor = false,
+			Position = UDim2.fromOffset(x, 108),
+			Size = UDim2.fromOffset(width, 60),
+		}, back)
+		local label = UiStyle.text(button, text, {
+			Name = "Nom",
+			FontFace = UiStyle.Fonts.Label,
+			TextColor3 = color,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -10, 0, 22),
+		})
+		UiStyle.outline(label)
+		local function hover(on: boolean)
+			return function()
+				label.TextColor3 = if on then Neon.Combat else color
+			end
+		end
+		button.MouseEnter:Connect(hover(true))
+		button.MouseLeave:Connect(hover(false))
+		button.SelectionGained:Connect(hover(true))
+		button.SelectionLost:Connect(hover(false))
+		button.Activated:Connect(onClick)
+		return button
 	end
-	UiStyle.button(confirm, "Oui", function()
-		showConfirm(false)
-		returnRemote:FireServer()
-	end, {
-		Name = "Oui",
-		Size = UDim2.new(0.5, -4, 1, 0),
-	})
-	UiStyle.button(confirm, "Non", function()
-		showConfirm(false)
-	end, {
-		Name = "Non",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0.5, -4, 1, 0),
-	})
-	ask.root.Activated:Connect(function()
+	local showConfirm: (on: boolean) -> ()
+	local ask = textButton("Demander", "Rentrer au Nexus", 0, 214, Color3.new(1, 1, 1), function()
 		showConfirm(true)
 	end)
+	local askLabel = ask:FindFirstChild("Nom") :: TextLabel
+	askLabel.Position = UDim2.new(0.5, -17, 0.5, 0)
+	askLabel.Size = UDim2.new(1, -38, 0, 22)
+	UiStyle.outline(UiStyle.kanji(ask, UiStyle.Kanji.Retour, 22, Neon.FrameLight, {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(1, 0.5),
+		Size = UDim2.fromOffset(28, 52),
+	}))
+	local yes = textButton("Oui", "Oui", 0, 102, Neon.Action, function()
+		showConfirm(false)
+		returnRemote:FireServer()
+	end)
+	local no = textButton("Non", "Non", 112, 102, Color3.new(1, 1, 1), function()
+		showConfirm(false)
+	end)
+	local question = UiStyle.text(back, "Quitter la mission ?", {
+		Name = "Question",
+		FontFace = UiStyle.Fonts.Label,
+		TextColor3 = Color3.new(1, 1, 1),
+		Position = UDim2.fromOffset(0, 176),
+		Size = UDim2.new(1, 0, 0, 20),
+	})
+	new("UIStroke", { Color = Neon.Night, Thickness = 2, Transparency = 0.2 }, question)
+	function showConfirm(on: boolean)
+		ask.Visible = not on
+		yes.Visible = on
+		no.Visible = on
+		question.Visible = on
+	end
+	showConfirm(false)
 
 	screen.Parent = player:WaitForChild("PlayerGui")
 
@@ -293,12 +398,12 @@ local function createWaveHud()
 			if state == "Pause" then
 				local endsAt = ReplicatedStorage:GetAttribute("WaveEndsAt") or 0
 				local secondsLeft = math.max(0, math.ceil(endsAt - workspace:GetServerTimeNow()))
-				info.Text = ("Vague suivante dans %d"):format(secondsLeft)
-				info.TextColor3 = Colors.Cyan
+				info.Text = ("%d s"):format(secondsLeft)
+				info.TextColor3 = Neon.Action
 			else
 				local left = ReplicatedStorage:GetAttribute("EnemiesLeft") or 0
-				info.Text = if left == 1 then "1 ennemi" else ("%d ennemis"):format(left)
-				info.TextColor3 = Colors.Text
+				info.Text = tostring(left)
+				info.TextColor3 = Neon.Combat
 			end
 		end
 
@@ -307,6 +412,8 @@ local function createWaveHud()
 		if wantBack ~= backShown then
 			backShown = wantBack
 			back.Visible = wantBack
+			-- La liste des joueurs de Roblox s'ouvre au même endroit et couvrirait le bouton.
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not wantBack)
 			showConfirm(false)
 		end
 
@@ -339,7 +446,7 @@ local function createWaveHud()
 end
 
 ----------------------------------------------------------------------
--- Progression : niveau, barre d'XP et or, en bas au centre de l'écran
+-- Joueur : niveau, vie, XP et or, en bas au centre de l'écran
 ----------------------------------------------------------------------
 
 local MAX_LEVEL = 100
@@ -370,7 +477,40 @@ local function formatNumber(value: number): string
 	return table.concat(groups, "\u{202F}")
 end
 
+-- Barre de vie : suit l'Humanoid du personnage actuel. Vie basse : attribut `VieBasse` du joueur
+-- (seulement chez lui), lu ici pour le kanji et par AlertsController pour la lueur rouge.
+local LOW_HEALTH = 0.25
+local function followHealth(fill: Frame, label: TextLabel)
+	local connections: { RBXScriptConnection } = {}
+	local function follow(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not (humanoid and humanoid:IsA("Humanoid")) or player.Character ~= character then
+			return
+		end
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		local function update()
+			local ratio = if humanoid.MaxHealth > 0 then math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1) else 0
+			player:SetAttribute("VieBasse", ratio > 0 and ratio < LOW_HEALTH)
+			label.Text = ("%d/%d"):format(math.ceil(humanoid.Health), math.round(humanoid.MaxHealth))
+			TweenService:Create(fill, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(ratio, 1) }):Play()
+		end
+		connections = {
+			humanoid.HealthChanged:Connect(update),
+			humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(update),
+		}
+		update()
+	end
+	player.CharacterAdded:Connect(follow)
+	if player.Character then
+		task.spawn(follow, player.Character)
+	end
+end
+
 local function createProgressionHud()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) -- la vie est dans notre enseigne
+
 	local screen = new("ScreenGui", {
 		Name = "ProgressionHud",
 		ResetOnSpawn = false,
@@ -379,124 +519,155 @@ local function createProgressionHud()
 		Enabled = false, -- montré quand l'écran titre est fermé et les données arrivées
 	})
 
-	-- Au-dessus de la barre d'outils de Roblox (bas de l'écran) et de la barre d'esquive
-	-- (MovementController, entre 90 et 108 px du bas).
 	local root = new("Frame", {
 		Name = "Progression",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -116),
-		Size = UDim2.fromOffset(400, 58),
+		Position = UDim2.new(0.5, 0, 1, -28),
+		Size = UDim2.fromOffset(540, 90),
 	}, screen)
-
-	-- Niveau : petit cadre anguleux à gauche, chiffre en police FAILLE.
-	local levelBox, levelContent = UiStyle.panel(root, {
-		name = "Niveau",
-		size = UDim2.fromOffset(74, 58),
-		cut = 10,
-		border = Colors.Violet,
+	UiStyle.fitScale(root)
+	-- Niveau : grand chiffre en police FAILLE, au milieu du kanji de la vie.
+	local LEVEL_CENTER = UDim2.fromOffset(66, 42)
+	local KANJI_TRANSPARENCY = 0.45
+	local kanji = UiStyle.kanji(root, UiStyle.Kanji.Vie, 92, Neon.Frame, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = LEVEL_CENTER,
+		Size = UDim2.fromOffset(120, 120),
+		TextTransparency = KANJI_TRANSPARENCY,
+		ZIndex = 1,
 	})
-	UiStyle.text(levelContent, "NIV.", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 5),
-		Size = UDim2.new(1, -16, 0, 12),
-		FontFace = UiStyle.Fonts.BodyBold,
-		TextColor3 = Colors.Muted,
-	})
-	local levelScale = new("UIScale", { Scale = 1 })
-	local levelLabel = UiStyle.title(levelContent, "1", {
+	new("UIScale", { Scale = 1.25 }, kanji) -- le texte de Roblox s'arrête à 100 px
+	local function kanjiColor(): Color3
+		return if player:GetAttribute("VieBasse") then Neon.Life else Neon.Frame
+	end
+	player:GetAttributeChangedSignal("VieBasse"):Connect(function()
+		TweenService:Create(kanji, TweenInfo.new(0.3), { TextColor3 = kanjiColor() }):Play()
+	end)
+	local levelBox = new("Frame", {
+		Name = "Niveau",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = LEVEL_CENTER,
+		Size = UDim2.fromOffset(110, 60),
+	}, root)
+	local levelScale = new("UIScale", { Scale = 1 }, levelBox)
+	local levelLabel = UiStyle.title(levelBox, "1", {
 		Name = "Valeur",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 7),
-		Size = UDim2.new(1, -14, 0, 28),
-	}, { glow = Colors.Violet })
-	levelScale.Parent = levelContent
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 0, 0, 54),
+	}, { gradient = UiStyle.Gradients.Enseigne, glow = Neon.Frame })
 
-	-- Barre d'XP et or, à droite du niveau.
-	local right = new("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(84, 0),
-		Size = UDim2.new(1, -84, 1, 0),
-	}, root)
-
-	local xpText = UiStyle.text(right, "", {
-		Name = "XP",
-		Position = UDim2.fromOffset(2, 6),
-		Size = UDim2.new(0.6, 0, 0, 16),
-		FontFace = UiStyle.Fonts.BodyBold,
+	local healthFill = UiStyle.bar(root, Neon.Life, {
+		Name = "Vie",
+		Position = UDim2.fromOffset(136, 16),
+		Size = UDim2.fromOffset(280, 24),
+	})
+	local healthText = UiStyle.text(root, "", {
+		Name = "VieTexte",
+		FontFace = UiStyle.Fonts.Label,
+		TextColor3 = Color3.new(1, 1, 1),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextStrokeTransparency = 0.5,
-		TextStrokeColor3 = Colors.Void,
+		Position = UDim2.fromOffset(430, 19),
+		Size = UDim2.fromOffset(98, 18),
 	})
-
-	local goldText = UiStyle.text(right, "0", {
-		Name = "Or",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 0, 4),
-		Size = UDim2.new(0.4, -24, 0, 19),
-		FontFace = UiStyle.Fonts.BodyBold,
-		TextColor3 = Color3.fromHex("FFC94D"),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextStrokeTransparency = 0.4,
-		TextStrokeColor3 = Colors.Void,
-	})
-	-- Pièce : un losange doré à droite du montant.
-	UiStyle.diamond(right, 10, Color3.fromHex("FFC94D"), { Position = UDim2.new(1, -8, 0, 14) })
-
-	local barBack = new("Frame", {
+	UiStyle.outline(healthText)
+	followHealth(healthFill, healthText)
+	local barFill = UiStyle.bar(root, Neon.Combat, {
 		Name = "BarreXP",
-		BackgroundColor3 = Colors.Void,
-		BackgroundTransparency = 0.25,
-		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(0, 30),
-		Size = UDim2.new(1, 0, 0, 14),
-	}, right)
-	new("UIStroke", { Color = Colors.Cyan, Thickness = 1, Transparency = 0.35 }, barBack)
-	local barFill = new("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		Size = UDim2.fromScale(0, 1),
-	}, barBack)
-	new("UIGradient", { Color = ColorSequence.new(Colors.Violet, Colors.Cyan) }, barFill)
-	-- Reflet clair en haut de la barre, comme un tube.
-	new("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.75,
-		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 3),
-	}, barFill)
+		Position = UDim2.fromOffset(136, 54),
+		Size = UDim2.fromOffset(280, 14),
+	})
+	UiStyle.barePicto(root, "or", Neon.Gold, 32, UDim2.fromOffset(440, 62))
+	local goldText = UiStyle.text(root, "0", {
+		Name = "Or",
+		FontFace = UiStyle.Fonts.Label,
+		TextColor3 = Neon.Gold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(458, 53),
+		Size = UDim2.fromOffset(72, 18),
+	})
+	UiStyle.outline(goldText)
+
+	-- Gains : « +12 XP  +5 » au-dessus de la barre. Un nouveau gain pousse l'ancien vers le haut.
+	local gains = new("Frame", { Name = "Gains", BackgroundTransparency = 1, Size = UDim2.fromOffset(170, 24) }, root)
+	UiStyle.onInputKind(function(kind)
+		-- Au toucher, les armes sont au-dessus de la barre : les gains passent à leur gauche.
+		gains.Position = UDim2.fromOffset(if kind == Enum.PreferredInput.Touch then -30 else 326, -30)
+	end)
+	local lastGain: CanvasGroup? = nil
+	local function showGain(xp: number, gold: number)
+		if lastGain and lastGain.Parent then
+			TweenService:Create(lastGain, TweenInfo.new(0.2), {
+				Position = UDim2.fromOffset(0, -26),
+				GroupTransparency = 0.5,
+			}):Play()
+		end
+		for _, old in gains:GetChildren() do
+			if old ~= lastGain then
+				old:Destroy()
+			end
+		end
+		local row = new("CanvasGroup", { Name = "Gain", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gains)
+		lastGain = row
+		local function amount(text: string, color: Color3, x: number, width: number)
+			UiStyle.outline(UiStyle.text(row, text, {
+				FontFace = UiStyle.Fonts.Label,
+				TextColor3 = color,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Position = UDim2.fromOffset(x, 3),
+				Size = UDim2.fromOffset(width, 18),
+			}))
+		end
+		if xp > 0 then
+			amount(("+%d XP"):format(xp), Neon.Combat, 2, 84)
+		end
+		if gold > 0 then
+			UiStyle.barePicto(row, "or", Neon.Gold, 20, UDim2.fromOffset(100, 12))
+			amount(("+%d"):format(gold), Neon.Gold, 114, 54)
+		end
+		UiStyle.slideIn(row, Vector2.new(0, 14), 0.2)
+		task.delay(1.8, function()
+			if row.Parent then
+				TweenService:Create(row, TweenInfo.new(0.4), { GroupTransparency = 1 }):Play()
+				task.wait(0.4)
+				row:Destroy()
+			end
+		end)
+	end
 
 	-- Annonce « NIVEAU SUPÉRIEUR » au-dessus de la barre.
 	local banner = UiStyle.title(screen, "Niveau supérieur", {
 		Name = "NiveauSuperieur",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -184),
+		Position = UDim2.new(0.5, 0, 1, -190),
 		Size = UDim2.fromOffset(360, 34),
 		Visible = false,
-	}, { gradient = UiStyle.Gradients.Sunset, glow = Colors.Pink })
+	}, { gradient = UiStyle.Gradients.Enseigne, glow = Neon.Frame })
 
 	screen.Parent = player:WaitForChild("PlayerGui")
 
 	local shownLevel: number? = nil
+	local shownXp, shownGold = 0, 0
 	local shownRatio = 0 -- remplissage voulu de la barre d'XP
 	local bannerToken = 0
 
 	local function levelUp()
-		-- Le chiffre gonfle puis revient, le cadre flashe, l'annonce glisse puis s'efface.
+		-- Le chiffre gonfle puis revient, le kanji flashe, l'annonce glisse puis s'efface.
 		levelScale.Scale = 1.7
 		TweenService:Create(levelScale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Scale = 1,
 		}):Play()
-		local fill = levelBox:FindFirstChild("Fond")
-		if fill then
-			UiStyle.setFill(fill, Colors.Magenta, 0)
-			task.delay(0.12, function()
-				UiStyle.setFill(fill, Colors.Void, UiStyle.PANEL_TRANSPARENCY)
-			end)
-		end
+		kanji.TextColor3 = Color3.new(1, 1, 1)
+		kanji.TextTransparency = 0
+		TweenService:Create(kanji, TweenInfo.new(0.6), {
+			TextColor3 = kanjiColor(),
+			TextTransparency = KANJI_TRANSPARENCY,
+		}):Play()
 		bannerToken += 1
 		local token = bannerToken
-		banner.Position = UDim2.new(0.5, 0, 1, -184)
+		banner.Position = UDim2.new(0.5, 0, 1, -190)
 		banner.TextTransparency = 0
 		banner.Visible = true
 		UiStyle.slideIn(banner, Vector2.new(0, 18), 0.35)
@@ -526,13 +697,22 @@ local function createProgressionHud()
 		goldText.Text = formatNumber(gold)
 		local ratio: number
 		if level >= MAX_LEVEL then
-			xpText.Text = "XP MAX"
 			ratio = 1
 		else
 			local needed = xpForLevel(level)
-			xpText.Text = ("%s / %s XP"):format(formatNumber(xp), formatNumber(needed))
 			ratio = if needed > 0 then math.clamp(xp / needed, 0, 1) else 0
 		end
+
+		if shownLevel then
+			local xpGain = xp - shownXp
+			for passed = shownLevel, level - 1 do
+				xpGain += xpForLevel(passed)
+			end
+			if xpGain > 0 or gold > shownGold then
+				showGain(xpGain, gold - shownGold)
+			end
+		end
+		shownXp, shownGold = xp, gold
 
 		shownRatio = ratio
 		if shownLevel and level > shownLevel then

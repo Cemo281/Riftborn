@@ -114,3 +114,7 @@ La sauvegarde porte un verrou de session. Si l'ancien serveur ne répond plus au
 ## 2026-12-31 — Un serveur par groupe pour les missions
 
 Le développeur veut des Nexus de 10 à 15 joueurs, où quelqu'un peut partir en mission sans attendre les autres. Chaque groupe part donc dans un serveur réservé, avec sa copie de la map. Remplace « une mission à la fois par serveur » (2026-12-07 et 2026-12-08), sauf dans Studio où la mission se joue sur place par défaut.
+
+## 2026-12-31 — L'interface prend le style des enseignes du Nexus
+
+Le développeur ne trouvait pas de style propre au jeu. Sur trois maquettes, il a choisi les enseignes au néon, sans rose pétant : cadres violets, bouton principal ambre. Les kanji restent, mais chacun doit avoir un sens ; un essai avec des pictogrammes et une fissure à leur place a été refusé. Un menu plein écran en enseignes a été essayé puis remplacé, à la demande du développeur, par de petits onglets toujours visibles à gauche : un seul clic pour ouvrir un écran.

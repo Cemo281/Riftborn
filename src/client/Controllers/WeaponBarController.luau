@@ -1,0 +1,339 @@
+--!strict
+--[[
+	WeaponBarController
+
+	Barre d'armes en bas à gauche, à la place de celle de Roblox : les armes en 3D, sans cadre, la
+	touche à la couleur de leur rareté. En main : plus grande, liseré vif, son nom et sa rareté
+	au-dessus ; rangée : estompée. Touches 1 à 5, L1 / R1 à la manette, ou toucher.
+	Rappuyer sur l'arme en main la range (combat à mains nues).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+
+local InputActions = require(script.Parent:WaitForChild("InputActions"))
+local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
+local Weapons = require(ReplicatedStorage.Shared.Data.Weapons)
+
+local WeaponBarController = {}
+
+local new = UiStyle.new
+local player = Players.LocalPlayer
+
+local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
+local SIZE = 78 -- case d'une arme rangée
+local SIZE_ACTIVE = 102 -- case de l'arme en main
+
+type Slot = { tool: Tool, root: TextButton, badge: TextLabel }
+
+local bar: Frame
+local nameBox: Frame
+local nameTitle: TextLabel
+local nameRarity: TextLabel
+local nameLine: Frame
+local showName = true
+local slots: { Slot } = {} -- dans l'ordre où les armes sont arrivées
+local showKeys = true
+
+-- Photo 3D de l'arme : la lame en diagonale, vue par sa face la plus large.
+local function drawWeapon(parent: Instance, tool: Tool, color: Color3)
+	local view = new("ViewportFrame", {
+		Name = "Arme",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Ambient = Color3.fromRGB(190, 190, 205),
+		LightColor = Color3.new(1, 1, 1),
+		LightDirection = Vector3.new(-0.4, -0.6, -1),
+		ZIndex = 3,
+	}, parent)
+	local model = Instance.new("Model")
+	for _, part in tool:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local copy = part:Clone()
+			for _, child in copy:GetDescendants() do
+				if not (child:IsA("DataModelMesh") or child:IsA("SurfaceAppearance") or child:IsA("Decal")) then
+					child:Destroy()
+				end
+			end
+			copy.Anchored = true
+			copy.Parent = model
+		end
+	end
+	local handle = tool:FindFirstChild("Handle")
+	if not (handle and handle:IsA("BasePart")) or #model:GetChildren() == 0 then
+		model:Destroy()
+		return
+	end
+	-- Boîte alignée sur la poignée, pour que ses axes suivent la lame.
+	model.WorldPivot = handle.CFrame
+	local box, size = model:GetBoundingBox()
+	local axes = {
+		{ size.X, box.RightVector },
+		{ size.Y, box.UpVector },
+		{ size.Z, box.LookVector },
+	}
+	table.sort(axes, function(a, b)
+		return a[1] < b[1]
+	end)
+	local face = axes[1][2] :: Vector3 -- la plus fine
+	local blade = axes[3][2] :: Vector3 -- la plus longue
+	local length = axes[3][1] :: number
+	-- La lame part de la main vers le centre de l'arme.
+	local hand = (handle.CFrame * tool.Grip).Position
+	if (box.Position - hand):Dot(blade) < 0 then
+		blade = -blade
+	end
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 20
+	local distance = length * 0.42 / math.tan(math.rad(10))
+	local up = CFrame.fromAxisAngle(face, math.rad(45)):VectorToWorldSpace(blade)
+	camera.CFrame = CFrame.lookAt(box.Position + face * distance, box.Position, up)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	model.Parent = view
+
+	-- Liseré néon : la silhouette de l'arme, décalée de chaque côté derrière elle.
+	for _, offset in { Vector2.new(-2, 0), Vector2.new(2, 0), Vector2.new(0, -2), Vector2.new(0, 2) } do
+		local rim = view:Clone()
+		rim.Name = "Lisere"
+		rim.Position = UDim2.fromOffset(offset.X, offset.Y)
+		rim.ZIndex = 2
+		rim.Ambient = Color3.new(1, 1, 1)
+		rim.ImageColor3 = color
+		rim.CurrentCamera = rim:FindFirstChildOfClass("Camera")
+		for _, part in rim:GetDescendants() do
+			if part:IsA("SurfaceAppearance") or part:IsA("Decal") then
+				part:Destroy()
+			elseif part:IsA("SpecialMesh") then
+				part.TextureId = ""
+			elseif part:IsA("BasePart") then
+				part.Color = Color3.new(1, 1, 1)
+				part.Material = Enum.Material.Neon
+				if part:IsA("MeshPart") then
+					part.TextureID = ""
+				end
+			end
+		end
+		rim.Parent = parent
+	end
+end
+
+local function isWeapon(child: Instance): boolean
+	return child:IsA("Tool") and child:GetAttribute("WeaponId") ~= nil
+end
+
+local function currentHumanoid(): Humanoid?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return if humanoid and humanoid.Health > 0 then humanoid else nil
+end
+
+local function toggle(slot: Slot?)
+	local humanoid = currentHumanoid()
+	if not (slot and humanoid) or player:GetAttribute("TitreFerme") ~= true then
+		return
+	end
+	if slot.tool.Parent == player.Character then
+		humanoid:UnequipTools()
+	else
+		humanoid:EquipTool(slot.tool)
+	end
+end
+
+local function cycle(step: number)
+	if #slots == 0 then
+		return
+	end
+	local current = if step > 0 then 0 else 1
+	for index, slot in slots do
+		if slot.tool.Parent == player.Character then
+			current = index
+		end
+	end
+	local target = slots[(current - 1 + step) % #slots + 1]
+	if target.tool.Parent ~= player.Character then
+		toggle(target)
+	end
+end
+
+local function addSlot(tool: Tool)
+	local root = new("TextButton", {
+		Name = tool.Name,
+		Text = "",
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+	}, bar)
+	local config = Weapons[tool:GetAttribute("WeaponId") :: string]
+	local color = config and UiStyle.Rarity[config.rarity] or UiStyle.Rarity.Commun
+	local slot: Slot = {
+		tool = tool,
+		root = root,
+		badge = UiStyle.keyBadge(root, color),
+	}
+	drawWeapon(root, tool, color)
+	root.Activated:Connect(function()
+		toggle(slot)
+	end)
+	table.insert(slots, slot)
+end
+
+local function refresh()
+	local character = player.Character
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	for index = #slots, 1, -1 do
+		local parent = slots[index].tool.Parent
+		if parent == nil or (parent ~= character and parent ~= backpack) then
+			slots[index].root:Destroy()
+			table.remove(slots, index)
+		end
+	end
+	for _, place in { character, backpack } do
+		for _, child in (place :: Instance):GetChildren() do
+			if isWeapon(child) then
+				local known = false
+				for _, slot in slots do
+					known = known or slot.tool == child
+				end
+				if not known then
+					addSlot(child :: Tool)
+				end
+			end
+		end
+	end
+	local held: Slot? = nil
+	for index, slot in slots do
+		local active = slot.tool.Parent == character
+		held = if active then slot else held
+		local size = if active then SIZE_ACTIVE else SIZE
+		slot.root.LayoutOrder = index
+		slot.root.Size = UDim2.fromOffset(size, size)
+		for _, view in slot.root:GetChildren() do
+			if view:IsA("ViewportFrame") then
+				view.ImageTransparency = if active then 0 elseif view.Name == "Lisere" then 0.65 else 0.2
+			end
+		end
+		slot.badge.Text = tostring(index)
+		local badge = slot.badge.Parent :: Frame
+		badge.Visible = showKeys and index <= #KEYS
+	end
+	local config = held and Weapons[held.tool:GetAttribute("WeaponId") :: string]
+	nameBox.Visible = showName and config ~= nil
+	if config then
+		local color = UiStyle.Rarity[config.rarity] or UiStyle.Rarity.Commun
+		nameTitle.Text = UiStyle.upper(config.displayName)
+		nameRarity.Text = UiStyle.upper(config.rarity)
+		nameRarity.TextColor3 = color
+		nameLine.BackgroundColor3 = color
+	end
+end
+
+function WeaponBarController.init()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+
+	local screen = new("ScreenGui", {
+		Name = "BarreArmes",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 4,
+	})
+	bar = new("Frame", {
+		Name = "Armes",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(600, SIZE_ACTIVE),
+	}, screen)
+	local list = new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 16),
+	}, bar)
+	UiStyle.fitScale(bar)
+
+	-- Nom de l'arme en main, sa rareté dessous.
+	nameBox = new("Frame", {
+		Name = "NomArme",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 36, 1, -28),
+		Size = UDim2.fromOffset(320, SIZE_ACTIVE + 62),
+		Visible = false,
+	}, screen)
+	UiStyle.fitScale(nameBox)
+	nameTitle = UiStyle.title(nameBox, "", {
+		Size = UDim2.new(1, 0, 0, 34),
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, { gradient = UiStyle.Gradients.Enseigne, glow = UiStyle.Neon.Frame })
+	nameRarity = UiStyle.text(nameBox, "", {
+		FontFace = UiStyle.Fonts.Label,
+		TextScaled = false,
+		TextSize = 14,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Position = UDim2.fromOffset(2, 36),
+		Size = UDim2.fromOffset(0, 16),
+	})
+	UiStyle.outline(nameRarity)
+	nameLine = new("Frame", {
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 55),
+		Size = UDim2.fromOffset(250, 2),
+	}, nameBox)
+	new("UIGradient", { Transparency = NumberSequence.new(0, 1) }, nameLine)
+
+	local queued = false
+	local function queue()
+		if not queued then
+			queued = true
+			task.defer(function()
+				queued = false
+				refresh()
+			end)
+		end
+	end
+	local function watch(place: Instance)
+		place.ChildAdded:Connect(queue)
+		place.ChildRemoved:Connect(queue)
+		queue()
+	end
+	-- Le sac est remplacé à chaque réapparition, comme le personnage.
+	player.ChildAdded:Connect(function(child)
+		if child:IsA("Backpack") then
+			watch(child)
+		end
+	end)
+	player.CharacterAdded:Connect(watch)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if backpack then
+		watch(backpack)
+	end
+	if player.Character then
+		watch(player.Character)
+	end
+
+	UiStyle.onInputKind(function(kind)
+		-- Au toucher, le bas à gauche est pris par le joystick : la barre passe au-dessus de la vie.
+		local touch = kind == Enum.PreferredInput.Touch
+		showKeys = kind == Enum.PreferredInput.KeyboardAndMouse
+		showName = not touch -- pas la place sur un téléphone
+		bar.AnchorPoint = Vector2.new(if touch then 0.5 else 0, 1)
+		bar.Position = if touch then UDim2.new(0.5, 0, 1, -84) else UDim2.new(0, 32, 1, -28)
+		list.HorizontalAlignment = if touch then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
+		queue()
+	end)
+
+	for index, key in KEYS do
+		InputActions.bind("Arme" .. index, { key }, function()
+			toggle(slots[index])
+		end)
+	end
+	InputActions.bind("ArmeSuivante", { Enum.KeyCode.ButtonR1 }, function()
+		cycle(1)
+	end)
+	InputActions.bind("ArmePrecedente", { Enum.KeyCode.ButtonL1 }, function()
+		cycle(-1)
+	end)
+
+	screen.Parent = player:WaitForChild("PlayerGui")
+end
+
+return WeaponBarController

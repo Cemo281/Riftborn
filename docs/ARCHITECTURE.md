@@ -97,9 +97,13 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Controllers/TitleController` | Écran titre à la connexion : RIFTBORN, bouton ENTRER (clic, Entrée, manette), caméra qui tourne autour du cristal du Nexus. Cache les autres interfaces tant qu'il est ouvert. |
 | `Controllers/PortalController` | Panneaux holographiques au-dessus des portails (lus dans leurs attributs) et grand compte à rebours « Départ dans 7 » quand le joueur est dans le cercle. |
 | `Controllers/StationController` | Invites (touche F) des comptoirs Boutique, Forge, Déchetterie et leurs fenêtres (onglets, « Bientôt disponible »). |
-| `Controllers/HudController` | HUD des vagues (VAGUE 7, ennemis restants, MISSION ÉCHOUÉE), caché au Nexus ; barres de PV des ennemis. |
+| `Controllers/HudController` | HUD des vagues (VAGUE 7, ennemis restants, boss, MISSION ÉCHOUÉE), caché au Nexus ; niveau, vie, XP et or ; barres de PV des ennemis. |
 | `Controllers/EffectsController` | Nombres de dégâts, impacts, sons. |
 | `Controllers/StatsController` | Écran de répartition des stats. |
+| `Controllers/TabsController` | Onglets du joueur à gauche de l'écran : un clic ouvre ou ferme l'écran. |
+| `Controllers/AlertsController` | Compteur de coups, lueur de vie basse, annonces de vague et de boss. |
+| `Controllers/WeaponBarController` | Barre d'armes, à la place de celle de Roblox. |
+| `Controllers/InputActions` | Touches de l'interface (Input Action System). |
 | `Controllers/ForgeController` | Écran de la Forge (fabriquer, améliorer, équiper). |
 
 ### Partagé (`ReplicatedStorage.Shared`)

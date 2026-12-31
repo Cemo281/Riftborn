@@ -92,8 +92,11 @@ function FailleFont.new(gradient: ColorSequence): Renderer
 		label.Image = if kind == "Halo" then Glyphs.HALO_IMAGE else Glyphs.FILL_IMAGE
 		label.ImageRectOffset = Vector2.new(rect[1], rect[2])
 		label.ImageRectSize = Vector2.new(rect[3], rect[4])
-		label.Position = UDim2.fromOffset(x + rect[5] * scale, y - (rect[6] - MID) * scale)
-		label.Size = UDim2.fromOffset(rect[7] * scale, rect[8] * scale)
+		-- En fraction du cadre : AbsoluteSize compte déjà les UIScale des parents, des pixels
+		-- seraient réduits une deuxième fois.
+		local size = holder.AbsoluteSize
+		label.Position = UDim2.fromScale((x + rect[5] * scale) / size.X, (y - (rect[6] - MID) * scale) / size.Y)
+		label.Size = UDim2.fromScale(rect[7] * scale / size.X, rect[8] * scale / size.Y)
 		if kind == "Lettre" then
 			local g = Instance.new("UIGradient")
 			g.Rotation = 90

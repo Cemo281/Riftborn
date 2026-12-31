@@ -255,6 +255,14 @@ Particules (posées par le lot K dans la map) : étincelles bleues (forge), tour
 ## 7. Interface (lot M)
 
 ### 7.1 Style commun (`UiStyle`)
+
+> **Style « Enseignes » (2026-12-31, remplace peu à peu les cadres à coins coupés).** L'interface reprend les enseignes du Nexus : fond nuit `#0A1024`, cadre arrondi violet `#9D7BFF` avec un halo, bandeau violet à gauche avec un kanji. Bouton principal ambre `#FFB347`, combat et XP cyan, vie corail `#FF6B6B`, or jaune. **Pas de rose pétant.**
+> - **Kanji** (`UiStyle.Kanji`) : chacun est le mot juste pour la fonction, jamais un signe au hasard. 波 vague, 命 vie, 能力 stats, 所持品 inventaire, 鍛冶 forge, 任務 missions, 図鑑 codex, 店 boutique, 設定 réglages, 帰還 retour au Nexus. Le nom français est toujours écrit à côté.
+> - **Pas de cadre dans le HUD** (demande du développeur, 2026-12-31) : icônes, kanji, barres et armes posés sur le jeu, avec un contour nuit (`UiStyle.outline`, `barePicto`). Seule l'enseigne de vague garde un cadre, qui doit être propre au jeu et pas un simple rectangle arrondi (dessin en cours de choix).
+> - **Alertes** (`AlertsController`) : compteur de coups (blanc, jaune à 10, orange à 25, rouge à 50), lueur rouge au bord sous 25 % de vie, annonce de vague simple, et pour un boss la faille du ciel de la Ville envahie qui s'ouvre. Préférer discret et propre à grand et voyant.
+> - **Reste à dessiner en jeu** : cadre de vague fendu en deux avec la lumière tout du long, barres de vie d'un seul tenant à bouts de travers, ombre douce derrière les onglets, les armes et l'esquive, icône Missions en contrat avec un « ! ».
+> - **Pièces** : `UiStyle.sign`, `band`, `kanji`, `picto` (15 pictogrammes, image 114918693650485), `bar`, `keyBadge`.
+> - **Faits** : HUD de combat, barre d'armes, onglets du joueur. **À passer dans ce style** : stats, stands, portails, écran titre, défaite.
 - Fond des panneaux : `#0B0618` à 15 % de transparence ; bord fin (1 à 2 px) en cyan `#5CE1FF` ; **coins coupés** à 45° (cadres anguleux) ; légère lueur extérieure.
 - Titres : police sur mesure **FAILLE** (`tools/police_faille.py`) : capitales anguleuses, très grasses, coins coupés en haut à gauche et en bas à droite, italique, et une faille qui fend chaque mot à mi-hauteur (moitié haute décalée vers la droite). Lettres en images (planches `rbxassetid://78154704923921` et halo `rbxassetid://139841380397373`). Si un caractère manque à la police, le titre passe en **Sarpanch 900 en italique**. Petits textes en gras et chiffres (statut, compteurs, nombres de dégâts) : Sarpanch 700 en italique. Texte courant : Builder Sans, droit et lisible, blanc bleuté `#DCEBFF`.
 - Accent : bleu `#2E8BFF` (boutons, sélection), violet `#8A3FFF` (faille, mission), rouge `#FF3B5C` (dégâts, échec).
@@ -267,9 +275,11 @@ Particules (posées par le lot K dans la map) : étincelles bleues (forge), tour
 - Au centre : **RIFTBORN** (très grand, grésillement), sous-titre **LA DERNIÈRE FAILLE**, puis le bouton **ENTRER**.
 - Fondu au noir de 0,6 s, puis caméra normale sur le personnage au spawn.
 
-### 7.3 HUD de mission (simple, comme aujourd'hui)
-- Haut au centre : **VAGUE 7** dans un petit cadre anguleux ; dessous, « 12 ennemis » en petit.
-- Pause : « Vague suivante dans 4 ».
+### 7.3 HUD de mission
+- Tout en haut au centre, à la hauteur de la barre de Roblox : enseigne **VAGUE 7** (波) avec le nombre d'ennemis restants ; collée dessous, la barre de vie du boss avec son nom dedans.
+- En haut à droite : **Réglages**, et dessous **Rentrer au Nexus** (en mission ; la liste des joueurs de Roblox est alors cachée, elle le couvrirait).
+- Pause : le nombre devient un compte à rebours en ambre (« 4 s »).
+- Bas : armes à gauche, niveau / vie / XP / or au centre (命), esquive à droite. À gauche, au milieu : les onglets Inventaire, Stats, Missions, Codex, puis Boutique (`TabsController`), cliquables directement. Tous ces blocs restent affichés au Nexus.
 - Défaite : grand **MISSION ÉCHOUÉE** en rouge, puis « Vague atteinte : 12 » et « Retour au Nexus… ».
 - Caché au Nexus.
 

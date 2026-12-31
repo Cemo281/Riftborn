@@ -16,7 +16,7 @@
 | M2 | Vagues | 🟨 | 10 / 11 |
 | M2b | Sensations de combat | 🟨 | 11 / 12 |
 | M2c | Le Nexus (hub) | 🟨 | 21 / 30 |
-| M3 | Progression | ✅ | 6 / 6 |
+| M3 | Progression | ✅ | 7 / 7 |
 | M4 | Forge | ⬜ | – |
 | M5 | Pouvoirs | ⬜ | – |
 | M6 | Hub et polish (**MVP**) | ⬜ | – |

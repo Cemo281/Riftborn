@@ -4,7 +4,7 @@
 
 	Écran de répartition des points de stats et bouton de remise à zéro (T3.6).
 
-	Ouverture : touche C (Select à la manette) ou le bouton « STATS » en bas à gauche, qui
+	Ouverture : touche C (Select à la manette) ou l'onglet Stats à gauche (TabsController), qui
 	montre les points libres. Fermeture : C, Échap, B ou la croix.
 	Les chiffres viennent des attributs du joueur posés par le serveur (ProgressionService) :
 	`Level`, `Points`, `Stat_<Id>`. Le client ne fait que demander (AllocateStat, ResetStats) ;
@@ -39,8 +39,6 @@ local resetStats: RemoteEvent
 
 local screen: ScreenGui
 local panel: CanvasGroup
-local hudButton: TextButton
-local hudBadge: TextLabel
 local isOpen = false
 
 -- Mises à jour de l'affichage, appelées à chaque changement d'attribut.
@@ -90,6 +88,7 @@ local function setOpen(open: boolean)
 		return
 	end
 	isOpen = open
+	player:SetAttribute("EcranOuvert", if open then "Stats" else nil) -- allume son onglet (TabsController)
 	if open then
 		refresh()
 		panel.Position = PANEL_HOME
@@ -433,73 +432,6 @@ local function buildPanel()
 	buildReset(content)
 end
 
--- Bouton du HUD (bas à gauche) : ouvre l'écran, pastille rose avec les points libres.
-local function buildHudButton()
-	hudButton = new("TextButton", {
-		Name = "BoutonStats",
-		BackgroundTransparency = 1,
-		Text = "",
-		AutoButtonColor = false,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 20, 1, -20),
-		Size = UDim2.fromOffset(132, 52),
-		Visible = false,
-		ZIndex = 4,
-	}, screen)
-	local fill = UiStyle.cutFill(hudButton, Colors.Void, 10, 0.25)
-	local border = UiStyle.cutBorder(hudButton, Colors.Cyan, 10, 2)
-	UiStyle.text(hudButton, "STATS", {
-		FontFace = UiStyle.Fonts.BodyBold,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 14, 0.5, 0),
-		Size = UDim2.new(0, 72, 0, 24),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 5,
-	})
-	UiStyle.text(hudButton, "[C]", {
-		FontFace = UiStyle.Fonts.BodyBold,
-		TextColor3 = Colors.Muted,
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.new(0, 34, 0, 18),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		ZIndex = 5,
-	})
-	-- Pastille : nombre de points à dépenser (cachée à 0).
-	local badge = new("Frame", {
-		Name = "Pastille",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -2, 0, 2),
-		Size = UDim2.fromOffset(30, 26),
-		ZIndex = 6,
-	}, hudButton)
-	UiStyle.cutFill(badge, Colors.Pink, 6, 0)
-	hudBadge = UiStyle.text(badge, "0", {
-		FontFace = UiStyle.Fonts.BodyBold,
-		TextColor3 = Colors.Void,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -6, 0, 18),
-		ZIndex = 7,
-	})
-	hudButton.MouseEnter:Connect(function()
-		UiStyle.setFill(fill, Colors.Blue, 0.3)
-		UiStyle.setBorderColor(border, Colors.Text)
-	end)
-	hudButton.MouseLeave:Connect(function()
-		UiStyle.setFill(fill, Colors.Void, 0.25)
-		UiStyle.setBorderColor(border, Colors.Cyan)
-	end)
-	hudButton.Activated:Connect(StatsController.toggle)
-
-	table.insert(refreshers, function()
-		local points = getNumber("Points")
-		badge.Visible = points > 0
-		hudBadge.Text = tostring(points)
-	end)
-end
-
 ----------------------------------------------------------------------
 
 function StatsController.init()
@@ -510,16 +442,13 @@ function StatsController.init()
 		Name = "EcranStats",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = false,
-		DisplayOrder = 8,
+		DisplayOrder = 9,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, player:WaitForChild("PlayerGui"))
 	buildPanel()
-	buildHudButton()
 
-	-- Le bouton du HUD apparaît une fois l'écran titre fermé.
 	local function updateTitle()
-		hudButton.Visible = player:GetAttribute("TitreFerme") == true
-		if not hudButton.Visible then
+		if player:GetAttribute("TitreFerme") ~= true then
 			setOpen(false)
 		end
 	end
