@@ -41,8 +41,8 @@ def P(z, y, t, m, b, g, pd, pg, tete=(0, 2), poignet=POIGNET, ep=EPAULES, art=1)
 
 
 # Repos : debout, corps presque de profil, bras arrière caché derrière le buste vu de face, lame basse, regard devant.
-REPOS = P(-.02, 0, (-60, 0, 0), (159, -72, 0), (99, -25), (-12, -52, 0), (.53, -.57, 0, -59), (-.34, .49, 0, -60), (0, 0), 90, EPAULES_REPOS, 0)
-SOUFFLE = P(-.06, 0, (-60, 1.5, 0), (159, -70, 0), (99, -23), (-12, -49, 0), (.53, -.57, 0, -59), (-.34, .49, 0, -60), (0, 1), 90, EPAULES_REPOS, 0)
+REPOS = P(-.02, 0, (-60, 0, 0), (159, -72, 0), (99, -25), (-12, -52, 0), (.53, -.57, 0, -59), (-.34, .49, 0, -48), (0, 0), 90, EPAULES_REPOS, 0)
+SOUFFLE = P(-.06, 0, (-60, 1.5, 0), (159, -70, 0), (99, -23), (-12, -49, 0), (.53, -.57, 0, -59), (-.34, .49, 0, -48), (0, 1), 90, EPAULES_REPOS, 0)
 
 
 def avancer(cle, avance):
