@@ -427,7 +427,7 @@ local VIOLET, CYAN, BLANC = hex("9B6BFF"), hex("5CE1FF"), hex("DCEBFF")
 local SARPANCH = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.Bold)
 local KANJI = Font.fromEnum(Enum.Font.GothamBlack)
 -- centre (repère Blender), largeur, hauteur, sens de la face (degrés : 0 = vers la rue), lignes { texte, y, hauteur, couleur, police }
-local function ecran(x: number, y: number, z: number, l: number, h: number, sens: number, lignes, penche: number?, tuile: string?)
+local function ecran(x: number, y: number, z: number, l: number, h: number, sens: number, lignes, penche: number?, tuile: string?, teinte: Color3?)
 	local p = Instance.new("Part")
 	p.Name = "Ecran"
 	p.Anchored = true
@@ -455,6 +455,7 @@ local function ecran(x: number, y: number, z: number, l: number, h: number, sens
 		im.Image = "rbxassetid://" .. PLANCHES[t[1]]
 		im.ImageRectOffset = Vector2.new(t[2], t[3])
 		im.ImageRectSize = Vector2.new(t[4], t[5])
+		im.ImageColor3 = teinte or Color3.new(1, 1, 1)
 		im.Parent = gui(0, math.min(100, t[4] / l))
 	end
 	if #lignes > 0 then
@@ -504,8 +505,8 @@ for i, c in { "心", "技", "体" } do
 	ecran(67.6, 25.8 + 66.8 * (i - 1), 25.5, 6, 6, -90, { { c, 0, 1, BLANC, KANJI } })
 end
 for _, x in { -25.5, 25.5 } do -- logos flottants au-dessus des socles de l'entrée
-	ecran(x, 12.97, 6.6, 6, 6, 0, {}, 0, "Logo")
-	ecran(x, 13.03, 6.6, 6, 6, 180, {}, 0, "Logo")
+	ecran(x, 12.97, 6.6, 6, 6, 0, {}, 0, "Logo", hex("18B4E8"))
+	ecran(x, 13.03, 6.6, 6, 6, 180, {}, 0, "Logo", hex("18B4E8"))
 end
 
 -- 6. Lumières (sans ombres) --------------------------------------------------------------------
@@ -523,13 +524,13 @@ local function lampe(x: number, y: number, z: number, couleur: string, portee: n
 	l.Parent = p
 end
 for _, y in { 28, 70, 112, 154 } do
-	lampe(-36, y, 26, "CFE0FF", 52, 1.1)
+	lampe(-30, y, 26, "CFE0FF", 50, 0.75)
 	lampe(36, y, 26, "DCE8FF", 52, 1.1)
 end
 lampe(0, CY, 21, "E4DBFF", 44, 2)
 lampe(0, 30, 24, "C9C4FF", 44, 1)
 for i, y in { 35, 68, 102, 135 } do
-	lampe(-62, y, 6, if i % 2 == 0 then "3FD8F0" else "B060FF", 20, 1.3)
+	lampe(-62, y, 6, if i % 2 == 0 then "3FD8F0" else "B060FF", 18, 0.8)
 end
 lampe(0, -14, 20, "B9A8FF", 46, 1.4)
 

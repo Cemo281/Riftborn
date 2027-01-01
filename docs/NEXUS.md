@@ -223,8 +223,8 @@ Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `doc
 - **Animations** : grue en `NexusGrue` (prise sur le grand tas, rotation, pose sur le petit, retour ; câble en Beam), rouleaux en `NexusTourne` (axe X, ±80°/s), débris du tapis en `NexusTapis`, balance holographique en `NexusFlotte`, gyrophare en `NexusTourne`, feux rouges et voyants en `NexusClignote`, braseros en `NexusFeu`, une lettre de chaque enseigne et les néons cassés en `NexusGresille`.
 
 ### 5.6 Centre d'entraînement (bout de la rue de la Fêlure)
-Depuis le 2027-01-01 (T2c.31), remplace l'arène ronde provisoire. Labo de recherche cyberpunk, touche de dojo légère. Refusés par le développeur, ne pas les remettre : statues géantes, arbres sous cloche, torii, bras métalliques, drones.
-- **Modèle** : `tools/blender_centre.py` (v11) et `tools/textures_centre.py`, asset 89544670419894, 67 pièces, 24 084 triangles, hall de 140 × 178.
+Depuis le 2027-01-01 (T2c.31), remplace l'arène ronde provisoire. Labo de recherche cyberpunk, touche de dojo légère. Refusés par le développeur, ne pas les remettre : statues géantes, arbres sous cloche, torii, bras métalliques, drones, façade d'immeuble avec silhouettes, écrans à simple tracé, cristaux et éclairs dans les cuves.
+- **Modèle** : `tools/blender_centre.py` (v13), `tools/textures_centre.py`, `tools/ecrans_centre.py` (images des écrans) et `tools/logo_centre.py` (logo : poing, hexagone, faille), asset 129186206215625, 67 pièces, 28 600 triangles, hall de 140 × 178.
 - **Pose** : `tools/map/centre_entrainement.luau`, à lancer après `nexus.luau` (21 immeubles retirés, sans changer le tirage du reste de la ville). Il pose aussi les matières `Centre_*`, les collisions simples, les lumières sans ombre et les écrans.
 - **Zones** : arène de rayon 31 avec gradins, 8 box de frappe, 4 cercles d'esquive de rayon 16, piste de dash à 6 arches.
 - **Repères** : `Entrainement.Mannequins` contient `Mannequin1` à `8` (un par box) et `Sparring1` à `4` (un par cercle ; tout emplacement dont le nom contient « sparring » attaque). `Entrainement.Zone` couvre le hall.
