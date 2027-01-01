@@ -7,9 +7,9 @@
 	- On les frappe comme des ennemis (CombatService les touche et affiche les dégâts),
 	  ils ne meurent jamais (PV remis au maximum) et ne bougent pas (racine ancrée).
 	- Au-dessus de chacun : les dégâts des 5 dernières secondes (DPS).
-	- Le mannequin « sparring » (emplacement dont le nom contient « sparring », sinon celui le plus
-	  proche du centre de `Entrainement.Zone` quand il y a 5 emplacements ou plus) frappe lentement,
-	  avec un signal visible, pour s'entraîner à l'esquive. Ses coups sont faibles et jamais mortels.
+	- Les mannequins « sparring » (emplacements dont le nom contient « sparring », un par cercle
+	  d'esquive) frappent lentement, avec un signal visible, pour s'entraîner à l'esquive. Leurs coups
+	  sont faibles et jamais mortels.
 ]]
 
 local Players = game:GetService("Players")
@@ -287,7 +287,6 @@ local function setup()
 	local nexus = workspace:WaitForChild("Nexus")
 	local entrainement = nexus:WaitForChild("Jeu"):WaitForChild("Entrainement")
 	local slotsFolder = entrainement:WaitForChild("Mannequins")
-	local zone = entrainement:FindFirstChild("Zone")
 
 	local slots: { BasePart } = {}
 	for _, slot in slotsFolder:GetChildren() do
@@ -300,34 +299,19 @@ local function setup()
 		return
 	end
 
-	-- Emplacement du sparring : nommé « Sparring », sinon le plus proche du centre de la zone.
-	local sparringSlot: BasePart? = nil
+	local sparringCount = 0
 	for _, slot in slots do
-		if slot.Name:lower():find("sparring") then
-			sparringSlot = slot
-		end
-	end
-	if not sparringSlot and #slots >= 5 and zone and zone:IsA("BasePart") then
-		local best = math.huge
-		for _, slot in slots do
-			local distance = (slot.Position - zone.Position).Magnitude
-			if distance < best then
-				best, sparringSlot = distance, slot
-			end
-		end
-	end
-
-	for _, slot in slots do
-		local sparring = slot == sparringSlot
+		local sparring = slot.Name:lower():find("sparring") ~= nil
 		local dummy = createDummy(slot, sparring)
 		if dummy then
 			table.insert(dummies, dummy)
 			if sparring then
+				sparringCount += 1
 				task.spawn(runSparring, dummy)
 			end
 		end
 	end
-	print(("[Entraînement] %d mannequin(s)%s"):format(#dummies, if sparringSlot then ", dont 1 sparring" else ""))
+	print(("[Entraînement] %d mannequin(s), dont %d sparring"):format(#dummies, sparringCount))
 
 	while true do
 		for _, dummy in dummies do

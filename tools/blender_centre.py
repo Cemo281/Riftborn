@@ -632,3 +632,25 @@ def rendre(suffixe="v1", seules=()):
     sc = scene(); os.makedirs(DOSSIER_RENDUS, exist_ok=True)
     for nom in seules or VUES:
         viser(nom); sc.render.filepath = os.path.join(DOSSIER_RENDUS, f"centre_{nom}_{suffixe}.png"); bpy.ops.render.render(write_still=True, scene=sc.name)
+
+
+def exporter(suffixe="v11"):
+    """Le centre et son nom en tubes en un FBX, avec un json : centre et taille de chaque pièce, rôle, triangles, ancres."""
+    coll = bpy.data.collections[COLL]; cr = bpy.data.collections["Centre_Rendu"]
+    for o in [o for o in coll.objects if o.name.startswith("Nom_")]: bpy.data.objects.remove(o, do_unlink=True)
+    bm = bmesh.new(); dg = bpy.context.evaluated_depsgraph_get()
+    for o in cr.objects:                                     # lettres d'ENTRAÎNEMENT, réunies en une pièce
+        if o.name.startswith("Nom"):
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world); bm.from_mesh(me); bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new("Nom_Blanc"); bm.to_mesh(me); bm.free(); me.materials.clear(); me.materials.append(materiau("Blanc"))
+    o = bpy.data.objects.new("Nom_Blanc", me); o["matiere"] = "Blanc"; coll.objects.link(o)
+    pieces = {}
+    for o in coll.objects:
+        P = [v.co for v in o.data.vertices]; lo, hi = ([f(p[i] for p in P) for i in range(3)] for f in (min, max))
+        pieces[o.name] = {"centre": [round((a + b) / 2, 4) for a, b in zip(lo, hi)], "taille": [round(b - a, 4) for a, b in zip(lo, hi)], "role": o["matiere"], "triangles": sum(len(p.vertices) - 2 for p in o.data.polygons)}
+    bpy.context.view_layer.update()
+    for o in bpy.context.view_layer.objects: o.select_set(o.name in pieces and coll in o.users_collection)
+    os.makedirs(DOSSIER_EXPORT, exist_ok=True); f = os.path.join(DOSSIER_EXPORT, f"centre_{suffixe}")
+    bpy.ops.export_scene.fbx(filepath=f + ".fbx", use_selection=True, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", object_types={"MESH"}, mesh_smooth_type="FACE", axis_forward="-Z", axis_up="Y")
+    json.dump({"pieces": pieces, "ancres": ANCRES, "matieres": {n: MATIERES[n] for n in {p["role"] for p in pieces.values()}}, "textures": {n: TEXTURES[n] for n in {p["role"] for p in pieces.values()} if n in TEXTURES}}, open(f + ".json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    bpy.ops.object.select_all(action="DESELECT"); print(f, os.path.getsize(f + ".fbx"), len(pieces), sum(p["triangles"] for p in pieces.values()))
