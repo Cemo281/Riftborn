@@ -271,6 +271,8 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 
 > T3.8 — Missions séparées : chaque groupe joue dans son propre serveur. Aller et retour testés dans Studio ; à essayer à plusieurs dans le jeu publié.
 
+> T3.9 (en cours) — Vaisseau de transport à la place des portails : départ du Nexus, largage au-dessus de la ville et sons, validés par le développeur. Testé à un joueur ; restent la scène de retour, les plateformes et l'essai à plusieurs.
+>
 > T3.1b — Verrou de session de la sauvegarde : changer vite de serveur ne fait plus perdre de progression. Testé sur deux serveurs simulés, pas encore dans le jeu publié.
 
 > T2c.29n — Grain léger sur les murs de la forge, de la déchetterie et de l'épicerie, couleurs inchangées.
