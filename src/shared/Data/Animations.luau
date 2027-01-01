@@ -57,8 +57,8 @@ local Animations = {
 
 	-- T3.9 : largage du vaisseau (tools/largage_r15.py)
 	Drop = {
-		fall = "", -- plongeon puis salto, 1,3 s ; la dernière pose est tenue jusqu'au sol
-		land = "", -- atterrissage une main au sol, 0,9 s
+		fall = "rbxassetid://133243138486590", -- plongeon puis salto, 1,3 s ; la dernière pose est tenue jusqu'au sol
+		land = "rbxassetid://95665340284143", -- atterrissage une main au sol, 0,9 s
 	},
 
 	-- T2b.12 : roulade (esquive)
