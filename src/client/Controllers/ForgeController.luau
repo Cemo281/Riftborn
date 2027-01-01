@@ -2,9 +2,9 @@
 --[[
 	ForgeController
 
-	Écran de la forge, style « Enseignes » sans panneau : l'arme traverse l'écran, ses dix niveaux
-	dessous, des flèches pour passer à une autre. Deux onglets : « Améliorer » montre les armes du
-	joueur, « Fabriquer » celles qu'il n'a pas encore.
+	Écran de la forge, style « Enseignes » sans panneau : à gauche les armes en cases, au centre celle
+	qu'on a choisie, en grand, ses dix niveaux dessous. Deux onglets : « Améliorer » montre
+	l'inventaire du joueur, « Fabriquer » les armes qu'il n'a pas encore.
 
 	Ouvert par StationController depuis le comptoir. Fermeture : F, Échap, B, « Fermer », ou en
 	s'éloignant.
@@ -41,9 +41,10 @@ local HOME = UDim2.fromScale(0.5, 0.5)
 
 -- Onglets : amélioration (renforcer), fabrication.
 type Mode = "Ameliorer" | "Fabriquer"
-local TABS: { { mode: Mode, text: string, kanji: string } } = {
-	{ mode = "Ameliorer", text = "Améliorer", kanji = "強化" },
-	{ mode = "Fabriquer", text = "Fabriquer", kanji = "製作" },
+-- `list` : titre des cases, objets que l'on possède ou plans.
+local TABS: { { mode: Mode, text: string, kanji: string, list: string, listKanji: string } } = {
+	{ mode = "Ameliorer", text = "Améliorer", kanji = "強化", list = "Inventaire", listKanji = UiStyle.Kanji.Inventaire },
+	{ mode = "Fabriquer", text = "Fabriquer", kanji = "製作", list = "Plans", listKanji = "設計図" },
 }
 local MATERIALS = {
 	{ picto = "fer", name = "Fer de faille", color = ScreenKit.TEXT },
@@ -60,7 +61,9 @@ type Layout = {
 	tabs: { Vector2 },
 	blade: Vector2, -- centre de l'arme
 	bladeSize: Vector2,
-	arrows: number, -- distance des flèches au bord
+	list: Vector2, -- cases des armes, sur deux colonnes
+	listSize: Vector2, -- au-delà, on fait défiler
+	cell: number,
 	levels: Vector2,
 	levelsSize: Vector2,
 	name: Vector2,
@@ -74,11 +77,13 @@ local DESKTOP: Layout = {
 	size = Vector2.new(1100, 600),
 	title = Vector2.new(10, 4),
 	tabs = { Vector2.new(298, 14), Vector2.new(498, 14) },
-	blade = Vector2.new(550, 222),
-	bladeSize = Vector2.new(880, 230),
-	arrows = 24,
-	levels = Vector2.new(180, 352),
-	levelsSize = Vector2.new(740, 16),
+	list = Vector2.new(6, 84),
+	listSize = Vector2.new(212, 326),
+	cell = 92,
+	blade = Vector2.new(672, 222),
+	bladeSize = Vector2.new(840, 220),
+	levels = Vector2.new(320, 352),
+	levelsSize = Vector2.new(700, 16),
 	name = Vector2.new(10, 428),
 	damage = Vector2.new(296, 428),
 	materials = { Vector2.new(420, 428), Vector2.new(586, 428), Vector2.new(716, 428) },
@@ -90,11 +95,13 @@ local TOUCH: Layout = {
 	size = Vector2.new(800, 450),
 	title = Vector2.new(8, 60), -- sous les boutons de Roblox
 	tabs = { Vector2.new(290, 8), Vector2.new(480, 8) },
-	blade = Vector2.new(400, 168),
-	bladeSize = Vector2.new(600, 150),
-	arrows = 30,
-	levels = Vector2.new(130, 258),
-	levelsSize = Vector2.new(540, 14),
+	list = Vector2.new(4, 106),
+	listSize = Vector2.new(164, 190),
+	cell = 68,
+	blade = Vector2.new(486, 160),
+	bladeSize = Vector2.new(600, 156),
+	levels = Vector2.new(240, 258),
+	levelsSize = Vector2.new(480, 14),
 	name = Vector2.new(8, 302),
 	damage = Vector2.new(330, 302),
 	materials = { Vector2.new(8, 382), Vector2.new(190, 382), Vector2.new(330, 382) },
@@ -152,47 +159,49 @@ local function buildLevels(parent: Instance): (size: Vector2) -> ()
 	end
 end
 
--- Flèche dessinée en deux traits ; `side` : -1 à gauche, 1 à droite.
-local function buildArrow(parent: Instance, side: number, onClick: () -> ()): (TextButton, TextLabel)
+-- Case d'une arme, aux bouts de travers. Renvoie le bouton et de quoi montrer si elle est choisie.
+local function buildCell(parent: Instance, entry: Entry, size: number, onClick: () -> ()): (TextButton, (chosen: boolean) -> ())
 	local button = new("TextButton", {
-		Name = if side < 0 then "Precedente" else "Suivante",
+		Name = entry.id,
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(60, 72),
-		ZIndex = 6,
+		ZIndex = 5,
 	}, parent)
-	local strokes: { Frame } = {}
-	for index, half in { -1, 1 } do
-		strokes[index] = new("Frame", {
-			BackgroundColor3 = Neon.Action,
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, half * 8),
-			Size = UDim2.fromOffset(4, 23),
-			Rotation = half * side * 40,
-			ZIndex = 6,
-		}, button)
-		UiStyle.corner(strokes[index], 2)
+	local edge, sizeEdge = ScreenKit.slanted(button, 0, 1)
+	local inside, sizeInside = ScreenKit.slanted(button, 2, 2)
+	sizeEdge(Vector2.new(size, size))
+	sizeInside(Vector2.new(size, size))
+	local config = Weapons[entry.id]
+	local color = UiStyle.Rarity[config.rarity] or UiStyle.Rarity.Commun
+	local picture = new("Frame", {
+		Name = "Image",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.92, 0.92),
+		ZIndex = 3,
+	}, button)
+	if entry.tool then
+		WeaponBarController.drawWeapon(picture, entry.tool, color, 45, 0.84)
+	else
+		UiStyle.barePicto(picture, PICTOS[entry.id] or "epee", color:Lerp(Neon.Off, 0.4), size * 0.7, UDim2.fromScale(0.5, 0.5))
 	end
-	local label = line(button, "", 15, ScreenKit.TEXT, {
-		Name = "Nom",
-		FontFace = UiStyle.Fonts.Body,
-		AnchorPoint = Vector2.new(if side < 0 then 0 else 1, 0),
-		Position = UDim2.new(if side < 0 then 0 else 1, -side * 6, 1, -6),
-		AutomaticSize = Enum.AutomaticSize.None, -- sinon un nom plus long que le précédent est coupé
-		Size = UDim2.fromOffset(200, 20),
-		TextXAlignment = if side < 0 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
-	})
+	local chosen, hovered = false, false
+	local function paint()
+		edge.BackgroundColor3 = if chosen then Neon.Action elseif hovered then WHITE else Neon.Track
+		inside.BackgroundColor3 = if chosen then Neon.Night:Lerp(Neon.Action, 0.18) else Neon.Night
+	end
 	ScreenKit.onHover(button, function(on)
-		for _, stroke in strokes do
-			stroke.BackgroundColor3 = if on then WHITE else Neon.Action
-		end
-		label.TextColor3 = if on then WHITE else ScreenKit.TEXT
+		hovered = on
+		paint()
 	end)
 	button.Activated:Connect(onClick)
-	return button, label
+	paint()
+	return button, function(value)
+		chosen = value
+		paint()
+	end
 end
 
 export type Options = {
@@ -258,12 +267,7 @@ function ForgeController.open(options: Options): ((instant: boolean?) -> ())?
 	local current = 1
 	local layout = DESKTOP
 	local show: () -> ()
-	local function step(by: number)
-		if #entries > 1 then
-			current = (current - 1 + by) % #entries + 1
-			show()
-		end
-	end
+	local fill: () -> ()
 
 	-- En-tête : titre et onglets.
 	local title = UiStyle.title(panel, "Forge", {
@@ -301,13 +305,29 @@ function ForgeController.open(options: Options): ((instant: boolean?) -> ())?
 			if mode ~= info.mode then
 				mode = info.mode
 				current = 1
-				show()
+				fill()
 			end
 		end)
 		tabs[index] = { button = button, paint = paint }
 	end
 
-	-- L'arme, le kanji de la forge derrière elle, et les flèches.
+	-- Cases des armes.
+	local caption: Frame? = nil -- refait à chaque onglet : un texte qui s'allonge est parfois coupé
+	local list = new("ScrollingFrame", {
+		Name = "Armes",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 4,
+		ScrollBarImageColor3 = Neon.Frame,
+		ZIndex = 5,
+	}, panel)
+	local grid = new("UIGridLayout", { SortOrder = Enum.SortOrder.LayoutOrder, CellPadding = UDim2.fromOffset(8, 10) }, list)
+	local cells: { { button: TextButton, choose: (chosen: boolean) -> () } } = {}
+
+	-- L'arme choisie, et le kanji de la forge derrière elle.
 	local sign = UiStyle.text(panel, UiStyle.Kanji.Forge, {
 		Name = "Kanji",
 		FontFace = UiStyle.Fonts.Kanji,
@@ -326,12 +346,6 @@ function ForgeController.open(options: Options): ((instant: boolean?) -> ())?
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		ZIndex = 3,
 	}, panel)
-	local left, leftName = buildArrow(panel, -1, function()
-		step(-1)
-	end)
-	local right, rightName = buildArrow(panel, 1, function()
-		step(1)
-	end)
 
 	-- Niveaux. Aucune arme n'a encore de niveau : tout est à +0.
 	local levels = new("Frame", { Name = "Echelle", BackgroundTransparency = 1, ZIndex = 4 }, panel)
@@ -405,21 +419,45 @@ function ForgeController.open(options: Options): ((instant: boolean?) -> ())?
 	local badge = key.Parent :: Frame
 	badge.Position = UDim2.new(1, -16, 0.5, 0)
 
-	function show()
+	-- Refait les cases : changement d'onglet ou de taille.
+	function fill()
 		entries = listWeapons(mode)
 		current = math.clamp(current, 1, math.max(#entries, 1))
-		for _, tab in tabs do
-			tab.paint(false)
+		for index, info in TABS do
+			tabs[index].paint(false)
+			if info.mode == mode then
+				if caption then
+					caption:Destroy()
+				end
+				local row = ScreenKit.lineWithKanji(panel, info.list, info.listKanji, 15, ScreenKit.TEXT, Neon.FrameLight)
+				row.Position = UDim2.fromOffset(layout.list.X + 4, layout.list.Y)
+				caption = row
+			end
+		end
+		for _, cell in cells do
+			cell.button:Destroy()
+		end
+		table.clear(cells)
+		for index, entry in entries do
+			local button, choose = buildCell(list, entry, layout.cell, function()
+				if current ~= index then
+					current = index
+					show()
+				end
+			end)
+			button.LayoutOrder = index
+			cells[index] = { button = button, choose = choose }
+		end
+		show()
+	end
+
+	-- Montre l'arme choisie.
+	function show()
+		for index, cell in cells do
+			cell.choose(index == current)
 		end
 		blade:ClearAllChildren()
 		local entry = entries[current]
-		local several = #entries > 1
-		left.Visible = #entries > 2 -- à deux armes, les deux flèches iraient au même endroit
-		right.Visible = several
-		if several then
-			leftName.Text = Weapons[entries[(current - 2) % #entries + 1].id].displayName
-			rightName.Text = Weapons[entries[current % #entries + 1].id].displayName
-		end
 		for _, object in { name, rarity, damage, action, levels, table.unpack(materials) } :: { GuiObject } do
 			object.Visible = entry ~= nil
 		end
@@ -462,8 +500,9 @@ function ForgeController.open(options: Options): ((instant: boolean?) -> ())?
 		signScale.Scale = layout.bladeSize.Y / 155 -- plus grand, les bords du kanji se voient en pixels
 		at(blade, layout.blade)
 		blade.Size = UDim2.fromOffset(layout.bladeSize.X, layout.bladeSize.Y)
-		at(left, Vector2.new(layout.arrows, layout.blade.Y))
-		at(right, Vector2.new(layout.size.X - layout.arrows, layout.blade.Y))
+		at(list, layout.list + Vector2.new(0, 28))
+		list.Size = UDim2.fromOffset(layout.listSize.X, layout.listSize.Y - 28)
+		grid.CellSize = UDim2.fromOffset(layout.cell, layout.cell)
 		at(levels, layout.levels)
 		levels.Size = UDim2.fromOffset(layout.levelsSize.X, layout.levelsSize.Y)
 		sizeLevels(layout.levelsSize)
@@ -481,9 +520,9 @@ function ForgeController.open(options: Options): ((instant: boolean?) -> ())?
 		key.Text = if kind == Enum.PreferredInput.Gamepad then "B" else UiStyle.keyName(OPEN_KEY)
 		leaveText.Position = UDim2.new(1, if badge.Visible then -42 else -8, 0.5, 0)
 		fit()
-		show()
+		fill()
 		if kind == Enum.PreferredInput.Gamepad then
-			GuiService.SelectedObject = tabs[1].button
+			GuiService.SelectedObject = if cells[current] then cells[current].button else tabs[1].button
 		end
 	end
 

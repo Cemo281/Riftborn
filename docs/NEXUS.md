@@ -284,7 +284,7 @@ Particules (posées par le lot K dans la map) : étincelles bleues (forge), tour
 - Bas : armes à gauche, niveau / vie / XP / or au centre (命), esquive à droite. À gauche, au milieu : les onglets Inventaire, Stats, Missions, Codex, puis Boutique (`TabsController`), cliquables directement. Tous ces blocs restent affichés au Nexus.
 - Au toucher : armes à droite sous « Rentrer au Nexus », Course et Esquive en boutons ronds autour du saut ; le centre de l'écran reste libre.
 - Écran Stats : pentagone au centre, stats autour, voile nuit sur tout l'écran. Force ambre 力, Vitalité rouge 体, Agilité cyan 速, Esprit violet 心, Énergie vert 気 ; remise à zéro 初期化. Les nombres sont en Builder Extended : le 0 barré de FAILLE se lit mal en petit.
-- Écran de la forge : l'arme en 3D couchée au centre, 鍛冶 derrière, ses dix niveaux dessous ; onglets Améliorer 強化 et Fabriquer 製作.
+- Écran de la forge : les armes en cases penchées à gauche (所持品, ou 設計図 pour les plans), bord ambre pour celle qu'on a choisie ; elle est couchée en grand au centre, en 3D, 鍛冶 derrière, ses dix niveaux dessous ; onglets Améliorer 強化 et Fabriquer 製作.
 - Défaite : grand **MISSION ÉCHOUÉE** en rouge, puis « Vague atteinte : 12 » et « Retour au Nexus… ».
 - Caché au Nexus.
 
