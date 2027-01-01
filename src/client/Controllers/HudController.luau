@@ -244,6 +244,24 @@ local function createWaveHud()
 		Size = UDim2.fromOffset(236, 38),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, { gradient = UiStyle.Gradients.Enseigne, glow = Neon.Frame })
+	-- Fond sombre sous le nombre : sans lui, la lumière de la fente le barre.
+	local infoShade = new("Frame", {
+		Name = "FondInfo",
+		BackgroundColor3 = Color3.fromHex("0E0A22"),
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -46, 0.5, 0),
+		Size = UDim2.fromOffset(92, 30),
+		ZIndex = 2,
+	}, waveBox)
+	new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.25, 0),
+			NumberSequenceKeypoint.new(0.75, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, infoShade)
 	-- Combat : ennemis restants. Pause : secondes avant la vague suivante.
 	local info = UiStyle.text(waveBox, "", {
 		Name = "Info",
@@ -353,11 +371,12 @@ local function createWaveHud()
 		showConfirm(true)
 	end)
 	local askLabel = ask:FindFirstChild("Nom") :: TextLabel
-	askLabel.Position = UDim2.new(0.5, -17, 0.5, 0)
-	askLabel.Size = UDim2.new(1, -38, 0, 22)
+	askLabel.TextXAlignment = Enum.TextXAlignment.Right
+	askLabel.Position = UDim2.new(0.5, -23, 0.5, 0)
+	askLabel.Size = UDim2.new(1, -46, 0, 22)
 	UiStyle.outline(UiStyle.kanji(ask, UiStyle.Kanji.Retour, 22, Neon.FrameLight, {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0), -- sous le bouton Réglages
 		Size = UDim2.fromOffset(28, 52),
 	}))
 	local yes = textButton("Oui", "Oui", 0, 102, Neon.Action, function()
@@ -551,7 +570,7 @@ local function createProgressionHud()
 	UiStyle.fitScale(root)
 	-- Niveau : grand chiffre en police FAILLE, au milieu du kanji de la vie.
 	local LEVEL_CENTER = UDim2.fromOffset(66, 42)
-	local KANJI_TRANSPARENCY = 0.45
+	local KANJI_TRANSPARENCY = 0.6 -- derrière le niveau, qui doit se lire d'abord
 	local kanji = UiStyle.kanji(root, UiStyle.Kanji.Vie, 92, Neon.Frame, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = LEVEL_CENTER,
@@ -595,27 +614,23 @@ local function createProgressionHud()
 	})
 	UiStyle.outline(healthText)
 	followHealth(healthBar, healthText)
-	local xpBar = UiStyle.bar(root, Neon.Combat, 250, 12, {
+	local xpBar = UiStyle.bar(root, Neon.Combat, 280, 12, {
 		Name = "BarreXP",
-		Position = UDim2.fromOffset(130, 55),
+		Position = UDim2.fromOffset(124, 55), -- dans le prolongement de la pente de la vie
 	})
-	UiStyle.barePicto(root, "or", Neon.Gold, 32, UDim2.fromOffset(440, 62))
+	UiStyle.barePicto(root, "or", Neon.Gold, 32, UDim2.fromOffset(448, 62))
 	local goldText = UiStyle.text(root, "0", {
 		Name = "Or",
 		FontFace = UiStyle.Fonts.Label,
 		TextColor3 = Neon.Gold,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromOffset(458, 53),
+		Position = UDim2.fromOffset(466, 53),
 		Size = UDim2.fromOffset(72, 18),
 	})
 	UiStyle.outline(goldText)
 
 	-- Gains : « +12 XP  +5 » au-dessus de la barre. Un nouveau gain pousse l'ancien vers le haut.
-	local gains = new("Frame", { Name = "Gains", BackgroundTransparency = 1, Size = UDim2.fromOffset(170, 24) }, root)
-	UiStyle.onInputKind(function(kind)
-		-- Au toucher, les armes sont au-dessus de la barre : les gains passent à leur gauche.
-		gains.Position = UDim2.fromOffset(if kind == Enum.PreferredInput.Touch then -30 else 326, -30)
-	end)
+	local gains = new("Frame", { Name = "Gains", BackgroundTransparency = 1, Position = UDim2.fromOffset(326, -30), Size = UDim2.fromOffset(170, 24) }, root)
 	local lastGain: CanvasGroup? = nil
 	local function showGain(xp: number, gold: number)
 		if lastGain and lastGain.Parent then

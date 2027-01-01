@@ -59,7 +59,7 @@ end
 -- Clavier et manette : on court tant que la touche est tenue.
 -- Mobile : le bouton à l'écran active ou coupe la course.
 local sprinting = false
-local sprintButton: Instance? = nil
+local sprintIcon: ImageLabel? = nil -- bouton de course, au toucher
 
 local function applySprint()
 	local h = humanoid
@@ -69,9 +69,8 @@ local function applySprint()
 		local multiplier = if typeof(bonus) == "number" and bonus > 0 then bonus else 1
 		h.WalkSpeed = (if sprinting then Movement.runSpeed else Movement.walkSpeed) * multiplier
 	end
-	local button = sprintButton
-	if button and button:IsA("ImageButton") then
-		button.ImageColor3 = if sprinting then Color3.fromRGB(255, 200, 90) else Color3.new(1, 1, 1)
+	if sprintIcon then
+		sprintIcon.ImageColor3 = if sprinting then UiStyle.Neon.Action else UiStyle.Neon.FrameLight
 	end
 end
 
@@ -154,7 +153,48 @@ end
 ----------------------------------------------------------------------
 
 -- Icône d'esquive en bas à droite : éteinte après une esquive, elle se rallume de bas en haut.
-local dashFill: Frame? = nil
+local dashFills: { Frame } = {} -- icône de l'écran et bouton tactile
+
+-- L'icône d'esquive au milieu de `parent` : éteinte, et par-dessus l'allumée, découpée à la hauteur
+-- de la recharge.
+local function dashIcon(parent: GuiObject, size: number)
+	local picto = UiStyle.barePicto(parent, "esquive", UiStyle.Neon.Off, size, UDim2.fromScale(0.5, 0.5));
+	(picto:FindFirstChild("Coeur") :: ImageLabel).Visible = false
+	local fill = UiStyle.new("Frame", {
+		Name = "Recharge",
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 5,
+	}, parent)
+	UiStyle.picto(fill, "esquive", UiStyle.Neon.Combat, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, -parent.Size.Y.Offset / 2), -- le centre, compté depuis le bas
+		Size = UDim2.fromOffset(size, size),
+	})
+	table.insert(dashFills, fill)
+end
+
+-- Bouton tactile de Roblox habillé comme le reste : rond nuit, tube violet, icône à la place du texte.
+local TOUCH_SIZE = 56
+local function dressTouchButton(action: string, position: UDim2): ImageButton
+	local button = ContextActionService:GetButton(action) :: ImageButton
+	ContextActionService:SetPosition(action, position)
+	button.Size = UDim2.fromOffset(TOUCH_SIZE, TOUCH_SIZE)
+	button.ImageTransparency = 1 -- Roblox change l'image à chaque appui
+	button.BackgroundColor3 = UiStyle.Neon.Night
+	button.BackgroundTransparency = 0.45
+	UiStyle.corner(button, TOUCH_SIZE / 2)
+	UiStyle.new("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Color = UiStyle.Neon.Frame,
+		Thickness = 1.5,
+		Transparency = 0.3,
+	}, button)
+	return button
+end
 
 local function createCooldownGui()
 	local new, color = UiStyle.new, UiStyle.Neon.Combat
@@ -173,25 +213,7 @@ local function createCooldownGui()
 	}, gui)
 	UiStyle.fitScale(case)
 	UiStyle.softShadow(case)
-	UiStyle.barePicto(case, "esquive", UiStyle.Neon.Off, 88, UDim2.fromScale(0.5, 0.5))
-	local dim = (case:FindFirstChild("esquive") :: Instance):FindFirstChild("Coeur") :: ImageLabel
-	dim.Visible = false
-	-- L'icône allumée, découpée à la hauteur de la recharge.
-	local fill = new("Frame", {
-		Name = "Recharge",
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 5,
-	}, case)
-	UiStyle.picto(fill, "esquive", color, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 1, -46), -- le centre de la case, compté depuis le bas
-		Size = UDim2.fromOffset(88, 88),
-	})
-	dashFill = fill
+	dashIcon(case, 88)
 	local key = UiStyle.keyBadge(case, color)
 	UiStyle.onInputKind(function(kind)
 		case.Visible = kind ~= Enum.PreferredInput.Touch -- au toucher, le bouton Esquive suffit
@@ -201,9 +223,9 @@ local function createCooldownGui()
 end
 
 local function updateCooldownGui()
-	if dashFill then
-		local ratio = math.clamp((os.clock() - lastDash) / dashCooldown(), 0, 1)
-		dashFill.Size = UDim2.fromScale(1, ratio)
+	local ratio = math.clamp((os.clock() - lastDash) / dashCooldown(), 0, 1)
+	for _, fill in dashFills do
+		fill.Size = UDim2.fromScale(1, ratio)
 	end
 end
 
@@ -305,24 +327,27 @@ function MovementController.init()
 
 	-- Q au clavier, B à la manette, et un bouton à l'écran sur mobile.
 	ContextActionService:BindAction("Dash", onDashAction, true, DASH_KEY, DASH_GAMEPAD)
-	ContextActionService:SetTitle("Dash", "Esquive")
 
 	-- Shift ou L3, et un bouton à l'écran sur mobile. Priorité haute : passe avant le Shift Lock.
 	ContextActionService:BindActionAtPriority("Sprint", onSprintAction, true, Enum.ContextActionPriority.High.Value, table.unpack(SPRINT_KEYS))
-	ContextActionService:SetTitle("Sprint", "Course")
 	-- Roblox crée ces boutons un peu après le démarrage : une position donnée avant est perdue, et
 	-- l'esquive se retrouve sous le bouton de saut.
 	UiStyle.onInputKind(function(kind)
-		if kind ~= Enum.PreferredInput.Touch or sprintButton then
+		if kind ~= Enum.PreferredInput.Touch or sprintIcon then
 			return
 		end
 		task.spawn(function()
 			while not (ContextActionService:GetButton("Dash") and ContextActionService:GetButton("Sprint")) do
 				task.wait(0.2)
 			end
-			ContextActionService:SetPosition("Dash", UDim2.new(1, -170, 1, -90))
-			ContextActionService:SetPosition("Sprint", UDim2.new(1, -240, 1, -150))
-			sprintButton = ContextActionService:GetButton("Sprint")
+			if sprintIcon then
+				return
+			end
+			-- En arc autour du bouton de saut.
+			dashIcon(dressTouchButton("Dash", UDim2.new(1, -178, 1, -88)), 46)
+			local sprint = dressTouchButton("Sprint", UDim2.new(1, -148, 1, -153))
+			sprintIcon = UiStyle.barePicto(sprint, "agilite", UiStyle.Neon.FrameLight, 42, UDim2.fromScale(0.5, 0.5))
+			applySprint()
 		end)
 	end)
 	LocomotionAnimations.init()

@@ -219,7 +219,7 @@ function TabsController.init()
 		local touch = kind == Enum.PreferredInput.Touch
 		block.AnchorPoint = Vector2.new(0, if touch then 0 else 0.5)
 		block.Position = if touch then UDim2.fromOffset(8, 4) else UDim2.new(0, 24, 0.5, -50) -- la barre d'armes est dessous
-		zoom.Scale = if touch then 1.25 else 1 -- les noms restent lisibles sur un petit écran
+		zoom.Scale = if touch then 1.1 else 1 -- les noms restent lisibles sur un petit écran
 		settings.Size = if touch then UDim2.fromOffset(96, 96) else UDim2.fromOffset(72, 72)
 		for label, key in keyLabels do
 			label.Text = UiStyle.keyName(key);

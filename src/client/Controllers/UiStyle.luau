@@ -844,15 +844,15 @@ end
 
 -- Ombre douce derrière un groupe sans cadre : couvre `parent` et se fond autour de lui.
 local SHADOW_IMAGE = "rbxassetid://97178255960144" -- bloc blanc flou, 256 px ; son bord est à 64 px
-local SHADOW_SCALE = 0.6
+local SHADOW_SCALE = 0.85
 function UiStyle.softShadow(parent: Instance): ImageLabel
-	local spread = 128 * SHADOW_SCALE
+	local spread = 90 * SHADOW_SCALE -- le fondu commence un peu à l'intérieur du groupe
 	return new("ImageLabel", {
 		Name = "OmbreDouce",
 		BackgroundTransparency = 1,
 		Image = SHADOW_IMAGE,
 		ImageColor3 = UiStyle.Colors.Void,
-		ImageTransparency = 0.45,
+		ImageTransparency = 0.5,
 		ScaleType = Enum.ScaleType.Slice,
 		SliceCenter = Rect.new(120, 120, 136, 136),
 		SliceScale = SHADOW_SCALE,
@@ -1115,7 +1115,7 @@ function UiStyle.fitScale(parent: Instance): UIScale
 	local camera = workspace.CurrentCamera
 	local function fit()
 		local size = camera.ViewportSize
-		scale.Scale = math.clamp(math.min(size.X / 1500, size.Y / 840), 0.5, 1.2)
+		scale.Scale = math.clamp(math.min(size.X / 1500, size.Y / 840), 0.58, 1.2) -- plus petit, on ne lit plus
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	fit()

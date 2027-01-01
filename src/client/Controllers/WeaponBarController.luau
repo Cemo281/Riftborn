@@ -159,6 +159,8 @@ local function cycle(step: number)
 	end
 end
 
+local refresh: () -> ()
+
 local function addSlot(tool: Tool)
 	local root = new("TextButton", {
 		Name = tool.Name,
@@ -173,14 +175,27 @@ local function addSlot(tool: Tool)
 		root = root,
 		badge = UiStyle.keyBadge(root, color),
 	}
-	drawWeapon(root, tool, color)
+	-- Les pièces de l'arme arrivent parfois après elle : on dessine quand leur nombre ne bouge plus.
+	task.spawn(function()
+		local known = -1
+		while root.Parent do
+			local count = #tool:GetDescendants()
+			if count == known and tool:FindFirstChild("Handle") then
+				drawWeapon(root, tool, color)
+				refresh()
+				return
+			end
+			known = count
+			task.wait(0.2)
+		end
+	end)
 	root.Activated:Connect(function()
 		toggle(slot)
 	end)
 	table.insert(slots, slot)
 end
 
-local function refresh()
+function refresh()
 	local character = player.Character
 	local backpack = player:FindFirstChildOfClass("Backpack")
 	for index = #slots, 1, -1 do
@@ -214,7 +229,7 @@ local function refresh()
 		slot.root.Size = UDim2.fromOffset(size, size)
 		for _, view in slot.root:GetChildren() do
 			if view:IsA("ViewportFrame") then
-				view.ImageTransparency = if active then 0 elseif view.Name == "Lisere" then 0.65 else 0.2
+				view.ImageTransparency = if active then 0 elseif view.Name == "Lisere" then 0.35 else 0
 			end
 		end
 		slot.badge.Text = tostring(index)
@@ -322,15 +337,17 @@ function WeaponBarController.init()
 	end
 
 	UiStyle.onInputKind(function(kind)
-		-- Au toucher, le bas à gauche est pris par le joystick : la barre passe au-dessus de la vie.
+		-- Au toucher, le bas est pris par le joystick, la vie et les boutons : les armes vont à droite,
+		-- sous « Rentrer au Nexus », pour ne pas couvrir le combat.
 		local touch = kind == Enum.PreferredInput.Touch
 		showKeys = kind == Enum.PreferredInput.KeyboardAndMouse
 		showName = not touch -- pas la place sur un téléphone
-		bar.AnchorPoint = Vector2.new(if touch then 0.5 else 0, 1)
-		bar.Position = if touch then UDim2.new(0.5, 0, 1, -84) else UDim2.new(0, 32, 1, -28)
+		bar.AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.new(0, 1)
+		bar.Position = if touch then UDim2.new(1, -16, 0, 56) else UDim2.new(0, 32, 1, -28)
 		shade.AnchorPoint = bar.AnchorPoint
 		shade.Position = bar.Position
-		list.HorizontalAlignment = if touch then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
+		list.VerticalAlignment = if touch then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Bottom
+		list.HorizontalAlignment = if touch then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left
 		queue()
 	end)
 

@@ -279,6 +279,7 @@ Particules (posées par le lot K dans la map) : étincelles bleues (forge), tour
 - En haut à droite : **Réglages**, et dessous **Rentrer au Nexus** (en mission ; la liste des joueurs de Roblox est alors cachée, elle le couvrirait).
 - Pause : le nombre devient un compte à rebours en ambre (« 4 s »).
 - Bas : armes à gauche, niveau / vie / XP / or au centre (命), esquive à droite. À gauche, au milieu : les onglets Inventaire, Stats, Missions, Codex, puis Boutique (`TabsController`), cliquables directement. Tous ces blocs restent affichés au Nexus.
+- Au toucher : armes à droite sous « Rentrer au Nexus », Course et Esquive en boutons ronds autour du saut ; le centre de l'écran reste libre.
 - Défaite : grand **MISSION ÉCHOUÉE** en rouge, puis « Vague atteinte : 12 » et « Retour au Nexus… ».
 - Caché au Nexus.
 
