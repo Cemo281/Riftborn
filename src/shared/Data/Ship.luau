@@ -13,7 +13,7 @@ local Ship = {
 	RETURN_TIME = 8.5, -- le vaisseau suivant est posé, le cercle est de nouveau ouvert
 
 	-- Largage au-dessus de la map
-	DROP_TIME = 6, -- ajouté à l'attente avant la vague 1
+	DROP_TIME = 7, -- ajouté à l'attente avant la vague 1
 }
 
 return Ship

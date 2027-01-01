@@ -19,8 +19,8 @@ from mathutils import Matrix, Vector
 
 SORTIE = r"C:\Users\alice\Documents\Roblox\Riftborn-uploads\modeles\vaisseau"
 MATIERES = {  # couleur, matière Roblox
-    "Coque": ("59624F", "Metal"), "Plaque": ("727B66", "Metal"), "Sombre": ("2B303A", "Metal"),
-    "Acier": ("7D8794", "Metal"), "Verre": ("1D4F6E", "Glass"), "Jaune": ("D9A327", "SmoothPlastic"),
+    "Coque": ("17191E", "Metal"), "Plaque": ("23262D", "Metal"), "Sombre": ("0B0C0F", "Metal"),
+    "Acier": ("434954", "Metal"), "Verre": ("1D4F6E", "Glass"), "Jaune": ("D9A327", "SmoothPlastic"),
     "Blanc": ("C9CEC4", "SmoothPlastic"), "Bleu": ("5CE1FF", "Neon"), "Ambre": ("FF9A3C", "Neon"),
 }
 # demi-coupe de la coque (x, z), du ventre au faîte

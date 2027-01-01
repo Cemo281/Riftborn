@@ -19,6 +19,7 @@
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -35,28 +36,38 @@ local player = Players.LocalPlayer
 
 -- Départ (secondes depuis `Envol`)
 local RAMP_TIME = 1 -- la rampe se ferme
-local LIFT_END = 3.2 -- fin de la montée
-local LIFT_HEIGHT = 45
-local TURN_START, TURN_END = 1.8, 3.4 -- demi-tour, nez vers la ville
-local FLY_START = 3 -- il file au-dessus de la rue
-local FLY_DISTANCE = 190
-local FLY_CLIMB = 25
-local VEIL_AT = 4.8 -- l'écran de traversée arrive
+local LIFT_START, LIFT_END = 0.6, 3.2
+local LIFT_HEIGHT = 130 -- au-dessus des immeubles autour du quai (100 studs)
+local PITCH_START, PITCH_END = 2.8, 3.5 -- le nez se lève vers le ciel
+local PITCH = math.rad(62)
+local BOOST_AT = 3.5 -- il file dans le ciel
+local BOOST_DISTANCE = 1700 -- studs, une seconde après
+local FLASH_AT = 4.0 -- il disparaît dans un éclat
+local VEIL_AT = 4.35 -- l'écran de traversée arrive
 local VEIL_FADE = 0.4 -- il est alors opaque
 local LIGHT_TIME = 2.8 -- temps minimum donné aux lumières derrière l'écran (le reste se fait pendant l'approche)
 local LAND_TIME = 2.6 -- descente du vaisseau suivant
 
 -- Largage (secondes depuis le début de la scène)
-local APPROACH = 2.4
-local HOVER_END = 3.4
-local JUMP_AT = 2.7
-local SHIP_HEIGHT = 74 -- au-dessus du sol ; un plafond invisible ferme la map à 85 studs
-local JUMP_HEIGHT = 68
-local APPROACH_DISTANCE = 130
-local HOVER_AHEAD = 19 -- il s'arrête en avant du point de saut : la rampe ne cache pas le saut
-local FALL_START = 20 -- studs par seconde au moment du saut
-local FALL_GRAVITY = 46 -- la chute accélère : le sol est atteint en 1,3 s, durée de l'animation
-local FALL_MAX = 90
+local ARRIVE_AT = 0.35 -- le temps que l'écran de traversée s'efface
+local ARRIVE = 1.5 -- il a surgi du fond du ciel et freiné
+local ARRIVE_SIDE = 0.45 -- il vient un peu de côté : on voit ses traînées
+local ARRIVE_FROM = 1300
+local TURN_START, TURN_END = 1.35, 2.35 -- demi-tour : l'arrière vers la place
+local OPEN_START, OPEN_END = 1.85, 2.65
+local OPEN = 0.8 -- rampe presque à plat : une piste d'élan
+local RUN_AT = 2.65
+local RUN_TIME = 0.8
+local JUMP_AT = RUN_AT + RUN_TIME
+local LEAVE_AT = JUMP_AT + 0.3
+local LEAVE_SPEED = 260
+local SHIP_HEIGHT = 120 -- au-dessus du sol, plus haut que les immeubles
+local STOP_BEFORE = 41 -- il s'arrête avant le point de saut ; l'élan du personnage couvre le reste
+local RUN_FROM, RUN_TO = 1, 16 -- dans la soute, puis bout de la rampe (repère du vaisseau)
+local REAR_VIEW = 0.6 -- après le saut, la caméra passe derrière le personnage
+local FALL_START = -12 -- studs par seconde : il saute d'abord vers le haut
+local FALL_GRAVITY = 80
+local FALL_MAX = 140
 local LAND_HOLD = 0.9 -- la caméra reste le temps qu'il se relève
 local SHAKE_TIME, SHAKE_SIZE = 0.3, 0.5 -- secousse de la caméra à l'impact
 local FALL_LIMIT = 4 -- au-delà, on pose le personnage au sol
@@ -65,6 +76,11 @@ local SCENE_WAIT = 12 -- attente au plus du personnage et de la fin de l'écran 
 local function smooth(value: number, from: number, to: number): number
 	local x = math.clamp((value - from) / (to - from), 0, 1)
 	return x * x * (3 - 2 * x)
+end
+
+-- Secondes pour tomber de `height` studs avec les réglages du saut.
+local function fallTime(height: number): number
+	return (-FALL_START + math.sqrt(FALL_START * FALL_START + 2 * FALL_GRAVITY * height)) / FALL_GRAVITY
 end
 
 local function getRoot(): BasePart?
@@ -163,6 +179,7 @@ end
 local function playScene(focus: CFrame, step: (t: number, camera: Camera) -> boolean): boolean
 	local camera = workspace.CurrentCamera
 	local skipped, done = false, false
+	local fieldOfView = camera.FieldOfView
 	onSkip = function()
 		skipped = true
 	end
@@ -193,6 +210,7 @@ local function playScene(focus: CFrame, step: (t: number, camera: Camera) -> boo
 		task.wait()
 	end
 	RunService:UnbindFromRenderStep("SceneVaisseau")
+	camera.FieldOfView = fieldOfView
 	onSkip = nil
 	skipScreen.Enabled = false
 	for _, gui in covered do
@@ -244,15 +262,36 @@ local dropping = false
 
 -- Place du vaisseau `t` secondes après l'envol.
 local function departFrame(home: CFrame, t: number): CFrame
-	local lift = smooth(t, RAMP_TIME, LIFT_END) * LIFT_HEIGHT
-	local yaw = smooth(t, TURN_START, TURN_END) * math.pi
-	local fly = math.max(0, t - FLY_START) / (ShipTimes.DEPART_TIME - FLY_START)
-	local forward = fly * fly * FLY_DISTANCE
-	local pitch = math.rad(-10) * smooth(t, FLY_START, FLY_START + 0.8)
+	local lift = smooth(t, LIFT_START, LIFT_END) * LIFT_HEIGHT
+	local boost = math.max(0, t - BOOST_AT)
 	return home
-		* CFrame.new(0, lift + fly * fly * FLY_CLIMB, forward)
-		* CFrame.Angles(0, yaw, 0)
-		* CFrame.Angles(pitch, 0, 0)
+		* CFrame.new(0, lift, 0)
+		* CFrame.Angles(smooth(t, PITCH_START, PITCH_END) * PITCH, 0, 0)
+		* CFrame.new(0, 0, -BOOST_DISTANCE * boost ^ 2.5)
+end
+
+-- Éclat quand le vaisseau disparaît dans le ciel : dans sa direction, mais devant la brume qui l'éteindrait.
+local function flash(target: Vector3)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local position = eye + (target - eye).Unit * math.min(110, (target - eye).Magnitude)
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.one * 0.5
+	ball.Position = position
+	ball.Color = Color3.fromHex("D8F6FF")
+	ball.Material = Enum.Material.Neon
+	ball.Anchored = true
+	ball.CanCollide = false
+	ball.CanTouch = false
+	ball.CanQuery = false
+	ball.CastShadow = false
+	ball.Parent = workspace
+	local grow = TweenService:Create(ball, TweenInfo.new(0.12), { Size = Vector3.one * 5 })
+	grow.Completed:Once(function()
+		TweenService:Create(ball, TweenInfo.new(0.3), { Size = Vector3.one * 0.2 }):Play()
+	end)
+	grow:Play()
+	Debris:AddItem(ball, 0.6)
 end
 
 local function flyAway(dock: Dock, since: number)
@@ -261,6 +300,8 @@ local function flyAway(dock: Dock, since: number)
 	ship:setInside(false)
 	ship:setSolid(false)
 	local landAt = ShipTimes.RETURN_TIME - LAND_TIME
+	local flashed = false
+	ship:setOutline(true)
 	while true do
 		local t = workspace:GetServerTimeNow() - since
 		if t >= ShipTimes.RETURN_TIME then
@@ -268,9 +309,15 @@ local function flyAway(dock: Dock, since: number)
 		elseif t < landAt then
 			ship:place(departFrame(dock.home, t), 1 - smooth(t, 0, RAMP_TIME))
 			ship:setPower(smooth(t, 0.4, 1.4))
+			ship:setTrails(t >= BOOST_AT and t < ShipTimes.DEPART_TIME)
+			if t >= FLASH_AT and not flashed then
+				flashed = true
+				flash((departFrame(dock.home, t)).Position)
+			end
 		else
 			local landing = smooth(t, landAt, ShipTimes.RETURN_TIME - 0.6)
-			local height = (1 - landing) * 90
+			local height = (1 - landing) * LIFT_HEIGHT
+			ship:setTrails(false)
 			ship:place(
 				dock.home * CFrame.new(0, height, 0),
 				smooth(t, ShipTimes.RETURN_TIME - 0.7, ShipTimes.RETURN_TIME)
@@ -282,6 +329,7 @@ local function flyAway(dock: Dock, since: number)
 	ship:place(dock.home, 1)
 	ship:setPower(0)
 	ship:setSolid(true)
+	ship:setOutline(false)
 	dock.flying = false
 end
 
@@ -298,16 +346,26 @@ end
 local function playDepart(dock: Dock)
 	local home = dock.home
 	local eye = (home * CFrame.new(13, 3, 36)).Position
+	local veiled = false
 	playScene(home, function(t, camera)
 		local target = (departFrame(home, t) * CFrame.new(0, 4, 0)).Position
-		-- La caméra recule un peu et lève les yeux : le vaisseau lui passe au-dessus.
-		local position = eye + home:VectorToWorldSpace(Vector3.new(0, 0, 6 * smooth(t, 0, 3)))
+		-- La caméra recule et monte un peu, puis le regarde filer dans le ciel.
+		local back = smooth(t, 0.5, 3.2)
+		local position = eye + home:VectorToWorldSpace(Vector3.new(0, 12 * back, 22 * back))
 		camera.CFrame = CFrame.lookAt(position, target)
-		return t < VEIL_AT and player:GetAttribute("EnVol") ~= nil
+		-- Elle zoome pendant la montée, et s'ouvre d'un coup à l'accélération.
+		camera.FieldOfView = 70 - 34 * smooth(t, 1.4, 3) + 24 * smooth(t, BOOST_AT, BOOST_AT + 0.5)
+		if t >= VEIL_AT and not veiled then
+			veiled = true
+			TravelController.setVeil("Aller")
+		end
+		return t < VEIL_AT + VEIL_FADE and player:GetAttribute("EnVol") ~= nil
 	end)
 	if player:GetAttribute("EnVol") ~= nil then
-		TravelController.setVeil("Aller")
-		task.wait(VEIL_FADE)
+		if not veiled then -- scène passée
+			TravelController.setVeil("Aller")
+			task.wait(VEIL_FADE)
+		end
 		warmUpLights()
 	end
 	while player:GetAttribute("EnVol") ~= nil do
@@ -521,26 +579,62 @@ local function playDrop()
 	local landedAt: number? = nil
 	local fallTrack = loadTrack(humanoid, Animations.Drop.fall)
 	local landTrack = loadTrack(humanoid, Animations.Drop.land)
+	local runTrack = loadTrack(humanoid, Animations.Locomotion.run)
+	if runTrack then
+		runTrack.Looped = true
+	end
 	local standing = root.Size.Y / 2 + humanoid.HipHeight -- hauteur de la racine, debout
 	local lowest, lowestAt = math.huge, 0
 	local params = RaycastParams.new()
 	params.RespectCanCollide = true
 	params.FilterDescendantsInstances = { root.Parent :: Instance, ship.model }
 
-	-- Chute qui accélère ; le joueur peut se diriger.
+	-- Un plafond invisible ferme la map sous le vaisseau : ouvert chez ce joueur le temps du saut.
+	local ceilings: { BasePart } = {}
+	for _, mission in Missions do
+		local map = workspace:FindFirstChild(mission.map)
+		local ceiling = map and map:FindFirstChild("PlafondInvisible", true)
+		if ceiling and ceiling:IsA("BasePart") and ceiling.CanCollide then
+			ceiling.CanCollide = false
+			table.insert(ceilings, ceiling)
+		end
+	end
+
+	-- Saut vers la place : il monte un peu, puis tombe de plus en plus vite et arrive sur son point.
+	local fallFor = 1
 	local fall = RunService.PreSimulation:Connect(function()
 		if jumped and not landedAt and root.Parent then
-			local v = root.AssemblyLinearVelocity
-			local speed = math.min(FALL_MAX, FALL_START + FALL_GRAVITY * (os.clock() - jumpedAt))
-			root.AssemblyLinearVelocity = Vector3.new(v.X, -speed, v.Z)
+			local since = os.clock() - jumpedAt
+			local speed = math.min(FALL_MAX, FALL_START + FALL_GRAVITY * since)
+			local way = (center - root.Position) * Vector3.new(1, 0, 1) / math.max(0.1, fallFor - since)
+			if way.Magnitude > 60 then
+				way = way.Unit * 60
+			end
+			root.AssemblyLinearVelocity = Vector3.new(way.X, -speed, way.Z)
 		end
 	end)
 
 	local function shipFrame(t: number): (CFrame, number)
-		local back = 1 - math.clamp(t / APPROACH, 0, 1)
-		local away = math.max(0, t - HOVER_END)
-		local z = APPROACH_DISTANCE * back ^ 1.6 - HOVER_AHEAD - 45 * away * away
-		return axis * CFrame.new(0, SHIP_HEIGHT + 4 * away * away, z), smooth(t, 1.6, APPROACH)
+		local far = (1 - math.clamp((t - ARRIVE_AT) / (ARRIVE - ARRIVE_AT), 0, 1)) ^ 3 * ARRIVE_FROM
+		local turn = smooth(t, TURN_START, TURN_END)
+		local away = math.max(0, t - LEAVE_AT)
+		local side = math.atan(ARRIVE_SIDE)
+		local brake = math.sin(smooth(t, 0.8, TURN_END) * math.pi)
+		local frame = axis
+			* CFrame.new(far * ARRIVE_SIDE, SHIP_HEIGHT + far * 0.3, STOP_BEFORE + far)
+			* CFrame.Angles(0, side + turn * (math.pi - side), 0)
+			* CFrame.Angles(brake * math.rad(12) + smooth(away, 0, 0.6) * math.rad(30), 0, 0)
+			* CFrame.Angles(0, 0, math.sin(turn * math.pi) * math.rad(16))
+			* CFrame.new(0, 0, -LEAVE_SPEED * away * away)
+		return frame, smooth(t, OPEN_START, OPEN_END) * OPEN * (1 - smooth(away, 0.3, 1))
+	end
+
+	-- Place du personnage dans le vaisseau : debout dans la soute, puis il court sur la rampe.
+	local function runFrame(t: number): CFrame
+		local z = RUN_FROM + (RUN_TO - RUN_FROM) * math.clamp((t - RUN_AT) / RUN_TIME, 0, 1)
+		local slope = math.rad(-90 + 124 * OPEN)
+		local y = standing + 0.1 - math.max(0, z - 7) * math.tan(slope)
+		return CFrame.new((shipFrame(t) * CFrame.new(0, y, z)).Position) * ground.Rotation
 	end
 
 	while os.clock() - (warmSince or 0) < LIGHT_TIME do
@@ -548,6 +642,7 @@ local function playDrop()
 	end
 
 	local started = false
+	local sceneTime = 0
 	playScene(ground, function(t, camera)
 		if not started then
 			started = true
@@ -559,15 +654,28 @@ local function playDrop()
 		local frame, open = shipFrame(t)
 		ship:place(frame, open)
 		ship:setPower(1)
+		ship:setTrails(t < ARRIVE or t > LEAVE_AT)
+		sceneTime = t
 
+		if not jumped then
+			hideGroup = t < OPEN_START
+			root.CFrame = runFrame(math.min(t, JUMP_AT))
+			if t >= RUN_AT and runTrack and not runTrack.IsPlaying then
+				runTrack:Play(0.1)
+			end
+		end
 		if t >= JUMP_AT and not jumped then
 			jumped = true
 			jumpedAt = os.clock()
 			hideGroup = false
-			root.CFrame = ground + Vector3.new(0, JUMP_HEIGHT, 0)
+			fallFor = fallTime(root.Position.Y - center.Y)
 			root.Anchored = false
+			if runTrack then
+				runTrack:Stop(0.1)
+			end
 			if fallTrack then
-				fallTrack:Play(0)
+				-- La pose finale arrive avec le sol.
+				fallTrack:Play(0.1, 1, if fallTrack.Length > 0 then fallTrack.Length / fallFor else 0.7)
 			end
 		end
 		-- Une piste finie se coupe seule : on fige sa dernière pose en attendant le sol.
@@ -576,10 +684,12 @@ local function playDrop()
 				fallTrack:AdjustSpeed(0)
 			end
 		end
-		if not jumped then
-			-- Vue 1 : sous la trajectoire, le vaisseau arrive de face puis ralentit.
-			local eye = (axis * CFrame.new(15, SHIP_HEIGHT - 16, 34)).Position
-			camera.CFrame = CFrame.lookAt(eye, frame.Position + Vector3.new(0, 3, 0))
+		if not jumped or t < JUMP_AT + REAR_VIEW then
+			-- Vue 1 : depuis la place, le vaisseau surgit, montre son arrière, et le personnage saute vers nous.
+			local near = smooth(t, TURN_START, RUN_AT)
+			local eye = axis * Vector3.new(18 - 7 * near, SHIP_HEIGHT - 12 + 15 * near, -26 + 30 * near)
+			local target = frame.Position + Vector3.new(0, 3, 0)
+			camera.CFrame = CFrame.lookAt(eye, target:Lerp(root.Position, smooth(t, OPEN_START, RUN_AT)))
 			return true
 		end
 		-- Vue 2 : derrière le personnage qui tombe, la place en dessous.
@@ -588,8 +698,9 @@ local function playDrop()
 		camera.CFrame = CFrame.lookAt(eye, position + look * 4)
 		if not landedAt then
 			-- Contact au ras du sol (une image de chute d'avance), puis posé juste dessus.
-			local hit = workspace:Raycast(position, Vector3.new(0, -(standing + 1.5), 0), params)
-			if position.Y < lowest - 0.2 then
+			local step = math.max(1.5, -root.AssemblyLinearVelocity.Y / 50)
+			local hit = workspace:Raycast(position, Vector3.new(0, -(standing + step), 0), params)
+			if position.Y < lowest - 0.2 or t < JUMP_AT + REAR_VIEW then
 				lowest, lowestAt = position.Y, t
 			end
 			-- Sol sous les pieds, ou posé sur un objet : il ne descend plus.
@@ -620,6 +731,12 @@ local function playDrop()
 	end)
 
 	fall:Disconnect()
+	for _, ceiling in ceilings do
+		ceiling.CanCollide = true
+	end
+	if runTrack then
+		runTrack:Stop(0.1)
+	end
 	if fallTrack then
 		fallTrack:Stop(0.15)
 	end
@@ -636,12 +753,11 @@ local function playDrop()
 		root.Anchored = wasAnchored
 	end
 	endScene()
-	-- Le vaisseau finit de s'éloigner.
-	local leaveFrom = ship.model:GetPivot()
-	local start = os.clock()
-	while os.clock() - start < 1.5 do
-		local x = os.clock() - start
-		ship:place(leaveFrom * CFrame.new(0, 15 * x, -130 * x), 1 - x)
+	-- Le vaisseau finit de s'éloigner (scène passée).
+	local start = os.clock() - math.max(sceneTime, LEAVE_AT)
+	while os.clock() - start < LEAVE_AT + 1.8 do
+		ship:setTrails(true)
+		ship:place(shipFrame(os.clock() - start))
 		RunService.RenderStepped:Wait()
 	end
 	ship:destroy()

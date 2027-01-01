@@ -21,7 +21,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://130496760002699",
 		position = Vector3.new(0, 6.525, 0),
 		size = Vector3.new(26.669, 2.95, 15.52),
-		color = Color3.fromHex("7D8794"),
+		color = Color3.fromHex("434954"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -37,7 +37,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://112781140738384",
 		position = Vector3.new(0, 6.1, 0),
 		size = Vector3.new(26.46, 4.4, 15.3),
-		color = Color3.fromHex("59624F"),
+		color = Color3.fromHex("17191E"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -53,7 +53,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://119156223076166",
 		position = Vector3.new(0, 6, 0),
 		size = Vector3.new(27, 2.5, 12.5),
-		color = Color3.fromHex("727B66"),
+		color = Color3.fromHex("23262D"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -61,7 +61,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://85703327214111",
 		position = Vector3.new(0, 5.2, 0),
 		size = Vector3.new(25.509, 4.2, 14.3),
-		color = Color3.fromHex("2B303A"),
+		color = Color3.fromHex("0B0C0F"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -69,7 +69,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://112871330562190",
 		position = Vector3.new(0, 3.6, 0.42),
 		size = Vector3.new(14.6, 7.8, 14.36),
-		color = Color3.fromHex("7D8794"),
+		color = Color3.fromHex("434954"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -101,7 +101,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://88429219145707",
 		position = Vector3.new(0, 3.75, -0.1),
 		size = Vector3.new(15.177, 6.9, 14.2),
-		color = Color3.fromHex("59624F"),
+		color = Color3.fromHex("17191E"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -117,7 +117,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://137457369082132",
 		position = Vector3.new(0, 3.775, -0.2),
 		size = Vector3.new(15.173, 6.338, 13.4),
-		color = Color3.fromHex("727B66"),
+		color = Color3.fromHex("23262D"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -125,7 +125,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://107869194083983",
 		position = Vector3.new(0, 3.8, -0.05),
 		size = Vector3.new(13.2, 7.5, 14.1),
-		color = Color3.fromHex("2B303A"),
+		color = Color3.fromHex("0B0C0F"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -133,7 +133,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://72021369831810",
 		position = Vector3.new(0, -1.025, -3.401),
 		size = Vector3.new(12.6, 2.35, 20.801),
-		color = Color3.fromHex("7D8794"),
+		color = Color3.fromHex("434954"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -149,7 +149,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://101855607137110",
 		position = Vector3.new(0, 4.801, -11.7),
 		size = Vector3.new(14.8, 9.598, 9),
-		color = Color3.fromHex("59624F"),
+		color = Color3.fromHex("17191E"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -165,7 +165,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://82971590753916",
 		position = Vector3.new(0, 5.036, -11.549),
 		size = Vector3.new(14.905, 9.307, 8.243),
-		color = Color3.fromHex("727B66"),
+		color = Color3.fromHex("23262D"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -173,7 +173,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://85253881770638",
 		position = Vector3.new(0, 0.627, -4.8),
 		size = Vector3.new(14, 5.074, 23.6),
-		color = Color3.fromHex("2B303A"),
+		color = Color3.fromHex("0B0C0F"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -189,7 +189,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://113628224374950",
 		position = Vector3.new(0, 0.14, 4.675),
 		size = Vector3.new(9.6, 0.12, 7.57),
-		color = Color3.fromHex("7D8794"),
+		color = Color3.fromHex("434954"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -205,7 +205,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://115547825728571",
 		position = Vector3.new(0, -0.1, 4.7),
 		size = Vector3.new(12, 0.4, 9.4),
-		color = Color3.fromHex("59624F"),
+		color = Color3.fromHex("17191E"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -221,7 +221,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://115216254548073",
 		position = Vector3.new(0, -0.4, 4.6),
 		size = Vector3.new(10.8, 0.3, 8.2),
-		color = Color3.fromHex("727B66"),
+		color = Color3.fromHex("23262D"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -229,7 +229,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://84015472096791",
 		position = Vector3.new(0, 8.745, 1.375),
 		size = Vector3.new(12.6, 2.95, 12.45),
-		color = Color3.fromHex("7D8794"),
+		color = Color3.fromHex("434954"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -245,7 +245,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://91516986546130",
 		position = Vector3.new(0, 10.255, 0.4),
 		size = Vector3.new(14, 6.11, 15.2),
-		color = Color3.fromHex("59624F"),
+		color = Color3.fromHex("17191E"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -261,7 +261,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://112344293204815",
 		position = Vector3.new(0, 8.861, -0.15),
 		size = Vector3.new(13.917, 2.879, 13.5),
-		color = Color3.fromHex("727B66"),
+		color = Color3.fromHex("23262D"),
 		material = Enum.Material.Metal,
 	},
 	{
@@ -269,7 +269,7 @@ local ShipMeshes: { Piece } = {
 		mesh = "rbxassetid://118135866095338",
 		position = Vector3.new(0, 8.775, 0),
 		size = Vector3.new(12.5, 2.65, 14),
-		color = Color3.fromHex("2B303A"),
+		color = Color3.fromHex("0B0C0F"),
 		material = Enum.Material.Metal,
 	},
 }

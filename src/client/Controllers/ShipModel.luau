@@ -35,6 +35,8 @@ export type Ship = typeof(setmetatable(
 		solids: { BasePart },
 		fading: { BasePart }, -- s'effacent quand le joueur est dans la soute
 		flames: { BasePart },
+		trails: { Trail },
+		outline: Highlight,
 		open: number,
 	},
 	ShipModel
@@ -96,6 +98,8 @@ function ShipModel.new(parent: Instance): Ship
 		solids = {},
 		fading = {},
 		flames = {},
+		trails = {},
+		outline = Instance.new("Highlight"),
 		open = 1,
 	}, ShipModel)
 
@@ -121,6 +125,14 @@ function ShipModel.new(parent: Instance): Ship
 		item.Brightness = brightness
 		item.Parent = block(Vector3.one, CFrame.new(position))
 	end
+
+	-- Liseré : la coque noire se détache du ciel de nuit
+	self.outline.FillTransparency = 1
+	self.outline.OutlineColor = FLAME
+	self.outline.OutlineTransparency = 0.45
+	self.outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	self.outline.Enabled = false
+	self.outline.Parent = model
 
 	-- Collisions : côtés, fond et rampe
 	for _, side in { -1, 1 } do
@@ -153,6 +165,29 @@ function ShipModel.new(parent: Instance): Ship
 			flame.Material = Enum.Material.Neon
 			flame.CastShadow = false
 			table.insert(self.flames, flame)
+
+			local trail = Instance.new("Trail")
+			for index, side in { -1.2, 1.2 } do
+				local edge = Instance.new("Attachment")
+				edge.Position = Vector3.new(0, side, 0)
+				edge.Parent = flame
+				if index == 1 then
+					trail.Attachment0 = edge
+				else
+					trail.Attachment1 = edge
+				end
+			end
+			trail.Color = ColorSequence.new(Color3.new(1, 1, 1), FLAME)
+			trail.Transparency = NumberSequence.new(0, 1)
+			trail.WidthScale = NumberSequence.new(2, 0.4)
+			trail.LightEmission = 1
+			trail.LightInfluence = 0
+			trail.Brightness = 5
+			trail.FaceCamera = true
+			trail.Lifetime = 0.5
+			trail.Enabled = false
+			trail.Parent = flame
+			table.insert(self.trails, trail)
 		end
 	end
 
@@ -212,6 +247,20 @@ end
 function ShipModel.setPower(self: Ship, power: number)
 	for _, flame in self.flames do
 		flame.Transparency = 0.6 - 0.6 * power
+	end
+end
+
+function ShipModel.setOutline(self: Ship, on: boolean)
+	self.outline.Enabled = on
+end
+
+-- Traînées de lumière derrière les moteurs, pour les pointes de vitesse.
+function ShipModel.setTrails(self: Ship, on: boolean)
+	for _, trail in self.trails do
+		if trail.Enabled ~= on then
+			trail:Clear()
+			trail.Enabled = on
+		end
 	end
 end
 
