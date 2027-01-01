@@ -228,7 +228,9 @@ Depuis le 2027-01-01 (T2c.31), remplace l'arène ronde provisoire. Labo de reche
 - **Pose** : `tools/map/centre_entrainement.luau`, à lancer après `nexus.luau` (21 immeubles retirés, sans changer le tirage du reste de la ville). Il pose aussi les matières `Centre_*`, les collisions simples, les lumières sans ombre et les écrans.
 - **Zones** : arène de rayon 31 avec gradins, 8 box de frappe, 4 cercles d'esquive de rayon 16, piste de dash à 6 arches.
 - **Repères** : `Entrainement.Mannequins` contient `Mannequin1` à `8` (un par box) et `Sparring1` à `4` (un par cercle ; tout emplacement dont le nom contient « sparring » attaque). `Entrainement.Zone` couvre le hall.
-- **À venir** : lasers de la piste, défis et records (les écrans affichent « BIENTÔT »).
+- **Lasers** (`LaserService`) : un rideau rouge par arche, sur les repères `Entrainement.Lasers.Laser1` à `6` (axe X = sens de la piste). Traversé en esquivant : rien ; sinon 8 dégâts, jamais mortels.
+- **Défis** (`ChallengeService`, config `Data/Challenges`), à la borne `Jeu.Stations.Defis.Comptoir` (touche F), note de S à D : Réflexes (piste chronométrée depuis `Entrainement.Depart`, +3 s par laser touché), Esquive (sparring de plus en plus rapide, 45 s ou 3 touches), Frappe (dégâts en 20 s sur un mannequin réservé, sans le bonus de Force).
+- **Records** (`RecordService`) : les 5 meilleurs de chaque défi sur `Entrainement.EcranRecords`, gardés dans un OrderedDataStore par défi (stores `_Studio` à part pour les tests).
 
 ### 5.7 Ruines et vide (pourtour)
 - **Tours brisées** : blocs hauts, fenêtres en bandes sombres, quelques fenêtres éclairées en bleu, armatures qui dépassent. **Leur sommet coupé flotte** 10 à 20 studs au-dessus, et tourne très lentement.

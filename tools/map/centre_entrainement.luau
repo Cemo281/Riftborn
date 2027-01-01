@@ -478,18 +478,24 @@ local function ecran(x: number, y: number, z: number, l: number, h: number, sens
 		end
 	end
 	p.Parent = ecrans
+	return p
 end
--- pas de faux scores : les records arriveront avec les défis
 local function textes(tuile: string, y: number)
-	if tuile == "Records" then
-		return { { "RECORDS", 0.16, 0.34, VIOLET }, { "BIENTÔT", 0.6, 0.18, BLANC } }
-	elseif tuile == "Box" then
+	if tuile == "Box" then
 		return { { "BOX " .. math.round((y - BOX[1]) / 17.5) + 1, 0.2, 0.55, CYAN } }
 	end
 	return {}
 end
 for _, e in ECRANS do
-	ecran(e[1], e[2], e[3], e[4], e[5], e[6], textes(e[8], e[2]), e[7], e[8])
+	local p = ecran(e[1], e[2], e[3], e[4], e[5], e[6], textes(e[8], e[2]), e[7], e[8])
+	if e[8] == "Records" then -- le classement est écrit par RecordService
+		local ancien = nexus.Jeu.Entrainement:FindFirstChild("EcranRecords")
+		if ancien then
+			ancien:Destroy()
+		end
+		p.Name = "EcranRecords"
+		p.Parent = nexus.Jeu.Entrainement
+	end
 	if e[8] == "Cube" then -- le logo devant le fond de l'écran
 		local t = math.rad(e[6])
 		ecran(e[1] + 0.08 * math.sin(t), e[2] - 0.08 * math.cos(t), e[3], 5.4, 5.4, e[6], {}, e[7], "Logo")
@@ -500,7 +506,7 @@ for x, mot in { [-36.1] = { "訓", "練", "所" }, [36.1] = { "心", "技", "体
 		ecran(x, -2.2, 42 - 10 * (i - 1), 5, 6, 0, { { c, 0, 1, BLANC, KANJI } })
 	end
 end
-ecran(29, 27.05, 5.6, 5.4, 3.4, 0, { { "DÉFIS", 0.1, 0.5, CYAN }, { "BIENTÔT", 0.64, 0.24, BLANC } })
+ecran(29, 27.05, 5.6, 5.4, 3.4, 0, { { "DÉFIS", 0.1, 0.5, CYAN }, { "CHOISIS LE TIEN", 0.64, 0.24, BLANC } })
 for i, c in { "心", "技", "体" } do
 	ecran(67.6, 25.8 + 66.8 * (i - 1), 25.5, 6, 6, -90, { { c, 0, 1, BLANC, KANJI } })
 end
@@ -562,7 +568,7 @@ for _, x in { -64, 64 } do
 	etincelles(x, 171.5, 3, 4, 33, "C9A8FF", 12)
 end
 
--- 7. Repères de jeu (contrat : Mannequins, Zone) -------------------------------------------------------
+-- 7. Repères de jeu (contrat : Mannequins, Zone, Lasers, Depart, EcranRecords ; Stations.Defis) -------------------------------------------------------
 local ent = nexus.Jeu.Entrainement
 ent.Mannequins:ClearAllChildren()
 -- `vers` : direction du regard dans le repère de Blender
@@ -580,6 +586,36 @@ end
 for i, y in CERCLES do
 	emplacement("Sparring" .. i, -48, y, 0.2, 1, 0)
 end
+-- lasers de la piste : axe X du repère = sens de la piste, Laser1 au départ
+for _, nom in { "Lasers", "Depart" } do
+	if ent:FindFirstChild(nom) then
+		ent[nom]:Destroy()
+	end
+end
+local lasers = Instance.new("Folder")
+lasers.Name = "Lasers"
+lasers.Parent = ent
+local function repere(nom: string, parent: Instance, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): Part
+	local p = col(x0, x1, y0, y1, z0, z1)
+	p.Name = nom
+	p.CanCollide, p.CanQuery = false, false
+	p.Parent = parent
+	return p
+end
+for i, x in ARCHES do
+	repere("Laser" .. i, lasers, x - 0.1, x + 0.1, 155.4, 173.6, 0.5, 8.5)
+end
+repere("Depart", ent, -32.5, -30.5, 163.5, 165.5, 0, 0.2)
+-- borne des défis : invite de StationController, sur le volume du comptoir
+local stations = nexus.Jeu.Stations
+if stations:FindFirstChild("Defis") then
+	stations.Defis:Destroy()
+end
+local borne = Instance.new("Model")
+borne.Name = "Defis"
+borne.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+borne.Parent = stations
+borne.PrimaryPart = repere("Comptoir", borne, 23.5, 34.5, 25.1, 28.9, 0, 3.7)
 local zone = ent.Zone
 zone.Shape = Enum.PartType.Block
 zone.Size = V(140, 45, 170)

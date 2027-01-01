@@ -28,6 +28,9 @@ local dashLimiter = RateLimit.new()
 -- ne doit pas couper une esquive plus récente.
 local dashToken: { [Model]: number } = {}
 
+-- Heure (os.clock) de la dernière esquive acceptée de chaque joueur.
+local lastDash: { [Player]: number } = {}
+
 local function onDashRequest(player: Player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -48,6 +51,7 @@ local function onDashRequest(player: Player)
 	end
 	local token = (dashToken[character] or 0) + 1
 	dashToken[character] = token
+	lastDash[player] = os.clock()
 
 	character:SetAttribute("Invincible", true)
 	task.delay(INVINCIBLE_DURATION, function()
@@ -55,6 +59,16 @@ local function onDashRequest(player: Player)
 			character:SetAttribute("Invincible", nil)
 		end
 	end)
+end
+
+-- Le joueur esquive-t-il, ou a-t-il fini depuis moins de `grace` secondes ?
+function MovementService.isDashing(player: Player, grace: number): boolean
+	return os.clock() - (lastDash[player] or -math.huge) <= INVINCIBLE_DURATION + grace
+end
+
+-- Le joueur a-t-il lancé une esquive depuis l'heure `since` (os.clock) ?
+function MovementService.hasDashedSince(player: Player, since: number): boolean
+	return (lastDash[player] or -math.huge) >= since
 end
 
 local function onPlayerAdded(player: Player)
@@ -65,6 +79,9 @@ function MovementService.init()
 	Remotes.get("DashRequest").OnServerEvent:Connect(onDashRequest)
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player)
+		lastDash[player] = nil
+	end)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
 	end

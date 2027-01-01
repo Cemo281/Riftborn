@@ -69,6 +69,9 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Services/PowerService` | Équipe et déclenche le pouvoir du joueur (Fruit ou Écho). |
 | `Services/HubService` | Nexus : arrivée et réapparition au `Nexus.Jeu.PlayerSpawn` (`CharacterAutoLoads` coupé), chute dans le vide renvoyée au spawn sans mourir, attribut `Zone` du joueur (`Nexus` / `Mission`), portails de mission (attributs `Nom`, `Etat`, `Decompte`, `Joueurs`, `JoueursMax` ; départ du groupe du cercle à la fin du compte à rebours). |
 | `Services/TrainingService` | Zone d'entraînement du Nexus : mannequins R6 qui ne meurent jamais, DPS des 5 dernières secondes au-dessus de chacun, mannequin sparring qui frappe lentement avec un signal (jamais mortel). |
+| `Services/LaserService` | Lasers de la piste de dash : position suivie image par image, passage libre pendant une esquive, sinon faibles dégâts jamais mortels. |
+| `Services/ChallengeService` | Défis du centre d'entraînement : départ, chrono, score et note, tout côté serveur. |
+| `Services/RecordService` | Meilleurs scores des défis (un OrderedDataStore par défi) et classement sur le grand écran du centre. |
 | `Enemies/EnemyAI` | Comportement d'un ennemi normal : poursuivre et attaquer le joueur de la mission (`Zone = "Mission"`) le plus proche (fonctions réutilisées par les boss). Tout droit si la voie est libre, sinon chemin calculé (PathfindingService) ; saute et recalcule s'il est bloqué. |
 | `Enemies/Bosses/Brisecoque` | Mini-boss : charge en ligne droite. |
 | `Enemies/Bosses/CapitaineVortex` | Boss : aspiration puis onde de choc. |
@@ -98,6 +101,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Controllers/PortalController` | Panneaux holographiques au-dessus des portails (lus dans leurs attributs) et grand compte à rebours « Départ dans 7 » quand le joueur est dans le cercle. |
 | `Controllers/StationController` | Invites (touche F) des comptoirs Boutique, Forge, Déchetterie et leurs fenêtres (onglets, « Bientôt disponible »). |
 | `Controllers/HudController` | HUD des vagues (VAGUE 7, ennemis restants, boss, MISSION ÉCHOUÉE), caché au Nexus ; niveau, vie, XP et or ; barres de PV des ennemis. |
+| `Controllers/ChallengeController` | Choix du défi à la borne, guidage vers le départ, chrono et score, note de fin. |
 | `Controllers/EffectsController` | Nombres de dégâts, impacts, sons. |
 | `Controllers/StatsController` | Écran de répartition des stats. |
 | `Controllers/TabsController` | Onglets du joueur à gauche de l'écran : un clic ouvre ou ferme l'écran. |

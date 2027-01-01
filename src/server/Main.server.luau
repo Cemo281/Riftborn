@@ -20,6 +20,9 @@ local WaveService = require(ServerScriptService.Services.WaveService)
 local TravelService = require(ServerScriptService.Services.TravelService)
 local HubService = require(ServerScriptService.Services.HubService)
 local TrainingService = require(ServerScriptService.Services.TrainingService)
+local LaserService = require(ServerScriptService.Services.LaserService)
+local RecordService = require(ServerScriptService.Services.RecordService)
+local ChallengeService = require(ServerScriptService.Services.ChallengeService)
 local ProgressionService = require(ServerScriptService.Services.ProgressionService)
 
 -- Les Remotes d'abord : les services et les clients en ont besoin.
@@ -34,6 +37,9 @@ DropService.init()
 WaveService.init()
 TravelService.init()
 TrainingService.init()
+LaserService.init()
+RecordService.init()
+ChallengeService.init()
 HubService.init() -- en dernier : fait apparaître les joueurs au Nexus
 
 print("[Riftborn] Serveur démarré")

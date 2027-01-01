@@ -10,6 +10,8 @@
 	- Les mannequins « sparring » (emplacements dont le nom contient « sparring », un par cercle
 	  d'esquive) frappent lentement, avec un signal visible, pour s'entraîner à l'esquive. Leurs coups
 	  sont faibles et jamais mortels.
+	- Défi « Esquive » (ChallengeService) : `setDuel` réserve un sparring à un joueur ; il enchaîne alors
+	  des coups de plus en plus rapides et annonce chaque résultat.
 ]]
 
 local Players = game:GetService("Players")
@@ -17,6 +19,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TweenService = game:GetService("TweenService")
 
 local CombatService = require(ServerScriptService.Services.CombatService)
+local MovementService = require(ServerScriptService.Services.MovementService)
 local Telegraph = require(ServerScriptService.Enemies.Bosses.Telegraph)
 
 local MAX_HEALTH = 1e6 -- les PV ne comptent pas : ils sont remis au maximum à chaque coup
@@ -31,6 +34,11 @@ local SPARRING_REACH = 4 -- centre de la zone de frappe, devant lui
 local SPARRING_RADIUS = 6 -- rayon de la zone de frappe
 local SPARRING_DAMAGE = 8 -- dégâts d'un coup (jamais mortel : le joueur garde au moins 1 PV)
 
+-- Duel (défi Esquive) : pause et signal raccourcissent à chaque coup. Au plus vite, un coup toutes les
+-- 1,05 s : juste au-dessus du cooldown de l'esquive (1 s), donc toujours faisable.
+local DUEL_PAUSE, DUEL_PAUSE_MIN, DUEL_PAUSE_STEP = 1.6, 0.6, 0.06
+local DUEL_WINDUP_MIN, DUEL_WINDUP_STEP = 0.45, 0.03
+
 local BODY_COLOR = Color3.fromHex("3B4252") -- métal sombre
 local SPARRING_COLOR = Color3.fromHex("5A2FA8") -- violet
 local CYAN = Color3.fromHex("5CE1FF")
@@ -38,7 +46,14 @@ local VIOLET = Color3.fromHex("8A3FFF")
 local TEXT = Color3.fromHex("DCEBFF")
 
 type Hit = { at: number, amount: number }
-type Dummy = {
+export type Duel = {
+	player: Player,
+	count: number, -- coups déjà lancés
+	onResult: (dodged: boolean) -> (),
+}
+export type Dummy = {
+	sparring: boolean,
+	duel: Duel?,
 	model: Model,
 	humanoid: Humanoid,
 	root: BasePart,
@@ -156,6 +171,8 @@ local function createDummy(slot: BasePart, sparring: boolean): Dummy?
 
 	local dpsLabel, totalLabel = createDisplay(model, head)
 	local dummy: Dummy = {
+		sparring = sparring,
+		duel = nil,
 		model = model,
 		humanoid = humanoid,
 		root = root,
@@ -192,11 +209,14 @@ local function updateDisplay(dummy: Dummy)
 	dummy.totalLabel.Text = ("5 s : %d"):format(math.round(total))
 end
 
--- Joueur vivant le plus proche du sparring, à portée.
-local function nearestPlayer(from: Vector3): (Humanoid?, BasePart?)
+-- Joueur vivant le plus proche du sparring, à portée (`only` : seulement ce joueur, en duel).
+local function nearestPlayer(from: Vector3, only: Player?): (Humanoid?, BasePart?)
 	local best: Humanoid?, bestRoot: BasePart? = nil, nil
 	local bestDistance = SPARRING_RANGE
 	for _, player in Players:GetPlayers() do
+		if only and player ~= only then
+			continue
+		end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -211,8 +231,8 @@ local function nearestPlayer(from: Vector3): (Humanoid?, BasePart?)
 end
 
 -- Joueurs dans la zone de frappe (disque au sol devant le sparring).
-local function playersInStrike(center: Vector3): { Humanoid }
-	local found: { Humanoid } = {}
+local function playersInStrike(center: Vector3): { [Player]: Humanoid }
+	local found: { [Player]: Humanoid } = {}
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -220,7 +240,7 @@ local function playersInStrike(center: Vector3): { Humanoid }
 		if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
 			local offset = root.Position - center
 			if Vector3.new(offset.X, 0, offset.Z).Magnitude <= SPARRING_RADIUS and math.abs(offset.Y) <= 6 then
-				table.insert(found, humanoid)
+				found[player] = humanoid
 			end
 		end
 	end
@@ -247,10 +267,24 @@ end
 local function runSparring(dummy: Dummy)
 	local model, root = dummy.model, dummy.root
 	while model.Parent do
-		task.wait(SPARRING_INTERVAL)
-		local _, targetRoot = nearestPlayer(root.Position)
+		-- La pause est relue sans arrêt : un duel peut commencer pendant qu'il attend.
+		local since = os.clock()
+		repeat
+			task.wait(0.05)
+			local current = dummy.duel
+			local pause = if current
+				then math.max(DUEL_PAUSE_MIN, DUEL_PAUSE - DUEL_PAUSE_STEP * current.count)
+				else SPARRING_INTERVAL
+		until os.clock() - since >= pause
+		local duel = dummy.duel
+		local _, targetRoot = nearestPlayer(root.Position, duel and duel.player)
 		if not targetRoot then
 			continue
+		end
+		local windup = SPARRING_WINDUP
+		if duel then
+			windup = math.max(DUEL_WINDUP_MIN, SPARRING_WINDUP - DUEL_WINDUP_STEP * duel.count)
+			duel.count += 1
 		end
 
 		-- Face au joueur (à plat).
@@ -266,15 +300,27 @@ local function runSparring(dummy: Dummy)
 		local groundCenter = Vector3.new(center.X, floor, center.Z)
 		local highlight = Telegraph.highlight(model, VIOLET)
 		local disc = Telegraph.groundDisc(model, groundCenter, SPARRING_RADIUS, VIOLET, 0.6)
-		swingArm(model, true, SPARRING_WINDUP * 0.8)
-		task.wait(SPARRING_WINDUP)
+		swingArm(model, true, windup * 0.8)
+		local signalAt = os.clock()
+		local aimed = duel ~= nil and playersInStrike(groundCenter)[duel.player] ~= nil
+		task.wait(windup)
 
 		-- Coup : faible et jamais mortel ; l'esquive (Invincible) l'évite.
 		swingArm(model, false, 0.12)
 		highlight:Destroy()
 		disc:Destroy()
 		Telegraph.burst(model, groundCenter, SPARRING_RADIUS, VIOLET)
-		for _, humanoid in playersInStrike(groundCenter) do
+		local struck = playersInStrike(groundCenter)
+		if duel and dummy.duel == duel then
+			local humanoid = struck[duel.player]
+			local character = humanoid and humanoid.Parent
+			if character and character:GetAttribute("Invincible") ~= true then
+				duel.onResult(false)
+			elseif aimed and MovementService.hasDashedSince(duel.player, signalAt) then
+				duel.onResult(true) -- visé, et sorti par une esquive (reculer à pied ne compte pas)
+			end
+		end
+		for _, humanoid in struck do
 			local amount = math.min(SPARRING_DAMAGE, humanoid.Health - 1)
 			if amount > 0 then
 				CombatService.damageHumanoid(humanoid, amount)
@@ -319,6 +365,22 @@ local function setup()
 		end
 		task.wait(DISPLAY_INTERVAL)
 	end
+end
+
+-- Mannequins de frappe (false) ou sparrings (true).
+function TrainingService.getDummies(sparring: boolean): { Dummy }
+	local found: { Dummy } = {}
+	for _, dummy in dummies do
+		if dummy.sparring == sparring then
+			table.insert(found, dummy)
+		end
+	end
+	return found
+end
+
+-- Réserve un sparring à un joueur (défi Esquive), ou le libère (nil).
+function TrainingService.setDuel(dummy: Dummy, duel: Duel?)
+	dummy.duel = duel
 end
 
 function TrainingService.init()

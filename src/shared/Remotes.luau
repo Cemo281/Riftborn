@@ -20,6 +20,8 @@ local EVENT_NAMES = {
 	"DropReady", -- C -> S : la scène de largage est prête chez ce joueur
 	"DropStart", -- S -> C : (heure serveur, { { player, ground } }) le groupe saute, dans cet ordre
 	"DropDone", -- C -> S : atterri, ou scène passée : le personnage peut bouger
+	"ChallengeRequest", -- C -> S : (id) lancer un défi du centre d'entraînement ; sans id : abandonner
+	"ChallengeState", -- S -> C : état du défi du joueur (détail dans ChallengeService)
 }
 
 local FOLDER_NAME = "Remotes"

@@ -24,6 +24,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 local VendeurController = require(script.Parent:WaitForChild("VendeurController"))
+local ChallengeController = require(script.Parent:WaitForChild("ChallengeController"))
 
 local StationController = {}
 
@@ -44,9 +45,11 @@ type StationInfo = {
 	icon: string,
 	vendeur: string?, -- personnage à qui parler avant la fenêtre
 	message: string?, -- texte sous « Bientôt disponible »
+	action: string?, -- verbe de l'invite (« Ouvrir » par défaut)
 }
 
 local STATIONS: { [string]: StationInfo } = {
+	Defis = { title = "Défis", tabs = {}, icon = "losange", action = "Choisir" }, -- borne du centre d'entraînement
 	Boutique = { title = "Boutique", tabs = { "Acheter" }, icon = "losange" },
 	Forge = { title = "Forge", tabs = { "Fabriquer", "Améliorer" }, icon = "hexagone" },
 	Dechetterie = {
@@ -439,7 +442,7 @@ end
 
 -- Une fenêtre de stand ou un dialogue de vendeur est-il ouvert ?
 function StationController.isOpen(): boolean
-	return openWindow ~= nil
+	return openWindow ~= nil or ChallengeController.isResultOpen()
 end
 
 -- Parle au vendeur du stand ; « Vendre » ouvre la fenêtre.
@@ -456,6 +459,26 @@ local function talk(id: string, counter: BasePart, prompt: ProximityPrompt, entr
 		onSell = function()
 			openStation(id, counter, prompt, entry)
 		end,
+		onClose = function()
+			openWindow = nil
+			entry.open = false
+			prompt.Enabled = true
+		end,
+	})
+	openWindow = { close = close, station = id, counter = counter }
+end
+
+-- Borne des défis : ChallengeController dessine le choix.
+local function chooseChallenge(id: string, counter: BasePart, prompt: ProximityPrompt, entry: Counter)
+	if openWindow then
+		openWindow.close(true)
+	end
+	entry.open = true
+	prompt.Enabled = false
+	local close = ChallengeController.open({
+		screen = screen,
+		counter = counter,
+		maxDistance = CLOSE_DISTANCE,
 		onClose = function()
 			openWindow = nil
 			entry.open = false
@@ -484,7 +507,7 @@ local function setupCounter(id: string, counter: Instance)
 	local info = STATIONS[id]
 	local prompt = new("ProximityPrompt", {
 		Name = "InviteStand",
-		ActionText = if info and info.vendeur then "Parler" else "Ouvrir",
+		ActionText = if info and info.vendeur then "Parler" else info and info.action or "Ouvrir",
 		ObjectText = if info then info.vendeur or info.title else id,
 		KeyboardKeyCode = Enum.KeyCode.F,
 		GamepadKeyCode = Enum.KeyCode.ButtonX,
@@ -497,7 +520,7 @@ local function setupCounter(id: string, counter: Instance)
 	local entry: Counter = { part = counter, prompt = prompt, open = false }
 	table.insert(counters, entry)
 	prompt.Triggered:Connect(function()
-		local action = if info and info.vendeur then talk else openStation
+		local action = if id == "Defis" then chooseChallenge elseif info and info.vendeur then talk else openStation
 		action(id, counter, prompt, entry)
 	end)
 end

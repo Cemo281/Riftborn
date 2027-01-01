@@ -44,6 +44,10 @@ local STUDIO_WEAPONS = { "Katana" }
 
 local CombatService = {}
 
+-- (player, humanoid, damage) : un coup de joueur a porté (défis du centre d'entraînement).
+local hitEvent = Instance.new("BindableEvent")
+CombatService.Hit = hitEvent.Event
+
 -- Copie le modèle de l'arme dans le sac du joueur et renvoie le Tool.
 local function giveWeapon(player: Player, weaponId: string): Tool
 	local config = Weapons[weaponId]
@@ -204,6 +208,7 @@ local function onAttackRequest(player: Player)
 		-- 3e argument (facultatif, ajouté à la fin) : le numéro du coup dans le combo.
 		local position = (target.Parent :: Model):GetPivot().Position + Vector3.new(0, 2, 0)
 		damageDealt:FireClient(player, position, damage, comboIndex)
+		hitEvent:Fire(player, target, damage)
 	end
 end
 
