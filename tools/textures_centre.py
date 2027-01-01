@@ -109,6 +109,14 @@ def main():
     tr = .5 + .25 * (np.sin(2 * np.pi * U * 170) + np.sin(2 * np.pi * V * 170)); a = asanoha(7)
     ecrire("Tapis", .68 + .06 * tr + .27 * a, .35 + .2 * tr + .4 * a, .85 - .12 * a, 3)
     s = seigaiha(4); ecrire("Soie", .74 + .035 * tr + .21 * s, .4 + .1 * tr + .3 * s, .6 - .22 * s, 3)
+    # panneaux de labo : plaques en quinconce, joint en creux, vis aux coins, trappe et fentes d'aération sur certaines
+    lu, lv = U * 2, V * 3; rg = lv.astype(int) % 3; lu = (lu + .5 * (rg == 1)) % 2; cu = lu.astype(int); fu, fv = lu % 1, lv % 1
+    du, dv = np.minimum(fu, 1 - fu) / 2, np.minimum(fv, 1 - fv) / 3; bd = np.minimum(du, dv); j = 1 - lisse(.002, .005, bd); ch = lisse(.005, .009, bd)
+    vis = 1 - lisse(.0045, .006, np.hypot(du - .022, dv - .022)); num = rg * 2 + cu; tra = np.isin(num, (1, 4)); fen = num == 2
+    e = np.maximum(np.abs(fu - .5) / 2 - .13, np.abs(fv - .5) / 3 - .085); tr_ = (1 - lisse(.0012, .003, np.abs(e))) * tra
+    fe = (np.abs(fu - .5) < .3) * (np.abs(fv - .5) < .25) * lisse(.55, .8, np.abs(np.sin(np.pi * fv * 20))) * fen
+    ton = np.array([0, .03, -.05, .02, -.03, .04])[num]
+    ecrire("Panneau", .87 + ton + .01 * nuage - .5 * j - .3 * vis - .3 * tr_ - .42 * fe, .7 + .1 * ch - .6 * j - .2 * vis - .35 * tr_ - .45 * fe, .32 + .02 * nuage + .3 * j, 6)
     p = bruit(60, 60, 70) * .6 + bruit(25, 160, 71) * .4; ecrire("Enduit", .87 + .02 * p + .014 * nuage, .5 + .09 * p, .75 + .02 * p, 3)
     fb = np.maximum(lisse(1.7, 2.6, bruit(12, 150, 80)), lisse(1.7, 2.6, bruit(150, 12, 81))); ecrire("Washi", .87 + .015 * nuage + .012 * fin + .07 * fb, .5 + .3 * fb, .8 - .1 * fb, 2)
     g = bruit(90, 90, 90); ecrire("Granit", .8 + .04 * bruit(20, 20, 91) + .07 * np.clip(g, -2, 2), .5 + .08 * g, .6 + .03 * g, 4)
