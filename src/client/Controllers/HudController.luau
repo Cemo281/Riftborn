@@ -767,9 +767,13 @@ local function createProgressionHud()
 
 	local received = false
 	local function updateVisible()
-		screen.Enabled = received and player:GetAttribute("TitreFerme") == true
+		-- Caché aussi sous l'écran Stats, qui prend tout l'écran.
+		screen.Enabled = received
+			and player:GetAttribute("TitreFerme") == true
+			and player:GetAttribute("EcranOuvert") ~= "Stats"
 	end
 	player:GetAttributeChangedSignal("TitreFerme"):Connect(updateVisible)
+	player:GetAttributeChangedSignal("EcranOuvert"):Connect(updateVisible)
 
 	Remotes.get("PlayerDataChanged").OnClientEvent:Connect(function(data)
 		received = true
