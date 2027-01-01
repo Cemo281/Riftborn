@@ -13,13 +13,14 @@
 	  si la scène est passée ou échoue, il est à sa place.
 	Pendant une scène, `TitreFerme` est faux : HUD caché, attaques et esquive coupées.
 
-	Version test : vaisseau en blocs (ShipModel), arche du portail masquée ici, sans son.
+	Vaisseau : ShipModel. Arche du portail masquée ici, sans son.
 ]]
 
+local Debris = game:GetService("Debris")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Animations = require(ReplicatedStorage.Shared.Data.Animations)
 local Missions = require(ReplicatedStorage.Shared.Data.Missions)
@@ -41,6 +42,8 @@ local FLY_START = 3 -- il file au-dessus de la rue
 local FLY_DISTANCE = 190
 local FLY_CLIMB = 25
 local VEIL_AT = 4.8 -- l'écran de traversée arrive
+local VEIL_FADE = 0.4 -- il est alors opaque
+local LIGHT_TIME = 2.8 -- temps minimum donné aux lumières derrière l'écran (le reste se fait pendant l'approche)
 local LAND_TIME = 2.6 -- descente du vaisseau suivant
 
 -- Largage (secondes depuis le début de la scène)
@@ -50,6 +53,7 @@ local JUMP_AT = 2.7
 local SHIP_HEIGHT = 74 -- au-dessus du sol ; un plafond invisible ferme la map à 85 studs
 local JUMP_HEIGHT = 68
 local APPROACH_DISTANCE = 130
+local HOVER_AHEAD = 19 -- il s'arrête en avant du point de saut : la rampe ne cache pas le saut
 local FALL_START = 20 -- studs par seconde au moment du saut
 local FALL_GRAVITY = 46 -- la chute accélère : le sol est atteint en 1,3 s, durée de l'animation
 local FALL_MAX = 90
@@ -154,8 +158,9 @@ local function createSkip()
 end
 
 -- Joue une scène image par image : `step(t)` place la caméra et renvoie false à la fin.
+-- `focus` : endroit que le moteur affiche en priorité.
 -- Bloque jusque-là. Renvoie true si le joueur l'a passée.
-local function playScene(step: (t: number, camera: Camera) -> boolean): boolean
+local function playScene(focus: CFrame, step: (t: number, camera: Camera) -> boolean): boolean
 	local camera = workspace.CurrentCamera
 	local skipped, done = false, false
 	onSkip = function()
@@ -177,6 +182,7 @@ local function playScene(step: (t: number, camera: Camera) -> boolean): boolean
 			return
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
+		camera.Focus = focus
 		local ok, again = pcall(step, os.clock() - start, camera)
 		if not ok then
 			warn("[Vaisseau] scène interrompue : " .. tostring(again))
@@ -195,7 +201,29 @@ local function playScene(step: (t: number, camera: Camera) -> boolean): boolean
 	return skipped
 end
 
+-- Roblox met environ 5 s à calculer les lumières d'un endroit où la caméra arrive : on l'envoie sur la
+-- place de la mission dès que l'écran de traversée cache tout, sinon elles s'allument après la chute.
+local warmSince: number? = nil
+local function warmUpLights()
+	GuiService:SetGameplayPausedNotificationEnabled(false) -- notre écran couvre déjà le chargement
+	for _, mission in Missions do
+		local map = not mission.sealed and workspace:FindFirstChild(mission.map)
+		local jeu = map and map:FindFirstChild("Jeu")
+		local spawnPoint = jeu and jeu:FindFirstChild("PlayerSpawn")
+		if spawnPoint and spawnPoint:IsA("BasePart") then
+			local camera = workspace.CurrentCamera
+			local target = spawnPoint.Position
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = CFrame.lookAt(target - spawnPoint.CFrame.LookVector * 15 + Vector3.new(0, 14, 0), target)
+			camera.Focus = spawnPoint.CFrame
+			warmSince = warmSince or os.clock()
+			return
+		end
+	end
+end
+
 local function endScene()
+	GuiService:SetGameplayPausedNotificationEnabled(true)
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Custom
 	local character = player.Character
@@ -270,7 +298,7 @@ end
 local function playDepart(dock: Dock)
 	local home = dock.home
 	local eye = (home * CFrame.new(13, 3, 36)).Position
-	playScene(function(t, camera)
+	playScene(home, function(t, camera)
 		local target = (departFrame(home, t) * CFrame.new(0, 4, 0)).Position
 		-- La caméra recule un peu et lève les yeux : le vaisseau lui passe au-dessus.
 		local position = eye + home:VectorToWorldSpace(Vector3.new(0, 0, 6 * smooth(t, 0, 3)))
@@ -279,6 +307,8 @@ local function playDepart(dock: Dock)
 	end)
 	if player:GetAttribute("EnVol") ~= nil then
 		TravelController.setVeil("Aller")
+		task.wait(VEIL_FADE)
+		warmUpLights()
 	end
 	while player:GetAttribute("EnVol") ~= nil do
 		task.wait(0.1)
@@ -396,28 +426,63 @@ local function loadTrack(humanoid: Humanoid, id: string): AnimationTrack?
 	return track
 end
 
--- Anneau de poussière à l'atterrissage.
-local function landingRing(position: Vector3)
-	local ring = Instance.new("Part")
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.3, 3, 3)
-	ring.CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Color = Color3.fromHex("B4BCD2")
-	ring.Material = Enum.Material.SmoothPlastic
-	ring.Transparency = 0.5
-	ring.Anchored = true
-	ring.CanCollide = false
-	ring.CanTouch = false
-	ring.CanQuery = false
-	ring.Parent = workspace
-	local tween = TweenService:Create(ring, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.3, 16, 16),
-		Transparency = 1,
+-- Impact au sol : poussière chassée en couronne, et quelques éclats qui sautent.
+local function landingDust(position: Vector3)
+	local base = Instance.new("Part")
+	base.Shape = Enum.PartType.Cylinder
+	base.Size = Vector3.new(0.4, 4, 4)
+	base.CFrame = CFrame.new(position + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	base.Transparency = 1
+	base.Anchored = true
+	base.CanCollide = false
+	base.CanTouch = false
+	base.CanQuery = false
+
+	local dust = Instance.new("ParticleEmitter")
+	dust.Enabled = false
+	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	dust.Shape = Enum.ParticleEmitterShape.Cylinder
+	dust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	dust.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+	dust.EmissionDirection = Enum.NormalId.Right
+	dust.Color = ColorSequence.new(Color3.fromHex("A79C93"), Color3.fromHex("6F6A72"))
+	dust.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.2),
+		NumberSequenceKeypoint.new(0.3, 3.4),
+		NumberSequenceKeypoint.new(1, 5),
 	})
-	tween.Completed:Once(function()
-		ring:Destroy()
-	end)
-	tween:Play()
+	dust.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(0.4, 0.65),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	dust.Lifetime = NumberRange.new(0.6, 1.1)
+	dust.Speed = NumberRange.new(14, 24)
+	dust.Drag = 5
+	dust.Acceleration = Vector3.new(0, 2, 0)
+	dust.Rotation = NumberRange.new(0, 360)
+	dust.RotSpeed = NumberRange.new(-40, 40)
+	dust.LightInfluence = 1
+	dust.Parent = base
+	base.Parent = workspace
+	dust:Emit(34)
+
+	for index = 1, 7 do
+		local angle = index / 7 * math.pi * 2 + math.random() * 0.6
+		local chip = Instance.new("Part")
+		chip.Size = Vector3.one * (0.2 + math.random() * 0.25)
+		chip.Color = Color3.fromHex("4A464E")
+		chip.Material = Enum.Material.Slate
+		chip.CanCollide = false
+		chip.CanTouch = false
+		chip.CanQuery = false
+		chip.Position = position + Vector3.new(math.cos(angle) * 1.8, 0.4, math.sin(angle) * 1.8)
+		chip.AssemblyLinearVelocity =
+			Vector3.new(math.cos(angle) * 14, 20 + math.random() * 14, math.sin(angle) * 14)
+		chip.AssemblyAngularVelocity = Vector3.new(12, 9, 15)
+		chip.Parent = base
+	end
+	Debris:AddItem(base, 1.4)
 end
 
 local function playDrop()
@@ -426,6 +491,9 @@ local function playDrop()
 	-- `TitreFerme` peut être faux à cause de notre scène de départ : on ne regarde que l'écran titre.
 	local gui = player:WaitForChild("PlayerGui")
 	while os.clock() < limit and (not getRoot() or gui:FindFirstChild("EcranTitre")) do
+		if not gui:FindFirstChild("EcranTitre") then
+			warmUpLights() -- l'écran titre a sa propre caméra
+		end
 		task.wait(0.1)
 	end
 	task.wait(0.4) -- le temps que le serveur pose le personnage à sa place
@@ -471,12 +539,16 @@ local function playDrop()
 	local function shipFrame(t: number): (CFrame, number)
 		local back = 1 - math.clamp(t / APPROACH, 0, 1)
 		local away = math.max(0, t - HOVER_END)
-		local z = APPROACH_DISTANCE * back ^ 1.6 - 11 - 45 * away * away
+		local z = APPROACH_DISTANCE * back ^ 1.6 - HOVER_AHEAD - 45 * away * away
 		return axis * CFrame.new(0, SHIP_HEIGHT + 4 * away * away, z), smooth(t, 1.6, APPROACH)
 	end
 
+	while os.clock() - (warmSince or 0) < LIGHT_TIME do
+		task.wait()
+	end
+
 	local started = false
-	playScene(function(t, camera)
+	playScene(ground, function(t, camera)
 		if not started then
 			started = true
 			TravelController.setVeil(nil)
@@ -533,7 +605,7 @@ local function playDrop()
 				if fallTrack then
 					fallTrack:Stop(0.05)
 				end
-				landingRing(if hit then hit.Position + Vector3.new(0, 0.2, 0) else position - Vector3.new(0, 3, 0))
+				landingDust(if hit then hit.Position else position - Vector3.new(0, 3, 0))
 			elseif t > JUMP_AT + FALL_LIMIT then
 				return false
 			end
@@ -612,6 +684,7 @@ function ShipController.init()
 			endScene()
 		end
 		dropping = false
+		warmSince = nil
 	end
 	player:GetAttributeChangedSignal("Largage"):Connect(onDrop)
 	task.spawn(onDrop)

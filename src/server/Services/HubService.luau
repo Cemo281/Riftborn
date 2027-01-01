@@ -289,6 +289,19 @@ local function disembark(player: Player)
 	end
 end
 
+-- Envoie d'avance au joueur la place de la mission : décor et lumières sont prêts quand il saute.
+local function preloadMission(player: Player, mission: Missions.MissionConfig)
+	local map = workspace:FindFirstChild(mission.map)
+	local jeu = map and map:FindFirstChild("Jeu")
+	local spawnPoint = jeu and jeu:FindFirstChild("PlayerSpawn")
+	if spawnPoint and spawnPoint:IsA("BasePart") then
+		local ok, err = pcall(player.RequestStreamAroundAsync, player, spawnPoint.Position, 10)
+		if not ok then
+			warn("[Nexus] préchargement de la mission : " .. tostring(err))
+		end
+	end
+end
+
 -- Le vaisseau décolle avec le groupe, puis la mission commence (autre serveur, ou ici dans Studio).
 local function takeOff(portal: Portal, group: { Player })
 	portal.reopensAt = os.clock() + Ship.RETURN_TIME
@@ -310,6 +323,9 @@ local function takeOff(portal: Portal, group: { Player })
 		end
 		TravelService.depart(portal.id, group, Ship.SEND_DELAY)
 		return
+	end
+	for _, player in group do
+		task.spawn(preloadMission, player, portal.mission)
 	end
 	task.delay(Ship.DEPART_TIME, function()
 		local present: { Player } = {}

@@ -2,152 +2,209 @@
 --[[
 	ShipModel
 
-	Vaisseau de transport, version test en blocs simples (le vrai modèle viendra ensuite).
+	Vaisseau de transport militaire : pièces de Data/ShipMeshes, collisions en blocs invisibles.
 	Repère : origine au milieu du plancher de la soute, nez vers -Z, rampe vers +Z.
 	La soute (12,4 x 13 studs) entoure le cercle de départ du Nexus.
 ]]
 
+local AssetService = game:GetService("AssetService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ShipMeshes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"):WaitForChild("ShipMeshes"))
+
 local ShipModel = {}
 ShipModel.__index = ShipModel
 
-local HULL = Color3.fromHex("59627A")
-local PANEL = Color3.fromHex("78829A")
-local DARK = Color3.fromHex("3B4252")
-local GLASS = Color3.fromHex("5CE1FF")
-local LED = Color3.fromHex("9D7BFF")
+local FLAME = Color3.fromHex("5CE1FF")
 local LAMP = Color3.fromHex("E8A05A")
+local HULL_LIGHT = Color3.fromHex("DCE6FF")
 
 local RAMP_SIZE = Vector3.new(12, 0.4, 9.4)
 local RAMP_HINGE = CFrame.new(0, 0, 7)
 local RAMP_OPEN = math.rad(34) -- posée du plancher au sol de la rue, 5 studs plus bas
 local RAMP_CLOSED = math.rad(-90) -- relevée, elle ferme la soute
+local LOAD_TRIES = 3
 
 export type Ship = typeof(setmetatable(
 	{} :: {
 		model: Model,
-		ramp: BasePart,
-		walls: { BasePart },
+		hull: { BasePart }, -- tout sauf la rampe
+		hullOffsets: { CFrame },
+		ramp: { BasePart },
+		rampOffsets: { CFrame }, -- depuis la charnière
+		solids: { BasePart },
+		fading: { BasePart }, -- s'effacent quand le joueur est dans la soute
 		flames: { BasePart },
-		roof: { BasePart },
+		open: number,
 	},
 	ShipModel
 ))
 
+-- Pièces chargées une seule fois, puis copiées pour chaque vaisseau.
+local pieces: { [number]: MeshPart } = {}
+
+local function prepare(part: BasePart)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+end
+
+local function loadPiece(index: number): MeshPart?
+	local data = ShipMeshes[index]
+	for try = 1, LOAD_TRIES do
+		if pieces[index] then
+			return pieces[index]
+		end
+		local ok, result = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri(data.mesh), {
+				CollisionFidelity = Enum.CollisionFidelity.Box,
+			})
+		end)
+		if ok then
+			local part = result :: MeshPart
+			prepare(part)
+			part.Name = data.group
+			part.Size = data.size
+			part.Color = data.color
+			part.Material = data.material
+			pieces[index] = part
+			return part
+		elseif try == LOAD_TRIES then
+			warn("[Vaisseau] pièce non chargée : " .. tostring(result))
+		else
+			task.wait(try)
+		end
+	end
+	return nil
+end
+
+-- Chargées dès le lancement : le vaisseau est complet quand une scène commence.
+for index in ShipMeshes do
+	task.spawn(loadPiece, index)
+end
+
 function ShipModel.new(parent: Instance): Ship
 	local model = Instance.new("Model")
-	model.Name = "VaisseauTest"
-	local walls: { BasePart } = {}
-	local flames: { BasePart } = {}
+	model.Name = "Vaisseau"
+	local self: Ship = setmetatable({
+		model = model,
+		hull = {},
+		hullOffsets = {},
+		ramp = {},
+		rampOffsets = {},
+		solids = {},
+		fading = {},
+		flames = {},
+		open = 1,
+	}, ShipModel)
 
-	local function part(class: string, size: Vector3, frame: CFrame, color: Color3, material: Enum.Material): BasePart
-		local p = Instance.new(class) :: BasePart
-		p.Size = size
-		p.CFrame = frame
-		p.Color = color
-		p.Material = material
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanTouch = false
-		p.CanQuery = false
-		p.Parent = model
-		return p
+	local function add(part: BasePart, offset: CFrame, onRamp: boolean?)
+		table.insert(if onRamp then self.ramp else self.hull, part)
+		table.insert(if onRamp then self.rampOffsets else self.hullOffsets, offset)
+		part.Parent = model
 	end
-	local metal, neon = Enum.Material.SmoothPlastic, Enum.Material.Neon
 
-	-- Soute
-	local floor = part("Part", Vector3.new(13.6, 0.3, 14), CFrame.new(0, 0, 0), PANEL, Enum.Material.DiamondPlate)
+	local function block(size: Vector3, offset: CFrame, onRamp: boolean?): Part
+		local part = Instance.new("Part")
+		prepare(part)
+		part.Size = size
+		part.Transparency = 1
+		add(part, offset, onRamp)
+		return part
+	end
+
+	local function light(position: Vector3, color: Color3, range: number, brightness: number)
+		local item = Instance.new("PointLight")
+		item.Color = color
+		item.Range = range
+		item.Brightness = brightness
+		item.Parent = block(Vector3.one, CFrame.new(position))
+	end
+
+	-- Collisions : côtés, fond et rampe
 	for _, side in { -1, 1 } do
-		table.insert(walls, part("Part", Vector3.new(0.6, 8, 14), CFrame.new(6.5 * side, 4, 0), HULL, metal))
-		part("Part", Vector3.new(0.7, 0.25, 14.05), CFrame.new(6.5 * side, 6.2, 0), LED, neon)
+		table.insert(self.solids, block(Vector3.new(0.6, 8, 14), CFrame.new(6.5 * side, 4, 0)))
 	end
-	table.insert(walls, part("Part", Vector3.new(12.4, 8, 0.6), CFrame.new(0, 4, -6.8), HULL, metal))
-	local roof = {
-		part("Part", Vector3.new(13.6, 0.7, 14), CFrame.new(0, 8.3, 0), HULL, metal),
-		part("Part", Vector3.new(7, 1.4, 12), CFrame.new(0, 9.3, 0), PANEL, metal),
-	}
-	local lamp = part("Part", Vector3.new(7, 0.15, 0.6), CFrame.new(0, 7.9, 0), LAMP, neon)
-	local light = Instance.new("PointLight")
-	light.Color = LAMP
-	light.Range = 18
-	light.Brightness = 1.2
-	light.Parent = lamp
+	table.insert(self.solids, block(Vector3.new(12.4, 8, 0.6), CFrame.new(0, 4, -6.8)))
+	table.insert(self.solids, block(RAMP_SIZE, CFrame.new(0, 0, RAMP_SIZE.Z / 2), true))
 
-	-- Nez et cockpit
-	part("Part", Vector3.new(11, 5, 5), CFrame.new(0, 2.8, -9.4), HULL, metal)
-	part("WedgePart", Vector3.new(11, 3.2, 5), CFrame.new(0, 6.9, -9.4), GLASS, Enum.Material.Glass)
-	part("WedgePart", Vector3.new(11, 5, 4), CFrame.new(0, 2.8, -13.9), PANEL, metal)
-	part("Part", Vector3.new(9, 0.25, 0.3), CFrame.new(0, 0.7, -15.9), LED, neon)
+	-- Lumières : soute, dessus de la coque (lisible la nuit), lueur des moteurs
+	light(Vector3.new(0, 6.5, 0), LAMP, 18, 1.2)
+	light(Vector3.new(0, 14, -13), HULL_LIGHT, 20, 0.5)
+	light(Vector3.new(0, 14, 9), HULL_LIGHT, 20, 0.5)
+	light(Vector3.zero, FLAME, 26, 0.7)
 
-	-- Moteurs : quatre nacelles, flamme dessous
-	-- Projecteurs de coque : le vaisseau reste lisible la nuit
-	for _, z in { -13, 9 } do
-		local spot = part("Part", Vector3.new(1, 0.4, 1), CFrame.new(0, 11.5, z), LAMP, neon)
-		local beam = Instance.new("PointLight")
-		beam.Color = Color3.fromHex("DCE6FF")
-		beam.Range = 20
-		beam.Brightness = 0.5
-		beam.Parent = spot
+	-- Bandes sous le ventre : elles dessinent le vaisseau quand il passe au-dessus, la nuit
+	for _, x in { -4, 4 } do
+		local strip = block(Vector3.new(0.25, 0.15, 12), CFrame.new(x, -1.35, 0))
+		strip.Color = FLAME
+		strip.Material = Enum.Material.Neon
+		strip.Transparency = 0
+		strip.CastShadow = false
 	end
-	for _, side in { -1, 1 } do
-		for _, z in { -5.5, 5 } do
-			part("Part", Vector3.new(3.4, 1, 2), CFrame.new(8.2 * side, 7, z), PANEL, metal)
-			local upright = CFrame.new(11 * side, 6.6, z) * CFrame.Angles(0, 0, math.rad(90))
-			local pod = part("Part", Vector3.new(4, 4.2, 4.2), upright, HULL, metal) :: Part
-			pod.Shape = Enum.PartType.Cylinder
-			local below = CFrame.new(11 * side, 4.3, z) * CFrame.Angles(0, 0, math.rad(90))
-			local flame = part("Part", Vector3.new(0.8, 3, 3), below, GLASS, neon) :: Part
+
+	-- Flammes, sous les quatre nacelles
+	for _, x in { -10.9, 10.9 } do
+		for _, z in { -5.2, 5.2 } do
+			local flame = block(Vector3.new(0.8, 2.6, 2.6), CFrame.new(x, 2.9, z) * CFrame.Angles(0, 0, math.rad(90)))
 			flame.Shape = Enum.PartType.Cylinder
-			table.insert(flames, flame)
-		end
-		part(
-			"Part",
-			Vector3.new(0.5, 4.5, 4),
-			CFrame.new(5 * side, 11, 5) * CFrame.Angles(0, 0, -0.35 * side),
-			DARK,
-			metal
-		)
-	end
-	for _, piece in model:GetChildren() do
-		if piece:IsA("BasePart") and piece.Color == DARK then
-			table.insert(roof, piece) -- ailerons
+			flame.Color = FLAME
+			flame.Material = Enum.Material.Neon
+			flame.CastShadow = false
+			table.insert(self.flames, flame)
 		end
 	end
-	local glow = Instance.new("PointLight")
-	glow.Color = GLASS
-	glow.Range = 26
-	glow.Brightness = 0.7
-	glow.Parent = floor
 
-	local ramp = part("Part", RAMP_SIZE, CFrame.new(), PANEL, Enum.Material.DiamondPlate)
-	table.insert(walls, ramp)
-	model.WorldPivot = CFrame.new()
 	model.Parent = parent
-
-	local self = setmetatable({ model = model, ramp = ramp, walls = walls, flames = flames, roof = roof }, ShipModel)
 	self:place(CFrame.new(), 1)
+	for index, data in ShipMeshes do
+		task.spawn(function()
+			local source = loadPiece(index)
+			if not source or not model.Parent then
+				return
+			end
+			local part = source:Clone()
+			if data.group == "Murs" or data.group == "Toit" or data.group == "Rampe" then
+				table.insert(self.fading, part)
+			end
+			add(part, CFrame.new(data.position), data.group == "Rampe")
+			self:place(model:GetPivot(), self.open)
+		end)
+	end
 	return self
 end
 
 -- Pose le vaisseau. `open` : rampe de 0 (fermée) à 1 (ouverte).
 function ShipModel.place(self: Ship, frame: CFrame, open: number)
-	self.model:PivotTo(frame)
+	self.open = open
+	self.model.WorldPivot = frame
 	local angle = RAMP_CLOSED + (RAMP_OPEN - RAMP_CLOSED) * math.clamp(open, 0, 1)
-	self.ramp.CFrame = frame * RAMP_HINGE * CFrame.Angles(angle, 0, 0) * CFrame.new(0, 0, RAMP_SIZE.Z / 2)
+	local hinge = frame * RAMP_HINGE * CFrame.Angles(angle, 0, 0)
+	local parts: { BasePart } = {}
+	local frames: { CFrame } = {}
+	for index, part in self.hull do
+		table.insert(parts, part)
+		table.insert(frames, frame * self.hullOffsets[index])
+	end
+	for index, part in self.ramp do
+		table.insert(parts, part)
+		table.insert(frames, hinge * self.rampOffsets[index])
+	end
+	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- Parois solides quand le vaisseau est posé (on y entre à pied), traversables en vol.
 function ShipModel.setSolid(self: Ship, solid: boolean)
-	for _, wall in self.walls do
-		wall.CanCollide = solid
+	for _, part in self.solids do
+		part.CanCollide = solid
 	end
 end
 
 -- Vu de l'intérieur : le toit et les parois s'effacent pour que la caméra voie le joueur.
 function ShipModel.setInside(self: Ship, inside: boolean)
-	for _, list in { self.roof, self.walls } do
-		for _, piece in list do
-			piece.LocalTransparencyModifier = if inside then 0.75 else 0
-		end
+	for _, part in self.fading do
+		part.LocalTransparencyModifier = if inside then 0.75 else 0
 	end
 end
 

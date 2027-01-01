@@ -514,12 +514,13 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
   - Scripts : `ServerScriptService.Services.DataService`, `tools/test_sauvegarde.luau`
   - Contenu : un joueur qui change vite de serveur ne perd plus sa progression ; le nouveau serveur attend la dernière écriture de l'ancien (30 s au plus). Nécessaire avant la Forge et les missions sur serveurs séparés.
   - Test : 16 cas sur deux serveurs simulés, hors de Studio. Passé en Play le 2026-12-31 : verrou posé au chargement, retiré à la fin, données identiques. Reste à faire : un changement de serveur dans le jeu publié.
-- [ ] **T3.9 : Vaisseau de transport à la place des portails (version test)**
+- [ ] **T3.9 : Vaisseau de transport à la place des portails**
   - Scripts : `Data/Ship`, `ShipModel`, `ShipController`, `TravelController`, `HubService`, `WaveService`, `TravelService`
   - Contenu : le vaisseau posé sur le cercle décolle avec le groupe, puis le largue au-dessus de la map. Scènes de 5 à 6 s, bouton « Passer » (Entrée, A).
   - Test : dans Studio, à un joueur : embarquement à pied, départ, largage, « Passer », départ raté, changement de serveur.
   - Avis du développeur (1er janvier 2027) : rythme et caméra validés. Chute animée (`tools/largage_r15.py` : plongeon, salto, atterrissage), mouvement validé sur vidéo, testée en Play à un joueur.
-  - Reste à faire : vrai modèle Blender, sons, effets, scène de retour, plateformes à la place des arches (masquées par le code), essai à plusieurs.
+  - Transport militaire modélisé (`tools/blender_vaisseau.py`, 32 pièces, 3 438 triangles, modèle 104778033749971), construit par le code depuis `Data/ShipMeshes`. Poussière et éclats à l'atterrissage, rampe qui ne cache plus le saut, lumières de la place prêtes avant le saut. Testé en Play à un joueur ; avis du développeur attendu.
+  - Reste à faire : sons, scène de retour, plateformes à la place des arches (masquées par le code), essai à plusieurs.
 - [x] **T3.8 : Missions séparées, un serveur par groupe**
   - Scripts : `ServerScriptService.Services.TravelService`, `HubService`, `WaveService`, `StarterPlayerScripts.Controllers.TravelController`, `TitleController`, `tools/test_voyages.luau`
   - Contenu : à la fin du compte à rebours, le cercle part dans un serveur réservé de la même place et le portail se libère. La mission attend le groupe (20 s) et les sauvegardes ; un retardataire la rejoint. Défaite ou « Rentrer au Nexus » : Nexus public, sans écran titre. Échec : 3 essais, puis message.
