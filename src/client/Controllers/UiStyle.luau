@@ -922,7 +922,7 @@ end
 -- côté). Une bande penchée est un cadre tourné, plus haut que la barre, que le CanvasGroup recoupe en
 -- haut et en bas ; un dégradé à bord net enlève les coins haut gauche et bas droit.
 -- set : va au remplissage voulu (0 à 1), d'un coup ou avec un TweenInfo.
--- hit : coup reçu, la partie perdue se détache d'un bloc et tombe.
+-- hit : coup reçu, la partie perdue devient claire puis se vide vers la gauche.
 export type Bar = {
 	holder: Frame,
 	set: (ratio: number, info: TweenInfo?) -> (),
@@ -931,18 +931,18 @@ export type Bar = {
 local SLOPE = 0.35 -- décalage en X par pixel de hauteur
 local LEAN = math.atan(SLOPE)
 local OUTLINE = 2
-local FALL = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.1)
-local FALL_FADE = TweenInfo.new(0.35, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.25)
+local TRAIL_COLOR = Color3.fromHex("FFE3DC")
+local TRAIL = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.22)
 function UiStyle.bar(parent: Instance, color: Color3, width: number, height: number, props: { [string]: any }): Bar
 	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(width, height), ZIndex = 4 })
 	for key, value in props do
 		(holder :: any)[key] = value
 	end
 
-	-- Calque de la forme de la barre, agrandi de `grow` pixels : le calque à remplir, puis celui à
-	-- déplacer ou effacer. Le dégradé est sur un calque carré : sur une barre allongée, Roblox le
-	-- raccourcit à la hauteur de la barre et il effacerait presque tout.
-	local function layer(name: string, grow: number, zIndex: number): (CanvasGroup, CanvasGroup)
+	-- Calque de la forme de la barre, agrandi de `grow` pixels. Le dégradé est sur un calque
+	-- carré : sur une barre allongée, Roblox le raccourcit à la hauteur de la barre et il
+	-- effacerait presque tout.
+	local function layer(name: string, grow: number, zIndex: number): CanvasGroup
 		local h = height + 2 * grow
 		local lean = h * SLOPE
 		local w = width + 2 * grow + lean
@@ -971,13 +971,12 @@ function UiStyle.bar(parent: Instance, color: Color3, width: number, height: num
 				}),
 			}, group)
 		end
-		local inside = new("CanvasGroup", {
+		return new("CanvasGroup", {
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(w, h),
 		}, group)
-		return inside, group
 	end
 	local tall = (height + width * math.sin(LEAN)) / math.cos(LEAN) + 20
 	-- Place d'une bande penchée qui va de `from` à `to`, en pixels le long de la barre.
@@ -1001,10 +1000,10 @@ function UiStyle.bar(parent: Instance, color: Color3, width: number, height: num
 		return frame
 	end
 
-	local outline = layer("Contour", OUTLINE, 1)
-	strip(outline, "Fond", UiStyle.Neon.Night, -OUTLINE, width + OUTLINE)
+	strip(layer("Contour", OUTLINE, 1), "Fond", UiStyle.Neon.Night, -OUTLINE, width + OUTLINE)
 	local body = layer("Barre", 0, 2)
 	strip(body, "Fond", UiStyle.Neon.Track, 0, width)
+	local trail = strip(body, "Perdu", TRAIL_COLOR, 0, 0)
 	local fill = strip(body, "Rempli", color, 0, 0)
 	-- Reflet clair en haut du remplissage.
 	local shine = new("Frame", {
@@ -1020,11 +1019,24 @@ function UiStyle.bar(parent: Instance, color: Color3, width: number, height: num
 
 	local current = 0
 	local running: { Tween } = {}
+	local trailTween: Tween? = nil
+	local function setTrail(to: number)
+		if trailTween then
+			trailTween:Cancel()
+			trailTween = nil
+		end
+		for key, value in span(0, to) do
+			(trail :: any)[key] = value
+		end
+	end
 	local function set(ratio: number, info: TweenInfo?)
 		for _, tween in running do
 			tween:Cancel()
 		end
 		running = {}
+		if not info then
+			setTrail(0)
+		end
 		current = math.clamp(ratio, 0, 1)
 		local goals: { [Instance]: { [string]: any } } = {
 			[fill] = span(0, width * current),
@@ -1043,16 +1055,13 @@ function UiStyle.bar(parent: Instance, color: Color3, width: number, height: num
 		end
 	end
 	local function hit(ratio: number)
-		local before = current
+		-- Coups rapprochés : la partie claire part de là où elle en était.
+		local from = math.max(width * current, trail.Size.X.Offset / math.cos(LEAN))
 		set(ratio)
-		if (before - current) * width < 1 then
-			return
-		end
-		local inside, piece = layer("Morceau", 0, 3)
-		strip(inside, "Perdu", color:Lerp(Color3.new(), 0.15), width * current + 1.5, width * before)
-		TweenService:Create(piece, FALL, { Position = UDim2.new(0.5, 3, 0.5, height * 0.95) }):Play()
-		TweenService:Create(piece, FALL_FADE, { GroupTransparency = 1 }):Play()
-		task.delay(0.65, piece.Destroy, piece)
+		setTrail(from)
+		local tween = TweenService:Create(trail, TRAIL, span(0, width * current))
+		trailTween = tween
+		tween:Play()
 	end
 	return { holder = holder, set = set, hit = hit }
 end
