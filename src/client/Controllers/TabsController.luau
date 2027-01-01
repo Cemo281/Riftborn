@@ -173,7 +173,7 @@ local function buildSettings(): TextButton
 		BackgroundTransparency = 1,
 	}, screen)
 	UiStyle.fitScale(root)
-	local picto = UiStyle.barePicto(root, "or", Neon.FrameLight, 72, UDim2.fromScale(0.5, 0.5))
+	local picto = UiStyle.barePicto(root, "engrenage", Neon.FrameLight, 72, UDim2.fromScale(0.5, 0.5))
 	local label = UiStyle.text(root, "Bientôt", {
 		FontFace = UiStyle.Fonts.Label,
 		TextColor3 = Neon.Soft,

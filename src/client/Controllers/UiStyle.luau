@@ -788,11 +788,12 @@ UiStyle.Kanji = {
 	Retour = "帰還", -- retour à la base
 }
 
--- Pictogrammes : planche de 8 × 4 cases de 128 px, deux cases par picto (tube, puis cœur blanc).
-local PICTOS_IMAGE = "rbxassetid://95263110547396"
+-- Pictogrammes : planche de 8 × 5 cases de 128 px, deux cases par picto (tube, puis cœur blanc).
+local PICTOS_IMAGE = "rbxassetid://118522480869567"
 local PICTOS = {
 	"agilite", "cristal", "echo", "energie", "epee", "esprit", "esquive", "essence",
 	"fer", "feu", "force", "katana", "lance", "or", "vitalite", "contrat",
+	"engrenage",
 }
 function UiStyle.picto(parent: Instance, name: string, color: Color3, props: { [string]: any }?): ImageLabel
 	local index = assert(table.find(PICTOS, name), "Pictogramme inconnu : " .. name) - 1
