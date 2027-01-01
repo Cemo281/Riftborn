@@ -2,7 +2,7 @@
 	Riftborn : poser le centre d'entraînement (T2c.31) au bout de la rue de la Fêlure.
 
 	À lancer par le MCP (execute_luau, contexte Edit, verrou Studio pris), sur un Nexus déjà construit par
-	tools/map/nexus.luau, après avoir inséré l'asset 79633421877906 (tools/blender_centre.py, v12) dans Workspace
+	tools/map/nexus.luau, après avoir inséré l'asset 129186206215625 (tools/blender_centre.py, v13) dans Workspace
 	sous le nom CentreImport. Se relance sans risque : l'ancien centre est remplacé (CentreImport n'est alors utile
 	que si ServerStorage.DecorModels.Nexus.CentreEntrainement n'existe pas encore).
 
@@ -67,10 +67,10 @@ local PIECES = {
 	Facade_Alu = { V(0, 44.75, 1.31), V(140, 58.5, 6.82), "Alu" },
 	Facade_Cadre = { V(0, 33.5, 0.73), V(140, 67, 14.54), "Cadre" },
 	Facade_Fond = { V(0, 37.6, 1.195), V(133.4, 45.2, 2.51), "Fond" },
-	Facade_LED = { V(0, 35.075, -1.86), V(133.4, 54.75, 3.72), "LED" },
+	Facade_LED = { V(0, 30.125, -1.86), V(133.4, 44.85, 3.72), "LED" },
 	Facade_Violet = { V(0, 37.35, -16.5941), V(135.44, 74.7, 42.8118), "Violet" },
 	Facade_Ambre = { V(0, 8.25, 2.55), V(43.2, 10.5, 0.1), "Ambre" },
-	Facade_Blanc = { V(0, 13.975, 1.85), V(44, 23.95, 10.5), "Blanc" },
+	Facade_Blanc = { V(0, 31.6155, 1.85), V(44, 59.231, 10.5), "Blanc" },
 	Facade_Acier = { V(0, 32.45, 0), V(137, 64.9, 10.8), "Acier" },
 	Facade_Acier2 = { V(0, 35, 1), V(92, 70, 14), "Acier2" },
 	Facade_Ecran = { V(0, 39.7, -1.425), V(77.4, 46.4, 1.25), "Ecran" },
@@ -89,7 +89,7 @@ local PIECES = {
 	Hall_Vert = { V(-12, 5, 164.5), V(92, 6.8, 20), "Vert" },
 	Hall_Acier2 = { V(-46, 15.75, 87.95), V(44.8, 31.5, 150.9), "Acier2" },
 	Hall_Ecran = { V(-20.7031, 19.7, 96.575), V(95.4062, 31.6, 158.85), "Ecran" },
-	Hall_Parquet = { V(0, 1.2, 91), V(28, 0.05, 28), "Parquet" },
+	Hall_Parquet = { V(0, 1.265, 91), V(28, 0.13, 28), "Parquet" },
 	Hall_Labo = { V(0, 5.5, 93), V(140, 11, 170), "Labo" },
 	Hall_Labo2 = { V(19.7104, 17.3, 93), V(100.579, 31.4, 170), "Labo2" },
 	Hall_Dalle = { V(-2.2, 0.6, 92), V(132.4, 1.2, 164), "Dalle" },
@@ -133,7 +133,7 @@ local PIECES = {
 }
 
 -- planches d'images (tools/ecrans_centre.py)
-local PLANCHES = { 92761013845171, 139771393083114, 118782986835276, 117454004793920 }
+local PLANCHES = { 92761013845171, 139771393083114, 118782986835276, 117454004793920, 132235811043931 }
 -- planche, x, y, largeur, hauteur en pixels
 local TUILES = {
 	Impact = { 1, 0, 0, 1024, 464 },
@@ -149,6 +149,7 @@ local TUILES = {
 	Cube = { 4, 512, 360, 512, 235 },
 	Boissons = { 4, 0, 610, 256, 414 },
 	Console = { 4, 256, 610, 256, 402 },
+	Logo = { 5, 0, 0, 512, 512 }, -- tools/logo_centre.py
 }
 -- x, y, z (repère Blender), largeur, hauteur, sens, penché, tuile
 local ECRANS = {
@@ -246,7 +247,7 @@ if import then
 		p.Parent = m
 	end
 	m.WorldPivot = CFrame.new()
-	m:SetAttribute("Asset", 79633421877906)
+	m:SetAttribute("Asset", 129186206215625)
 	if MODELES:FindFirstChild("CentreEntrainement") then
 		MODELES.CentreEntrainement:Destroy()
 	end
@@ -481,8 +482,6 @@ end
 local function textes(tuile: string, y: number)
 	if tuile == "Records" then
 		return { { "RECORDS", 0.16, 0.34, VIOLET }, { "BIENTÔT", 0.6, 0.18, BLANC } }
-	elseif tuile == "Cube" then
-		return { { "闘", 0.08, 0.84, VIOLET, KANJI } }
 	elseif tuile == "Box" then
 		return { { "BOX " .. math.round((y - BOX[1]) / 17.5) + 1, 0.2, 0.55, CYAN } }
 	end
@@ -490,8 +489,11 @@ local function textes(tuile: string, y: number)
 end
 for _, e in ECRANS do
 	ecran(e[1], e[2], e[3], e[4], e[5], e[6], textes(e[8], e[2]), e[7], e[8])
+	if e[8] == "Cube" then -- le logo devant le fond de l'écran
+		local t = math.rad(e[6])
+		ecran(e[1] + 0.08 * math.sin(t), e[2] - 0.08 * math.cos(t), e[3], 5.4, 5.4, e[6], {}, e[7], "Logo")
+	end
 end
-ecran(0, -1, 55, 11, 11, 0, { { "闘", 0, 1, VIOLET, KANJI } }) -- emblème de la façade
 for x, mot in { [-36.1] = { "訓", "練", "所" }, [36.1] = { "心", "技", "体" } } do
 	for i, c in mot do
 		ecran(x, -2.2, 42 - 10 * (i - 1), 5, 6, 0, { { c, 0, 1, BLANC, KANJI } })
@@ -501,9 +503,9 @@ ecran(29, 27.05, 5.6, 5.4, 3.4, 0, { { "DÉFIS", 0.1, 0.5, CYAN }, { "BIENTÔT",
 for i, c in { "心", "技", "体" } do
 	ecran(67.6, 25.8 + 66.8 * (i - 1), 25.5, 6, 6, -90, { { c, 0, 1, BLANC, KANJI } })
 end
-for x, c in { [-25.5] = "心", [25.5] = "技" } do -- kanjis flottants au-dessus des socles de l'entrée
-	ecran(x, 12.97, 6.2, 5.4, 5.4, 0, { { c, 0, 1, CYAN, KANJI } })
-	ecran(x, 13.03, 6.2, 5.4, 5.4, 180, { { c, 0, 1, CYAN, KANJI } })
+for _, x in { -25.5, 25.5 } do -- logos flottants au-dessus des socles de l'entrée
+	ecran(x, 12.97, 6.6, 6, 6, 0, {}, 0, "Logo")
+	ecran(x, 13.03, 6.6, 6, 6, 180, {}, 0, "Logo")
 end
 
 -- 6. Lumières (sans ombres) --------------------------------------------------------------------
