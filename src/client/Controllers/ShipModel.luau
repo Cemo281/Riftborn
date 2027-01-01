@@ -10,7 +10,10 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ShipAudio = require(script.Parent:WaitForChild("ShipAudio"))
 local ShipMeshes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"):WaitForChild("ShipMeshes"))
+
+local ShipSounds = require(ReplicatedStorage.Shared.Data.ShipSounds)
 
 local ShipModel = {}
 ShipModel.__index = ShipModel
@@ -37,6 +40,7 @@ export type Ship = typeof(setmetatable(
 		flames: { BasePart },
 		trails: { Trail },
 		outline: Highlight,
+		sounds: { [string]: Sound },
 		open: number,
 	},
 	ShipModel
@@ -100,6 +104,7 @@ function ShipModel.new(parent: Instance): Ship
 		flames = {},
 		trails = {},
 		outline = Instance.new("Highlight"),
+		sounds = {},
 		open = 1,
 	}, ShipModel)
 
@@ -124,6 +129,14 @@ function ShipModel.new(parent: Instance): Ship
 		item.Range = range
 		item.Brightness = brightness
 		item.Parent = block(Vector3.one, CFrame.new(position))
+	end
+
+	-- Sons placés sur le vaisseau
+	local speaker = block(Vector3.one, CFrame.new(0, 4, 0))
+	for name, clip in ShipSounds do
+		if clip.range then
+			self.sounds[name] = ShipAudio.create(name, speaker)
+		end
 	end
 
 	-- Liseré : la coque noire se détache du ciel de nuit
@@ -248,6 +261,17 @@ function ShipModel.setPower(self: Ship, power: number)
 	for _, flame in self.flames do
 		flame.Transparency = 0.6 - 0.6 * power
 	end
+	local engine = self.sounds.engine
+	engine.Volume = ShipSounds.engine.volume * power
+	engine.PlaybackSpeed = 0.75 + 0.3 * power
+	if engine.Playing ~= (power > 0) then
+		engine.Playing = power > 0
+	end
+end
+
+-- Son joué une fois, depuis le vaisseau.
+function ShipModel.playSound(self: Ship, name: string)
+	self.sounds[name]:Play()
 end
 
 function ShipModel.setOutline(self: Ship, on: boolean)

@@ -13,7 +13,7 @@
 	  si la scène est passée ou échoue, il est à sa place.
 	Pendant une scène, `TitreFerme` est faux : HUD caché, attaques et esquive coupées.
 
-	Vaisseau : ShipModel. Arche du portail masquée ici, sans son.
+	Vaisseau : ShipModel. Sons : ShipAudio. Arche du portail masquée ici.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -25,7 +25,9 @@ local RunService = game:GetService("RunService")
 
 local Animations = require(ReplicatedStorage.Shared.Data.Animations)
 local Missions = require(ReplicatedStorage.Shared.Data.Missions)
+local ShipSounds = require(ReplicatedStorage.Shared.Data.ShipSounds)
 local ShipTimes = require(ReplicatedStorage.Shared.Data.Ship)
+local ShipAudio = require(script.Parent:WaitForChild("ShipAudio"))
 local ShipModel = require(script.Parent:WaitForChild("ShipModel"))
 local TravelController = require(script.Parent:WaitForChild("TravelController"))
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
@@ -47,6 +49,13 @@ local VEIL_AT = 4.35 -- l'écran de traversée arrive
 local VEIL_FADE = 0.4 -- il est alors opaque
 local LIGHT_TIME = 2.8 -- temps minimum donné aux lumières derrière l'écran (le reste se fait pendant l'approche)
 local LAND_TIME = 2.6 -- descente du vaisseau suivant
+-- Sons du départ : chacun part en avance pour que son moment fort tombe avec l'image.
+local DEPART_SOUNDS = {
+	{ at = 0, name = "rampClose" },
+	{ at = 0.6, name = "takeoff" },
+	{ at = 2.7, name = "boost" },
+	{ at = ShipTimes.RETURN_TIME - 1.1, name = "rampLand" },
+}
 
 -- Largage (secondes depuis le début de la scène)
 local ARRIVE_AT = 0.35 -- le temps que l'écran de traversée s'efface
@@ -71,6 +80,12 @@ local FALL_MAX = 140
 local LAND_HOLD = 0.9 -- la caméra reste le temps qu'il se relève
 local SHAKE_TIME, SHAKE_SIZE = 0.3, 0.5 -- secousse de la caméra à l'impact
 local FALL_LIMIT = 4 -- au-delà, on pose le personnage au sol
+local DROP_SOUNDS = {
+	{ at = 0, name = "arrive" },
+	{ at = 1.4, name = "rampOpen" },
+	{ at = JUMP_AT, name = "jump" },
+	{ at = LEAVE_AT, name = "leave" },
+}
 local SCENE_WAIT = 12 -- attente au plus du personnage et de la fin de l'écran titre
 
 local function smooth(value: number, from: number, to: number): number
@@ -81,6 +96,19 @@ end
 -- Secondes pour tomber de `height` studs avec les réglages du saut.
 local function fallTime(height: number): number
 	return (-FALL_START + math.sqrt(FALL_START * FALL_START + 2 * FALL_GRAVITY * height)) / FALL_GRAVITY
+end
+
+-- Joue chaque son de la liste à son moment ; un son trop en retard est sauté.
+local function soundCues(list: { { at: number, name: string } }, play: (name: string) -> ()): (t: number) -> ()
+	local index = 1
+	return function(t: number)
+		while list[index] and t >= list[index].at do
+			if t < list[index].at + 0.5 then
+				play(list[index].name)
+			end
+			index += 1
+		end
+	end
 end
 
 local function getRoot(): BasePart?
@@ -301,12 +329,17 @@ local function flyAway(dock: Dock, since: number)
 	ship:setSolid(false)
 	local landAt = ShipTimes.RETURN_TIME - LAND_TIME
 	local flashed = false
+	local cues = soundCues(DEPART_SOUNDS, function(name)
+		ship:playSound(name)
+	end)
 	ship:setOutline(true)
 	while true do
 		local t = workspace:GetServerTimeNow() - since
 		if t >= ShipTimes.RETURN_TIME then
 			break
-		elseif t < landAt then
+		end
+		cues(t)
+		if t < landAt then
 			ship:place(departFrame(dock.home, t), 1 - smooth(t, 0, RAMP_TIME))
 			ship:setPower(smooth(t, 0.4, 1.4))
 			ship:setTrails(t >= BOOST_AT and t < ShipTimes.DEPART_TIME)
@@ -366,6 +399,7 @@ local function playDepart(dock: Dock)
 			TravelController.setVeil("Aller")
 			task.wait(VEIL_FADE)
 		end
+		ShipAudio.play("cabin")
 		warmUpLights()
 	end
 	while player:GetAttribute("EnVol") ~= nil do
@@ -374,6 +408,7 @@ local function playDepart(dock: Dock)
 	-- Débarqué : largage tout de suite (même serveur), ou départ raté.
 	task.wait(0.3)
 	if not dropping then
+		ShipAudio.stop("cabin", 0.4)
 		endScene()
 		TravelController.setVeil(nil)
 	end
@@ -545,6 +580,7 @@ end
 
 local function playDrop()
 	TravelController.setVeil("Largage")
+	ShipAudio.play("cabin")
 	local limit = os.clock() + SCENE_WAIT
 	-- `TitreFerme` peut être faux à cause de notre scène de départ : on ne regarde que l'écran titre.
 	local gui = player:WaitForChild("PlayerGui")
@@ -558,6 +594,7 @@ local function playDrop()
 	local root = getRoot()
 	local humanoid = root and (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
 	if not root or not humanoid or humanoid.Health <= 0 or gui:FindFirstChild("EcranTitre") then
+		ShipAudio.stop("cabin", 0.4)
 		TravelController.setVeil(nil)
 		if not gui:FindFirstChild("EcranTitre") then
 			endScene()
@@ -643,9 +680,11 @@ local function playDrop()
 
 	local started = false
 	local sceneTime = 0
+	local cues = soundCues(DROP_SOUNDS, ShipAudio.play)
 	playScene(ground, function(t, camera)
 		if not started then
 			started = true
+			ShipAudio.stop("cabin", 0.5)
 			TravelController.setVeil(nil)
 		end
 		if not root.Parent or humanoid.Health <= 0 then
@@ -656,6 +695,7 @@ local function playDrop()
 		ship:setPower(1)
 		ship:setTrails(t < ARRIVE or t > LEAVE_AT)
 		sceneTime = t
+		cues(t)
 
 		if not jumped then
 			hideGroup = t < OPEN_START
@@ -677,6 +717,11 @@ local function playDrop()
 				-- La pose finale arrive avec le sol.
 				fallTrack:Play(0.1, 1, if fallTrack.Length > 0 then fallTrack.Length / fallFor else 0.7)
 			end
+		end
+		-- Le vent monte avec la vitesse de chute.
+		if jumped and not landedAt then
+			local speed = math.clamp(-root.AssemblyLinearVelocity.Y / FALL_MAX, 0, 1)
+			ShipAudio.play("wind", ShipSounds.wind.volume * speed)
 		end
 		-- Une piste finie se coupe seule : on fige sa dernière pose en attendant le sol.
 		if fallTrack and fallTrack.IsPlaying and fallTrack.Length > 0 and not landedAt then
@@ -706,6 +751,9 @@ local function playDrop()
 			-- Sol sous les pieds, ou posé sur un objet : il ne descend plus.
 			if hit or t - lowestAt > 0.2 then
 				landedAt = t
+				ShipAudio.stop("wind", 0.15)
+				ShipAudio.play("land")
+				ShipAudio.play("landRubble")
 				root.AssemblyLinearVelocity = Vector3.zero
 				if hit then
 					root.CFrame += Vector3.new(0, hit.Position.Y + standing - position.Y, 0)
@@ -731,6 +779,9 @@ local function playDrop()
 	end)
 
 	fall:Disconnect()
+	for _, name in { "arrive", "rampOpen", "wind" } do -- scène passée : ils ne traînent pas
+		ShipAudio.stop(name, 0.3)
+	end
 	for _, ceiling in ceilings do
 		ceiling.CanCollide = true
 	end
@@ -795,6 +846,8 @@ function ShipController.init()
 		local ok, err = pcall(playDrop)
 		if not ok then
 			warn("[Vaisseau] largage : " .. tostring(err))
+			ShipAudio.stop("cabin", 0.3)
+			ShipAudio.stop("wind", 0.3)
 			hideGroup = false
 			TravelController.setVeil(nil)
 			endScene()
