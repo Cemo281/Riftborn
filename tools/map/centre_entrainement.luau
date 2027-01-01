@@ -365,7 +365,12 @@ local function ecran(x: number, y: number, z: number, l: number, h: number, sens
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = if l > 20 then 20 else 40
+	-- TextScaled s'arrête à 100 pixels : la ligne la plus haute de l'écran doit y tenir
+	local haute = 0
+	for _, li in lignes do
+		haute = math.max(haute, li[3] * h)
+	end
+	g.PixelsPerStud = math.min(40, 100 / haute)
 	g.LightInfluence = 0
 	g.Brightness = 1.4
 	g.MaxDistance = 250

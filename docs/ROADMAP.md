@@ -277,4 +277,6 @@ Repos hybride R15 corrigé à -10° aux deux genoux. Contrôle de la position de
 
 > T2c.29n — Grain léger sur les murs de la forge, de la déchetterie et de l'épicerie, couleurs inchangées.
 
+> T2c.31 — Centre d'entraînement façon labo cyberpunk, posé et testé en Play. Restent l'avis du développeur et la sauvegarde de la place.
+
 A2 (2026-12-22) : ReposHybride (123872654393689) publié : il se joue aussi en jeu publié, plus seulement dans Studio. SprintV4 publié aussi, remplacé depuis par la course V6. SprintV2 et SprintV3 retirés de src/shared (restent dans l'historique git).

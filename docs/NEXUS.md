@@ -222,13 +222,13 @@ Modèles : `ServerStorage.DecorModels.Nexus.Boutique` (détail et contrat : `doc
 - **Pose** : section 6 de `tools/map/nexus.luau`. Tout est calé sur `COMPTOIR_DECHETTERIE` (le même CFrame que la station de la section 9) : déplacer la casse = changer ce CFrame. La table `IMPLANTATION` est générée par `implantation_luau()` du script Blender (la même que ses rendus de nuit). Guérite derrière le Comptoir, grand tas qui dépasse entre la guérite et l'enseigne, grue à gauche ; contre-jour : 2 braseros derrière les tas, projecteur vert du sud-est braqué sur le dos du grand tas, lueur violette derrière les rouleaux. Devant la guérite : flaque d'huile, 2 plots, une palette. Collisions : 4 côtés de clôture et un pan derrière le Comptoir (Parts `Collision` invisibles), barrière du portail nord. Rendus : `Riftborn-references\visuels\dechetterie\rendus\`.
 - **Animations** : grue en `NexusGrue` (prise sur le grand tas, rotation, pose sur le petit, retour ; câble en Beam), rouleaux en `NexusTourne` (axe X, ±80°/s), débris du tapis en `NexusTapis`, balance holographique en `NexusFlotte`, gyrophare en `NexusTourne`, feux rouges et voyants en `NexusClignote`, braseros en `NexusFeu`, une lettre de chaque enseigne et les néons cassés en `NexusGresille`.
 
-### 5.6 Zone d'entraînement (sud-ouest)
-- **Arène ronde** de rayon 28, creusée de 2 (3 marches tout autour). Sol en **grille holographique** (dalles sombres, lignes cyan qui pulsent doucement).
-- Barrière holographique autour (anneau de verre bleuté, bas, avec des ouvertures).
-- `Entrainement.Mannequins` : **4 emplacements** en ligne au nord de l'arène (espacés de 8), tournés vers le centre, plus un emplacement **sparring** au centre.
-- Tableau holographique au bord (le lot L y montre le DPS).
-- Enseigne : **ENTRAÎNEMENT**.
-- `Entrainement.Zone` : Part invisible qui couvre l'arène.
+### 5.6 Centre d'entraînement (bout de la rue de la Fêlure)
+Depuis le 2027-01-01 (T2c.31), remplace l'arène ronde provisoire. Labo de recherche cyberpunk, touche de dojo légère. Refusés par le développeur, ne pas les remettre : statues géantes, arbres sous cloche, torii, bras métalliques, drones.
+- **Modèle** : `tools/blender_centre.py` (v11) et `tools/textures_centre.py`, asset 89544670419894, 67 pièces, 24 084 triangles, hall de 140 × 178.
+- **Pose** : `tools/map/centre_entrainement.luau`, à lancer après `nexus.luau` (21 immeubles retirés, sans changer le tirage du reste de la ville). Il pose aussi les matières `Centre_*`, les collisions simples, les lumières sans ombre et les écrans.
+- **Zones** : arène de rayon 31 avec gradins, 8 box de frappe, 4 cercles d'esquive de rayon 16, piste de dash à 6 arches.
+- **Repères** : `Entrainement.Mannequins` contient `Mannequin1` à `8` (un par box) et `Sparring1` à `4` (un par cercle ; tout emplacement dont le nom contient « sparring » attaque). `Entrainement.Zone` couvre le hall.
+- **À venir** : lasers de la piste, défis et records (les écrans affichent « BIENTÔT »).
 
 ### 5.7 Ruines et vide (pourtour)
 - **Tours brisées** : blocs hauts, fenêtres en bandes sombres, quelques fenêtres éclairées en bleu, armatures qui dépassent. **Leur sommet coupé flotte** 10 à 20 studs au-dessus, et tourne très lentement.
