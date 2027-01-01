@@ -593,5 +593,6 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
   - Contenu : vague et ennemis restants, barre du boss, niveau / vie / XP / or, barre d'armes à la place de celle de Roblox (1 à 5, L1 / R1, toucher ; rappuyer range l'arme), recharge de l'esquive ; placement dessiné par le développeur : onglets à gauche (deux par ligne), vague et boss tout en haut, Réglages en haut à droite et « Rentrer au Nexus » dessous ; seul Stats est ouvert, les autres répondent « Bientôt ».
   - Testé en Play : Nexus, vague 10 avec boss, mort et réapparition, armes au clavier et au clic, onglet Stats, retour au Nexus avec confirmation, montée de niveau, iPhone 17 Pro en paysage et au toucher. Pas testé : manette.
 - [x] **Alertes de combat** : compteur de coups, gains, nom de l'arme, vie basse, annonces de vague (`AlertsController`).
-- [ ] **Images du HUD** : cadre de vague fendu, barres de vie, ombres, icône Missions (dessins choisis, à publier).
+- [x] **Barres aux bouts de travers** (vie, boss, XP), dessinées par le code (`UiStyle.bar`) ; à chaque coup, la partie perdue se détache d'un bloc et tombe. Testé en Play : coups rapprochés, soin, mort et réapparition, boss.
+- [ ] **Images du HUD** : cadre de vague fendu, ombres, icône Missions (dessins choisis, à publier).
 - [ ] **Interface « Enseignes » : le reste** : stats, stands, portails, écran titre, défaite, fin de mission ; pictos à part pour Missions, Codex et Réglages.

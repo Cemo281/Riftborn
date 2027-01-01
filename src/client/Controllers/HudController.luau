@@ -126,9 +126,9 @@ local function createBossBar(parent: Instance)
 		Size = UDim2.fromOffset(354, 32),
 		Visible = false,
 	}, parent)
-	local fill = UiStyle.bar(holder, Neon.Life, {
+	local bar = UiStyle.bar(holder, Neon.Life, 342, 30, {
 		Name = "Vie",
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(6, 1),
 	})
 	local name = UiStyle.text(holder, "", {
 		Name = "Nom",
@@ -143,7 +143,9 @@ local function createBossBar(parent: Instance)
 
 	local bosses: { [Humanoid]: string } = {}
 	local shown: Humanoid? = nil
+	local shownHealth = 0
 	local function update()
+		local before = shown
 		if not (shown and bosses[shown] and shown.Health > 0) then
 			shown = nil
 			for humanoid in bosses do
@@ -158,9 +160,15 @@ local function createBossBar(parent: Instance)
 		end
 		holder.Visible = shown ~= nil
 		if shown then
-			TweenService:Create(fill, TweenInfo.new(0.2), {
-				Size = UDim2.fromScale(math.clamp(shown.Health / shown.MaxHealth, 0, 1), 1),
-			}):Play()
+			local ratio = shown.Health / shown.MaxHealth
+			if shown ~= before then
+				bar.set(ratio)
+			elseif shown.Health < shownHealth then
+				bar.hit(ratio)
+			else
+				bar.set(ratio, TweenInfo.new(0.2))
+			end
+			shownHealth = shown.Health
 		end
 	end
 	local function watch(model: Instance)
@@ -480,7 +488,7 @@ end
 -- Barre de vie : suit l'Humanoid du personnage actuel. Vie basse : attribut `VieBasse` du joueur
 -- (seulement chez lui), lu ici pour le kanji et par AlertsController pour la lueur rouge.
 local LOW_HEALTH = 0.25
-local function followHealth(fill: Frame, label: TextLabel)
+local function followHealth(bar: UiStyle.Bar, label: TextLabel)
 	local connections: { RBXScriptConnection } = {}
 	local function follow(character: Model)
 		local humanoid = character:WaitForChild("Humanoid", 10)
@@ -490,11 +498,17 @@ local function followHealth(fill: Frame, label: TextLabel)
 		for _, connection in connections do
 			connection:Disconnect()
 		end
+		local lastHealth = 0
 		local function update()
 			local ratio = if humanoid.MaxHealth > 0 then math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1) else 0
 			player:SetAttribute("VieBasse", ratio > 0 and ratio < LOW_HEALTH)
 			label.Text = ("%d/%d"):format(math.ceil(humanoid.Health), math.round(humanoid.MaxHealth))
-			TweenService:Create(fill, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(ratio, 1) }):Play()
+			if humanoid.Health < lastHealth then
+				bar.hit(ratio)
+			else
+				bar.set(ratio, TweenInfo.new(0.2, Enum.EasingStyle.Quad))
+			end
+			lastHealth = humanoid.Health
 		end
 		connections = {
 			humanoid.HealthChanged:Connect(update),
@@ -559,25 +573,23 @@ local function createProgressionHud()
 		Size = UDim2.new(1, 0, 0, 54),
 	}, { gradient = UiStyle.Gradients.Enseigne, glow = Neon.Frame })
 
-	local healthFill = UiStyle.bar(root, Neon.Life, {
+	local healthBar = UiStyle.bar(root, Neon.Life, 280, 26, {
 		Name = "Vie",
-		Position = UDim2.fromOffset(136, 16),
-		Size = UDim2.fromOffset(280, 24),
+		Position = UDim2.fromOffset(136, 14),
 	})
 	local healthText = UiStyle.text(root, "", {
 		Name = "VieTexte",
 		FontFace = UiStyle.Fonts.Label,
 		TextColor3 = Color3.new(1, 1, 1),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromOffset(430, 19),
+		Position = UDim2.fromOffset(437, 19),
 		Size = UDim2.fromOffset(98, 18),
 	})
 	UiStyle.outline(healthText)
-	followHealth(healthFill, healthText)
-	local barFill = UiStyle.bar(root, Neon.Combat, {
+	followHealth(healthBar, healthText)
+	local xpBar = UiStyle.bar(root, Neon.Combat, 250, 12, {
 		Name = "BarreXP",
-		Position = UDim2.fromOffset(136, 54),
-		Size = UDim2.fromOffset(280, 14),
+		Position = UDim2.fromOffset(130, 55),
 	})
 	UiStyle.barePicto(root, "or", Neon.Gold, 32, UDim2.fromOffset(440, 62))
 	local goldText = UiStyle.text(root, "0", {
@@ -717,19 +729,15 @@ local function createProgressionHud()
 		shownRatio = ratio
 		if shownLevel and level > shownLevel then
 			-- La barre finit de se remplir, puis repart du début du nouveau niveau.
-			TweenService:Create(barFill, TweenInfo.new(0.18), { Size = UDim2.fromScale(1, 1) }):Play()
+			xpBar.set(1, TweenInfo.new(0.18))
 			task.delay(0.2, function()
-				barFill.Size = UDim2.fromScale(0, 1)
+				xpBar.set(0)
 				-- La valeur du moment : un autre ennemi a pu mourir entre-temps.
-				TweenService:Create(barFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
-					Size = UDim2.fromScale(shownRatio, 1),
-				}):Play()
+				xpBar.set(shownRatio, TweenInfo.new(0.35, Enum.EasingStyle.Quad))
 			end)
 			levelUp()
 		else
-			TweenService:Create(barFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
-				Size = UDim2.fromScale(ratio, 1),
-			}):Play()
+			xpBar.set(ratio, TweenInfo.new(0.35, Enum.EasingStyle.Quad))
 		end
 		shownLevel = level
 	end

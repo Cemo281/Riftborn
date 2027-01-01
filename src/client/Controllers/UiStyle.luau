@@ -918,22 +918,143 @@ function UiStyle.band(parent: Instance, text: string, width: number, radius: num
 	return band
 end
 
--- Barre arrondie. Retourne le remplissage : changer sa taille en X, de 0 à 1.
-function UiStyle.bar(parent: Instance, color: Color3, props: { [string]: any }): Frame
-	local track = new("CanvasGroup", { BackgroundColor3 = UiStyle.Neon.Track, BorderSizePixel = 0, ZIndex = 4 })
+-- Barre aux bouts de travers, taille `width` × `height` en pixels (la pente dépasse un peu de chaque
+-- côté). Une bande penchée est un cadre tourné, plus haut que la barre, que le CanvasGroup recoupe en
+-- haut et en bas ; un dégradé à bord net enlève les coins haut gauche et bas droit.
+-- set : va au remplissage voulu (0 à 1), d'un coup ou avec un TweenInfo.
+-- hit : coup reçu, la partie perdue se détache d'un bloc et tombe.
+export type Bar = {
+	holder: Frame,
+	set: (ratio: number, info: TweenInfo?) -> (),
+	hit: (ratio: number) -> (),
+}
+local SLOPE = 0.35 -- décalage en X par pixel de hauteur
+local LEAN = math.atan(SLOPE)
+local OUTLINE = 2
+local FALL = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.1)
+local FALL_FADE = TweenInfo.new(0.35, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.25)
+function UiStyle.bar(parent: Instance, color: Color3, width: number, height: number, props: { [string]: any }): Bar
+	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(width, height), ZIndex = 4 })
 	for key, value in props do
-		(track :: any)[key] = value
+		(holder :: any)[key] = value
 	end
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, track)
-	local fill = new("Frame", {
-		Name = "Rempli",
-		BackgroundColor3 = color,
+
+	-- Calque de la forme de la barre, agrandi de `grow` pixels : le calque à remplir, puis celui à
+	-- déplacer ou effacer. Le dégradé est sur un calque carré : sur une barre allongée, Roblox le
+	-- raccourcit à la hauteur de la barre et il effacerait presque tout.
+	local function layer(name: string, grow: number, zIndex: number): (CanvasGroup, CanvasGroup)
+		local h = height + 2 * grow
+		local lean = h * SLOPE
+		local w = width + 2 * grow + lean
+		local group = new("CanvasGroup", {
+			Name = name,
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(w, w),
+			ZIndex = zIndex,
+		}, holder)
+		if height >= 20 then -- trop fine, la barre garde ses pointes
+			local cut = h * 0.42
+			local angle = math.atan(1 + SLOPE)
+			local kept = (w * math.cos(angle) + h * math.sin(angle)) / 2 - (cut + lean) * math.cos(angle)
+			local edge = 0.5 - kept * math.max(math.cos(angle), math.sin(angle)) / w
+			new("UIGradient", {
+				Rotation = math.deg(angle),
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(edge, 1),
+					NumberSequenceKeypoint.new(edge + 0.001, 0),
+					NumberSequenceKeypoint.new(1 - edge - 0.001, 0),
+					NumberSequenceKeypoint.new(1 - edge, 1),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+			}, group)
+		end
+		local inside = new("CanvasGroup", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(w, h),
+		}, group)
+		return inside, group
+	end
+	local tall = (height + width * math.sin(LEAN)) / math.cos(LEAN) + 20
+	-- Place d'une bande penchée qui va de `from` à `to`, en pixels le long de la barre.
+	local function span(from: number, to: number): { [string]: any }
+		return {
+			Position = UDim2.new(0.5, (from + to - width) / 2, 0.5, 0),
+			Size = UDim2.fromOffset(math.max(0, to - from) * math.cos(LEAN), tall),
+		}
+	end
+	local function strip(group: CanvasGroup, name: string, stripColor: Color3, from: number, to: number): Frame
+		local frame = new("Frame", {
+			Name = name,
+			BackgroundColor3 = stripColor,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Rotation = math.deg(LEAN),
+		}, group)
+		for key, value in span(from, to) do
+			(frame :: any)[key] = value
+		end
+		return frame
+	end
+
+	local outline = layer("Contour", OUTLINE, 1)
+	strip(outline, "Fond", UiStyle.Neon.Night, -OUTLINE, width + OUTLINE)
+	local body = layer("Barre", 0, 2)
+	strip(body, "Fond", UiStyle.Neon.Track, 0, width)
+	local fill = strip(body, "Rempli", color, 0, 0)
+	-- Reflet clair en haut du remplissage.
+	local shine = new("Frame", {
+		Name = "Reflet",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.65,
 		BorderSizePixel = 0,
-		Size = UDim2.fromScale(0, 1),
-	}, track)
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
-	track.Parent = parent
-	return fill
+		Position = UDim2.fromOffset(height * SLOPE, math.round(height * 0.12)),
+		Size = UDim2.fromOffset(0, math.max(1, math.round(height * 0.07))),
+		ZIndex = 2,
+	}, body)
+	holder.Parent = parent
+
+	local current = 0
+	local running: { Tween } = {}
+	local function set(ratio: number, info: TweenInfo?)
+		for _, tween in running do
+			tween:Cancel()
+		end
+		running = {}
+		current = math.clamp(ratio, 0, 1)
+		local goals: { [Instance]: { [string]: any } } = {
+			[fill] = span(0, width * current),
+			[shine] = { Size = UDim2.new(0, width * current, 0, shine.Size.Y.Offset) },
+		}
+		for object, goal in goals do
+			if info then
+				local tween = TweenService:Create(object, info, goal)
+				table.insert(running, tween)
+				tween:Play()
+			else
+				for key, value in goal do
+					(object :: any)[key] = value
+				end
+			end
+		end
+	end
+	local function hit(ratio: number)
+		local before = current
+		set(ratio)
+		if (before - current) * width < 1 then
+			return
+		end
+		local inside, piece = layer("Morceau", 0, 3)
+		strip(inside, "Perdu", color:Lerp(Color3.new(), 0.15), width * current + 1.5, width * before)
+		TweenService:Create(piece, FALL, { Position = UDim2.new(0.5, 3, 0.5, height * 0.95) }):Play()
+		TweenService:Create(piece, FALL_FADE, { GroupTransparency = 1 }):Play()
+		task.delay(0.65, piece.Destroy, piece)
+	end
+	return { holder = holder, set = set, hit = hit }
 end
 
 -- Pastille de touche, au coin bas droit d'une case.
