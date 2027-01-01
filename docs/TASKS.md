@@ -521,7 +521,7 @@ Tour 9 (lots S et X de `docs/PARALLELE.md`). Format des données : `Types.Player
   - Avis du développeur (1er janvier 2027) : rythme et caméra validés. Chute animée (`tools/largage_r15.py` : plongeon, salto, atterrissage), mouvement validé sur vidéo, testée en Play à un joueur.
   - Transport militaire modélisé (`tools/blender_vaisseau.py`, 32 pièces, 3 438 triangles, modèle 104778033749971), construit par le code depuis `Data/ShipMeshes`. Poussière et éclats à l'atterrissage, rampe qui ne cache plus le saut, lumières de la place prêtes avant le saut. Testé en Play à un joueur ; avis du développeur attendu.
   - Retour du développeur : vaisseau noir, décollage au-dessus des immeubles puis accélération vers le ciel, arrivée très rapide qui s'arrête avant le point de saut, demi-tour, saut en courant par la rampe arrière. Testé en Play à un joueur. Validé par le développeur.
-  - Sons (`Data/ShipSounds`, `ShipAudio`, provenance dans `docs/SONS.md`) : moteur, décollage, accélération, arrivée, rampe, saut, vent, atterrissage. Testés en Play à un joueur, bouton Passer compris ; avis du développeur attendu.
+  - Sons (`Data/ShipSounds`, `ShipAudio`, provenance dans `docs/SONS.md`) : moteur, décollage, accélération, arrivée, rampe, saut, vent, atterrissage. Testés en Play à un joueur, bouton Passer compris. Validés par le développeur.
   - Reste à faire : sons, scène de retour, plateformes à la place des arches (masquées par le code), essai à plusieurs.
 - [x] **T3.8 : Missions séparées, un serveur par groupe**
   - Scripts : `ServerScriptService.Services.TravelService`, `HubService`, `WaveService`, `StarterPlayerScripts.Controllers.TravelController`, `TitleController`, `tools/test_voyages.luau`
