@@ -1,5 +1,5 @@
 # Centre d'entraînement du Nexus (T2c.31), modélisé dans Blender : grande façade au bout de la rue de la Fêlure
-# et hall fermé derrière elle. Un labo de recherche cyberpunk : panneaux techniques, cuves, galerie d'observation, drones ;
+# et hall fermé derrière elle. Un labo de recherche cyberpunk : panneaux techniques, cuves, galerie d'observation ;
 # le dojo n'est plus qu'une touche (disque de parquet au centre de l'arène, trois bannières).
 #
 # Dans le Blender ouvert, scène à part (« Centre d'entraînement ») :
@@ -27,7 +27,7 @@ MATIERES = {
     "LED": ("4EAECA", "Neon", 2.4), "Violet": ("7A4DFF", "Neon", 2.6), "Ambre": ("E8A05A", "Neon", 1.7),
     "Blanc": ("DCEBFF", "Neon", 1.8), "Vert": ("3FD98A", "Neon", 1.8),
     "Laque": ("8E2F2A", "SmoothPlastic", 0),
-    "Sol2": ("41455A", "Concrete", 0), "Acier": ("98A2B4", "Metal", 0), "Acier2": ("4C566C", "DiamondPlate", 0), "Cuivre": ("B0703E", "Metal", 0), "Robot": ("D07A2C", "SmoothPlastic", 0), "Ecran": ("151033", "Neon", 0.8),
+    "Sol2": ("41455A", "Concrete", 0), "Acier": ("98A2B4", "Metal", 0), "Acier2": ("4C566C", "DiamondPlate", 0), "Cuivre": ("B0703E", "Metal", 0), "Ecran": ("151033", "Neon", 0.8),
 }
 MATIERES.update(Parquet=("A86C3E", "WoodPlanks", 0), Labo=("C6CEDC", "SmoothPlastic", 0), Labo2=("39425F", "SmoothPlastic", 0), Dalle=("2A3044", "DiamondPlate", 0),
     Rose=("FF3FA8", "Neon", 2.2),
@@ -98,7 +98,7 @@ def materiau(nom):
         s.inputs["Base Color"].default_value = _lin(h)
         s.inputs["Roughness"].default_value = {"Glass": 0.1, "Metal": 0.32, "DiamondPlate": 0.45}.get(kind, 0.75)
         s.inputs["Metallic"].default_value = 0.6 if kind in ("Metal", "DiamondPlate") else 0.0
-        if nom in ("Laque", "Robot"): s.inputs["Roughness"].default_value = .22
+        if nom == "Laque": s.inputs["Roughness"].default_value = .22
         if nom in TEXTURES:                                  # projection par boîte en studs, comme les matières de Roblox
             tex, studs, metal = TEXTURES[nom]; s.inputs["Metallic"].default_value = metal
             tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / studs,) * 3
@@ -337,7 +337,7 @@ def toit():
 
 
 def labo():
-    """L'habillage du labo : galerie d'observation, cuves, serveurs, scanner, drones, écrans pendus."""
+    """L'habillage du labo : galerie d'observation, cuves, serveurs, scanner, écrans pendus."""
     g = T(); rnd = random.Random(7); V = Vector
     def cristal(m, x, y, z, r, h):
         A = angs(0, 2 * PI, 5)
@@ -436,11 +436,6 @@ def labo():
             for e, d in ((0, -n), (.3, n)):                  # écran des deux côtés
                 g.face("Cadre", q(e, w, h), d); g.face("Ecran", [v + d * .04 for v in q(e, w - .4, h - .4)], d)
                 for zz in (-.28, .0, .22): L = w * rnd.uniform(.3, .75); g.face(m, [o + u * (du - w * .42 + b) + n * e + d * .08 + V((0, 0, z + zz * h + f)) for b, f in ((0, 0), (L, 0), (L, .22), (0, .22))], d)
-    # ---- drones de mesure
-    for x, y, z, a in ((-18, 62, 13, .4), (19, 112, 14, 2), (-40, 97, 11.4, 1.2), (34, 40, 15, 2.6), (-30, 142, 13, 0)):
-        g.b("Labo", x - 1, x + 1, y - 1.3, y + 1.3, z, z + .8); g.b("Cadre", x - .6, x + .6, y - .8, y + .8, z - .5, z, sans=("haut",)); g.b("Rose", x - .35, x + .35, y - 1.36, y - 1.3, z + .25, z + .55)
-        for e in (-1, 1):
-            for f in (-1, 1): p = (x + e * 2, y + f * 2); g.tube("Acier2", (x + e * .9, y + f * .9, z + .5), (*p, z + .6), .14, 4); g.cylindre("Cadre", *p, z + .4, z + .8, 1, 8); g.anneau("LED", p, .75, 1, z + .38, angs(0, 2 * PI, 8), False)
     # ---- coin échauffement : sacs de frappe bardés de capteurs
     for x in (31, 39): g.b("Acier2", x - .3, x + .3, 9, 21, 12, 12.6); g.b("Acier2", x - .3, x + .3, 20.4, 21, 0, 12, sans=("bas",)); g.b("Acier2", x - .3, x + .3, 9, 9.6, 0, 12, sans=("bas",))
     g.b("Acier2", 31, 39, 14.7, 15.3, 12, 12.6)
@@ -464,32 +459,15 @@ def labo():
 
 
 def cyber():
-    """La couche machine : bras robotisés, capsules de recharge, acier, câbles et turbines."""
+    """La couche machine : capsules de recharge, acier, câbles et turbines."""
     g = T(); V = Vector
     def tronc(m, c, z0, z1, b0, b1, dec=(0, 0)):             # bloc évasé : dessous b0 (l, p), dessus b1, décalé de dec
         q = lambda b, z, d: [V((c[0] + d[0] + sx * b[0] / 2, c[1] + d[1] + sy * b[1] / 2, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         a, b = q(b0, z0, (0, 0)), q(b1, z1, dec); mid = sum(a + b, V()) / 8
         for f in (a, b, *[[a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]] for k in range(4)]): g.face(m, f, sum(f, V()) / 4 - mid)
-    def rotule(m, p, axe, r, l, n=10):                       # articulation : cylindre court avec ses deux flasques
-        axe = V(axe).normalized(); a, b = V(p) - axe * l / 2, V(p) + axe * l / 2; g.tube(m, a, b, r, n)
-        u = axe.cross(V((0, 0, 1)) if abs(axe.z) < .9 else V((1, 0, 0))).normalized(); w = axe.cross(u)
-        for c, d, k, mm in ((a, -axe, 1, m), (b, axe, 1, m), (a - axe * .03, -axe, .5, "Acier"), (b + axe * .03, axe, .5, "Acier")): g.face(mm, [c + (u * math.cos(t) + w * math.sin(t)) * r * k for t in angs(0, 2 * PI, n)[:-1]], d)
-    def bras(pts, axe, e, feu, coul="Robot"):                # bras robotisé : base, segments, vérins, projecteur au bout
-        x, y, z = pts[0]
-        for k, (p, q) in enumerate(zip(pts, pts[1:])):
-            p, q = V(p), V(q); f = e * (1 - .2 * k); g.tube(coul if k % 2 == 0 else "Acier", p, q, f * .55, 6); g.tube("Acier", p + V((0, 0, f * .8)), p.lerp(q, .7) + V((0, 0, f * .75)), f * .18, 4); g.tube("Cadre", p - V((0, 0, f * .7)), q - V((0, 0, f * .6)), f * .13, 4)
-        for k, p in enumerate(pts): rotule("Acier2" if k else "Cadre", p, axe, e * (1 - .15 * k), e * (1.9 - .25 * k))
-        p, d = V(pts[-1]), (V(pts[-1]) - V(pts[-2])); d.z = -abs(d.length); d.normalize()
-        g.tube("Cadre", p, p + d * e * 1.6, e * .7, 8); u = d.orthogonal().normalized(); w = d.cross(u); g.face(feu, [p + d * e * 1.62 + (u * math.cos(t) + w * math.sin(t)) * e * .62 for t in angs(0, 2 * PI, 8)[:-1]], d)
-    # ---- deux grands bras robotisés qui éclairent et filment l'arène
-    for s in (-1, 1):
-        x, y = s * 30, 54; g.cylindre("Acier2", x, y, 0, 1, 3.4, 12); g.cylindre("Cadre", x, y, 1, 2.6, 2.4, 12); g.cylindre("Ambre", x, y, 1.9, 2.2, 2.45, 12)
-        bras([(x, y, 3.6), (x + s * 3.4, y - 2.4, 12.6), (x - s * 5.5, y + 5, 19.5), (x - s * 11, y + 9.4, 17.4)], (.6, .8 * s, 0), 1.35, "Blanc")
-        for k in range(6): t = 2 * PI * k / 6; g.cylindre("Acier", x + 2.9 * math.cos(t), y + 2.9 * math.sin(t), 1, 1.2, .22, 6)
-    # ---- box : rail d'acier et un bras de maintenance par mannequin, socle lumineux
+    # ---- box : rail d'acier, socle lumineux et câble par mannequin
     g.b("Acier", 67.2, 68.2, 13, 153, 11.5, 12.1)
     for c in BOX:
-        y = c + 5.4; g.b("Acier2", 66.6, 68.3, y - .9, y + .9, 10.8, 12.3); bras([(66.4, y, 11), (63.6, y - .6, 13), (61.6, y - 2.6, 9.6)], (0, 1, 0), .5, "LED")
         g.anneau("LED", (62, c), 2.1, 2.35, .36, angs(0, 2 * PI, 14)); g.tube("Cadre", (68, c - 2, 9), (63.6, c - 1.2, .5), .14, 4)
     # ---- cercles d'esquive : plaque d'acier, crans, quatre bornes émettrices
     for y0 in CERCLES:
@@ -632,7 +610,7 @@ def decor_rendu():
 
 
 VUES = {"rue": ((3, -92, 8), (0, 0, 28), 26), "esplanade": ((-30, -37, 7), (6, 0, 27), 17), "entree": ((4, 10, 10), (-2, 93, 10), 18),
-        "arene": ((-33, 55, 15), (14, 110, 5), 20), "box": ((36, 66, 9), (64, 120, 8), 20), "esquive": ((-20, 22, 12), (-54, 90, 5), 20), "ensemble": ((0, 12, 34), (0, 92, 0), 17), "galerie": ((4, 112, 9), (-68, 84, 14), 20), "fond": ((22, 132, 9), (58, 178, 9), 22), "scanner": ((-34, 40, 8), (-60, 10, 8), 22), "bras": ((10, 72, 8), (42, 74, 12), 20), "capsules": ((36, 40, 9), (54, 8, 10), 24), "accueil": ((6, 52, 8), (-14, 8, 9), 18), "dash": ((-40, 148, 11), (20, 168, 4), 20)}
+        "arene": ((-33, 55, 15), (14, 110, 5), 20), "box": ((36, 66, 9), (64, 120, 8), 20), "esquive": ((-20, 22, 12), (-54, 90, 5), 20), "ensemble": ((0, 12, 34), (0, 92, 0), 17), "galerie": ((4, 112, 9), (-68, 84, 14), 20), "fond": ((22, 132, 9), (58, 178, 9), 22), "scanner": ((-34, 40, 8), (-60, 10, 8), 22), "capsules": ((36, 40, 9), (54, 8, 10), 24), "accueil": ((6, 52, 8), (-14, 8, 9), 18), "dash": ((-40, 148, 11), (20, 168, 4), 20)}
 
 
 def viser(nom):
