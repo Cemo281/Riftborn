@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Animations = require(ReplicatedStorage.Shared.Data.Animations)
 local Missions = require(ReplicatedStorage.Shared.Data.Missions)
 local ShipTimes = require(ReplicatedStorage.Shared.Data.Ship)
 local ShipModel = require(script.Parent:WaitForChild("ShipModel"))
@@ -49,7 +50,11 @@ local JUMP_AT = 2.7
 local SHIP_HEIGHT = 74 -- au-dessus du sol ; un plafond invisible ferme la map à 85 studs
 local JUMP_HEIGHT = 68
 local APPROACH_DISTANCE = 130
-local FALL_SPEED = 52 -- studs par seconde
+local FALL_START = 20 -- studs par seconde au moment du saut
+local FALL_GRAVITY = 46 -- la chute accélère : le sol est atteint en 1,3 s, durée de l'animation
+local FALL_MAX = 90
+local LAND_HOLD = 0.9 -- la caméra reste le temps qu'il se relève
+local SHAKE_TIME, SHAKE_SIZE = 0.3, 0.5 -- secousse de la caméra à l'impact
 local FALL_LIMIT = 4 -- au-delà, on pose le personnage au sol
 local SCENE_WAIT = 12 -- attente au plus du personnage et de la fin de l'écran titre
 
@@ -377,6 +382,20 @@ end
 -- Largage
 ----------------------------------------------------------------------
 
+-- Animation du largage, prête à jouer ; nil tant qu'elle n'est pas publiée.
+local function loadTrack(humanoid: Humanoid, id: string): AnimationTrack?
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if id == "" or not animator then
+		return nil
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = id
+	local track = animator:LoadAnimation(animation)
+	track.Priority = Enum.AnimationPriority.Action4
+	track.Looped = false
+	return track
+end
+
 -- Anneau de poussière à l'atterrissage.
 local function landingRing(position: Vector3)
 	local ring = Instance.new("Part")
@@ -430,17 +449,22 @@ local function playDrop()
 	hideGroup = true
 
 	local jumped = false
+	local jumpedAt = 0
 	local landedAt: number? = nil
+	local fallTrack = loadTrack(humanoid, Animations.Drop.fall)
+	local landTrack = loadTrack(humanoid, Animations.Drop.land)
+	local standing = root.Size.Y / 2 + humanoid.HipHeight -- hauteur de la racine, debout
 	local lowest, lowestAt = math.huge, 0
 	local params = RaycastParams.new()
 	params.RespectCanCollide = true
 	params.FilterDescendantsInstances = { root.Parent :: Instance, ship.model }
 
-	-- Chute à vitesse constante ; le joueur peut se diriger.
+	-- Chute qui accélère ; le joueur peut se diriger.
 	local fall = RunService.PreSimulation:Connect(function()
 		if jumped and not landedAt and root.Parent then
 			local v = root.AssemblyLinearVelocity
-			root.AssemblyLinearVelocity = Vector3.new(v.X, -FALL_SPEED, v.Z)
+			local speed = math.min(FALL_MAX, FALL_START + FALL_GRAVITY * (os.clock() - jumpedAt))
+			root.AssemblyLinearVelocity = Vector3.new(v.X, -speed, v.Z)
 		end
 	end)
 
@@ -466,9 +490,19 @@ local function playDrop()
 
 		if t >= JUMP_AT and not jumped then
 			jumped = true
+			jumpedAt = os.clock()
 			hideGroup = false
 			root.CFrame = ground + Vector3.new(0, JUMP_HEIGHT, 0)
 			root.Anchored = false
+			if fallTrack then
+				fallTrack:Play(0)
+			end
+		end
+		-- Une piste finie se coupe seule : on fige sa dernière pose en attendant le sol.
+		if fallTrack and fallTrack.IsPlaying and fallTrack.Length > 0 and not landedAt then
+			if fallTrack.TimePosition >= fallTrack.Length - 0.05 then
+				fallTrack:AdjustSpeed(0)
+			end
 		end
 		if not jumped then
 			-- Vue 1 : sous la trajectoire, le vaisseau arrive de face puis ralentit.
@@ -481,7 +515,8 @@ local function playDrop()
 		local eye = position - look * 15 + Vector3.new(0, 11, 0)
 		camera.CFrame = CFrame.lookAt(eye, position + look * 4)
 		if not landedAt then
-			local hit = workspace:Raycast(position, Vector3.new(0, -6, 0), params)
+			-- Contact au ras du sol (une image de chute d'avance), puis posé juste dessus.
+			local hit = workspace:Raycast(position, Vector3.new(0, -(standing + 1.5), 0), params)
 			if position.Y < lowest - 0.2 then
 				lowest, lowestAt = position.Y, t
 			end
@@ -489,16 +524,36 @@ local function playDrop()
 			if hit or t - lowestAt > 0.2 then
 				landedAt = t
 				root.AssemblyLinearVelocity = Vector3.zero
+				if hit then
+					root.CFrame += Vector3.new(0, hit.Position.Y + standing - position.Y, 0)
+				end
+				if landTrack then
+					landTrack:Play(0.05)
+				end
+				if fallTrack then
+					fallTrack:Stop(0.05)
+				end
 				landingRing(if hit then hit.Position + Vector3.new(0, 0.2, 0) else position - Vector3.new(0, 3, 0))
 			elseif t > JUMP_AT + FALL_LIMIT then
 				return false
 			end
 			return true
 		end
-		return t < landedAt + 0.5
+		local since = t - landedAt
+		if since < SHAKE_TIME then
+			local force = SHAKE_SIZE * (1 - since / SHAKE_TIME) ^ 2
+			camera.CFrame *= CFrame.new(math.sin(since * 90) * force * 0.5, math.cos(since * 75) * force, 0)
+		end
+		return since < if landTrack then LAND_HOLD else 0.5
 	end)
 
 	fall:Disconnect()
+	if fallTrack then
+		fallTrack:Stop(0.15)
+	end
+	if landTrack then
+		landTrack:Stop(0.15)
+	end
 	hideGroup = false
 	TravelController.setVeil(nil)
 	if root.Parent then

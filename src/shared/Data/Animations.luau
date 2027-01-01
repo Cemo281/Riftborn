@@ -55,6 +55,12 @@ local Animations = {
 		punch4 = "rbxassetid://136337489031773", -- poing écrasé vers le sol
 	},
 
+	-- T3.9 : largage du vaisseau (tools/largage_r15.py)
+	Drop = {
+		fall = "", -- plongeon puis salto, 1,3 s ; la dernière pose est tenue jusqu'au sol
+		land = "", -- atterrissage une main au sol, 0,9 s
+	},
+
 	-- T2b.12 : roulade (esquive)
 	Roll = {
 		roll = "rbxassetid://111145409825361", -- R6 : "rbxassetid://113571775273578"
