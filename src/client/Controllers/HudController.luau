@@ -767,10 +767,10 @@ local function createProgressionHud()
 
 	local received = false
 	local function updateVisible()
-		-- Caché aussi sous l'écran Stats, qui prend tout l'écran.
+		-- Caché aussi sous un écran qui prend toute la place (ScreenKit).
 		screen.Enabled = received
 			and player:GetAttribute("TitreFerme") == true
-			and player:GetAttribute("EcranOuvert") ~= "Stats"
+			and player:GetAttribute("EcranOuvert") == nil
 	end
 	player:GetAttributeChangedSignal("TitreFerme"):Connect(updateVisible)
 	player:GetAttributeChangedSignal("EcranOuvert"):Connect(updateVisible)

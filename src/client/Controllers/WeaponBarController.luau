@@ -38,8 +38,24 @@ local showName = true
 local slots: { Slot } = {} -- dans l'ordre où les armes sont arrivées
 local showKeys = true
 
--- Photo 3D de l'arme : la lame en diagonale, vue par sa face la plus large.
-local function drawWeapon(parent: Instance, tool: Tool, color: Color3)
+-- Vraie place d'une pièce, d'après sa soudure à la poignée : dans le sac, Roblox n'applique pas les
+-- soudures et les pièces peuvent être décalées (le manche du katana).
+local function weldedCFrame(part: BasePart, handle: BasePart): CFrame
+	for _, joint in part:GetChildren() do
+		if joint:IsA("JointInstance") then
+			if joint.Part0 == handle and joint.Part1 == part then
+				return handle.CFrame * joint.C0 * joint.C1:Inverse()
+			elseif joint.Part0 == part and joint.Part1 == handle then
+				return handle.CFrame * joint.C1 * joint.C0:Inverse()
+			end
+		end
+	end
+	return part.CFrame
+end
+
+-- Photo 3D de l'arme, vue par sa face la plus large. `angle` : entre la lame et le haut de l'image
+-- (45 = en diagonale, 90 = couchée, pointe à droite) ; `height` : hauteur visible, en longueurs d'arme.
+function WeaponBarController.drawWeapon(parent: Instance, tool: Tool, color: Color3, angle: number, height: number)
 	local view = new("ViewportFrame", {
 		Name = "Arme",
 		BackgroundTransparency = 1,
@@ -49,6 +65,10 @@ local function drawWeapon(parent: Instance, tool: Tool, color: Color3)
 		LightDirection = Vector3.new(-0.4, -0.6, -1),
 		ZIndex = 3,
 	}, parent)
+	local handle = tool:FindFirstChild("Handle")
+	if not (handle and handle:IsA("BasePart")) then
+		return
+	end
 	local model = Instance.new("Model")
 	for _, part in tool:GetDescendants() do
 		if part:IsA("BasePart") and part.Transparency < 1 then
@@ -59,11 +79,11 @@ local function drawWeapon(parent: Instance, tool: Tool, color: Color3)
 				end
 			end
 			copy.Anchored = true
+			copy.CFrame = weldedCFrame(part, handle)
 			copy.Parent = model
 		end
 	end
-	local handle = tool:FindFirstChild("Handle")
-	if not (handle and handle:IsA("BasePart")) or #model:GetChildren() == 0 then
+	if #model:GetChildren() == 0 then
 		model:Destroy()
 		return
 	end
@@ -78,7 +98,20 @@ local function drawWeapon(parent: Instance, tool: Tool, color: Color3)
 	table.sort(axes, function(a, b)
 		return a[1] < b[1]
 	end)
-	local face = axes[1][2] :: Vector3 -- la plus fine
+	-- La plus fine, toutes pièces additionnées : une garde ronde rend la boîte aussi large des deux
+	-- côtés, et l'arme serait vue tantôt à plat, tantôt par la tranche.
+	local function thickness(axis: Vector3): number
+		local total = 0
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") then
+				local along = part.CFrame:VectorToObjectSpace(axis)
+				total += math.abs(along.X) * part.Size.X + math.abs(along.Y) * part.Size.Y + math.abs(along.Z) * part.Size.Z
+			end
+		end
+		return total
+	end
+	local first, second = axes[1][2] :: Vector3, axes[2][2] :: Vector3
+	local face = if thickness(first) <= thickness(second) then first else second
 	local blade = axes[3][2] :: Vector3 -- la plus longue
 	local length = axes[3][1] :: number
 	-- La lame part de la main vers le centre de l'arme.
@@ -88,8 +121,8 @@ local function drawWeapon(parent: Instance, tool: Tool, color: Color3)
 	end
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 20
-	local distance = length * 0.42 / math.tan(math.rad(10))
-	local up = CFrame.fromAxisAngle(face, math.rad(45)):VectorToWorldSpace(blade)
+	local distance = length * height / 2 / math.tan(math.rad(10))
+	local up = CFrame.fromAxisAngle(face, math.rad(angle)):VectorToWorldSpace(blade)
 	camera.CFrame = CFrame.lookAt(box.Position + face * distance, box.Position, up)
 	camera.Parent = view
 	view.CurrentCamera = camera
@@ -181,7 +214,7 @@ local function addSlot(tool: Tool)
 		while root.Parent do
 			local count = #tool:GetDescendants()
 			if count == known and tool:FindFirstChild("Handle") then
-				drawWeapon(root, tool, color)
+				WeaponBarController.drawWeapon(root, tool, color, 45, 0.84)
 				refresh()
 				return
 			end

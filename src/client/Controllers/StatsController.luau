@@ -22,6 +22,7 @@ local UserInputService = game:GetService("UserInputService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Progression = require(ReplicatedStorage.Shared.Data.Progression)
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
+local ScreenKit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local StatsController = {}
 
@@ -29,13 +30,12 @@ local Neon = UiStyle.Neon
 local new = UiStyle.new
 local player = Players.LocalPlayer
 local WHITE = Color3.new(1, 1, 1)
-local TEXT = Color3.fromHex("C9D2EE")
+local TEXT = ScreenKit.TEXT
+local line, lineWithKanji, onHover = ScreenKit.line, ScreenKit.lineWithKanji, ScreenKit.onHover
 
 local OPEN_KEY = Enum.KeyCode.C
 local OPEN_GAMEPAD = Enum.KeyCode.ButtonSelect
 local CLOSE_KEYS = { Enum.KeyCode.Escape, Enum.KeyCode.ButtonB }
--- Interface cachée tant que l'écran est ouvert (HudController s'occupe de la vie lui-même).
-local HIDDEN = { "WaveHud", "DashCooldown", "BarreArmes", "Reglages", "Onglets" }
 
 -- Kanji de chaque stat : force, corps, vitesse, esprit, énergie.
 local KANJI = { Force = "力", Vitalite = "体", Agilite = "速", Esprit = "心", Energie = "気" }
@@ -103,7 +103,6 @@ local screen: ScreenGui
 local veil: Frame
 local panel: CanvasGroup
 local isOpen = false
-local hidden: { ScreenGui } = {}
 local firstButton: () -> GuiObject? -- bouton choisi à l'ouverture à la manette
 
 -- Mises à jour de l'affichage, appelées à chaque changement d'attribut.
@@ -147,41 +146,18 @@ end
 -- Ouverture et fermeture
 ----------------------------------------------------------------------
 
-local function hideOthers()
-	for _, name in HIDDEN do
-		local gui = screen.Parent and screen.Parent:FindFirstChild(name)
-		if gui and gui:IsA("ScreenGui") and gui.Enabled then
-			gui.Enabled = false
-			table.insert(hidden, gui)
-		end
-	end
-end
-
--- Pas pendant l'écran titre ni une scène du vaisseau, qui cachent aussi l'interface : elle
--- revient quand ils sont finis.
-local function restoreOthers()
-	if isOpen or player:GetAttribute("TitreFerme") ~= true then
-		return
-	end
-	for _, gui in hidden do
-		gui.Enabled = true
-	end
-	table.clear(hidden)
-end
-
 local HOME = UDim2.fromScale(0.5, 0.5)
 local function setOpen(open: boolean)
 	if open == isOpen then
 		return
 	end
-	-- Pas pendant l'écran titre, ni sur l'écran de défaite.
-	if open and (player:GetAttribute("TitreFerme") ~= true or ReplicatedStorage:GetAttribute("WaveState") == "Defaite") then
+	-- Pas pendant l'écran titre, par-dessus un autre écran, ni sur l'écran de défaite.
+	if open and (not ScreenKit.canOpen() or ReplicatedStorage:GetAttribute("WaveState") == "Defaite") then
 		return
 	end
 	isOpen = open
-	player:SetAttribute("EcranOuvert", if open then "Stats" else nil)
+	ScreenKit.setCurrent(if open then "Stats" else nil)
 	if open then
-		hideOthers()
 		screen.Enabled = true
 		refresh()
 		panel.Position = HOME
@@ -194,7 +170,6 @@ local function setOpen(open: boolean)
 		if selected and selected:IsDescendantOf(screen) then
 			GuiService.SelectedObject = nil
 		end
-		restoreOthers()
 		UiStyle.slideOut(panel, Vector2.new(0, 24), 0.15, function()
 			if not isOpen then
 				screen.Enabled = false
@@ -216,77 +191,6 @@ end
 -- Construction
 ----------------------------------------------------------------------
 
--- Texte d'une ligne, aussi large que ses lettres.
-local function line(parent: Instance, text: string, size: number, color: Color3, props: { [string]: any }?): TextLabel
-	local options: { [string]: any } = {
-		FontFace = UiStyle.Fonts.Label,
-		TextScaled = false,
-		TextSize = size,
-		TextColor3 = color,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, size + 4),
-	}
-	for key, value in props or {} do
-		options[key] = value
-	end
-	local label = UiStyle.text(parent, text, options)
-	UiStyle.outline(label)
-	return label
-end
-
--- Un mot et son kanji, côte à côte. Renvoie la ligne et le mot.
-local function lineWithKanji(parent: Instance, text: string, kanji: string, size: number, color: Color3, tint: Color3): (Frame, TextLabel)
-	local row = new("Frame", {
-		Name = "Ligne",
-		BackgroundTransparency = 1,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, size + 4),
-		ZIndex = 4,
-	}, parent)
-	new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 10),
-	}, row)
-	local label = line(row, text, size, color, { Name = "Nom", LayoutOrder = 1 })
-	line(row, kanji, size, tint, { Name = "Kanji", FontFace = UiStyle.Fonts.Kanji, LayoutOrder = 2 })
-	return row, label
-end
-
--- Survol à la souris et choix à la manette, même effet.
-local function onHover(button: GuiButton, callback: (on: boolean) -> ())
-	button.SelectionImageObject = new("Frame", { BackgroundTransparency = 1 })
-	for signal, on in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
-		(button :: any)[signal]:Connect(function()
-			callback(on)
-		end)
-	end
-end
-
--- Forme aux bouts de travers, comme la barre de vie : une bande penchée que le cadre recoupe.
-local SLOPE = 0.35
-local function slanted(parent: Instance, inset: number, zIndex: number): Frame
-	local group = new("CanvasGroup", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, inset),
-		Size = UDim2.new(1, 0, 1, -2 * inset),
-		ZIndex = zIndex,
-	}, parent)
-	local strip = new("Frame", {
-		Name = "Bande",
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Rotation = math.deg(math.atan(SLOPE)),
-	}, group)
-	table.insert(placers, function(layout)
-		local lean = math.atan(SLOPE)
-		strip.Size = UDim2.fromOffset((layout.button.X - layout.button.Y * SLOPE - 2 * inset) * math.cos(lean), 120)
-	end)
-	return strip
-end
-
 -- Bouton +1 / +5 : ambre quand il y a assez de points, éteint sinon.
 local function addButton(parent: Instance, name: string, text: string, onActivate: () -> ()): (TextButton, (enabled: boolean) -> ())
 	local button = new("TextButton", {
@@ -296,8 +200,12 @@ local function addButton(parent: Instance, name: string, text: string, onActivat
 		AutoButtonColor = false,
 		ZIndex = 5,
 	}, parent)
-	local edge = slanted(button, 0, 5)
-	local inside = slanted(button, 2, 6)
+	local edge, sizeEdge = ScreenKit.slanted(button, 0, 5)
+	local inside, sizeInside = ScreenKit.slanted(button, 2, 6)
+	table.insert(placers, function(layout)
+		sizeEdge(layout.button)
+		sizeInside(layout.button)
+	end)
 	local label = UiStyle.text(button, text, {
 		FontFace = UiStyle.Fonts.Label,
 		TextScaled = false,
@@ -715,25 +623,7 @@ local function buildFooter()
 end
 
 local function build()
-	-- Voile sur tout l'écran, plus léger sur les côtés ; il arrête les clics vers le jeu.
-	veil = new("Frame", {
-		Name = "Voile",
-		Active = true,
-		BackgroundColor3 = Neon.Night,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, 300, 1, 300), -- dépasse sous l'encoche et la barre de Roblox
-	}, screen)
-	new("UIGradient", {
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.4),
-			NumberSequenceKeypoint.new(0.35, 0.1),
-			NumberSequenceKeypoint.new(0.65, 0.1),
-			NumberSequenceKeypoint.new(1, 0.4),
-		}),
-	}, veil)
+	veil = ScreenKit.veil(screen)
 	panel = new("CanvasGroup", {
 		Name = "Stats",
 		BackgroundTransparency = 1,
@@ -757,8 +647,7 @@ local function build()
 
 	local layout = DESKTOP
 	local function fit()
-		local space = screen.AbsoluteSize
-		scale.Scale = math.clamp(math.min((space.X - 12) / layout.size.X, (space.Y - (if layout == TOUCH then 8 else 60)) / layout.size.Y), 0.4, 1.2)
+		scale.Scale = ScreenKit.fit(screen, layout.size, layout == TOUCH)
 	end
 	UiStyle.onInputKind(function(kind)
 		layout = if kind == Enum.PreferredInput.Touch then TOUCH else DESKTOP
@@ -792,7 +681,6 @@ function StatsController.init()
 		if player:GetAttribute("TitreFerme") ~= true then
 			setOpen(false)
 		end
-		restoreOthers()
 	end
 	player:GetAttributeChangedSignal("TitreFerme"):Connect(updateTitle)
 	updateTitle()

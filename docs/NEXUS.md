@@ -263,7 +263,8 @@ Particules (posées par le lot K dans la map) : étincelles bleues (forge), tour
 > - **Pas de cadre dans le HUD** (demande du développeur, 2026-12-31) : icônes, kanji, barres et armes posés sur le jeu, avec un contour nuit (`UiStyle.outline`, `barePicto`). Seule l'enseigne de vague garde un cadre, propre au jeu : plaque penchée, fendue en deux par la faille (image 113779675373694, kanji compris ; le titre et le nombre sont écrits par le jeu). Ombre douce (`UiStyle.softShadow`, image 97178255960144) derrière les onglets, les armes et l'esquive.
 > - **Alertes** (`AlertsController`) : compteur de coups (blanc, jaune à 10, orange à 25, rouge à 50), lueur rouge au bord sous 25 % de vie, annonce de vague simple, et pour un boss la faille du ciel de la Ville envahie qui s'ouvre. Préférer discret et propre à grand et voyant.
 > - **Pièces** : `UiStyle.sign`, `band`, `kanji`, `picto` (17 pictogrammes, image 118522480869567), `bar`, `keyBadge`.
-> - **Faits** : HUD de combat, barre d'armes, onglets du joueur. **À passer dans ce style** : stats, stands, portails, écran titre, défaite.
+> - **Écrans pleins, sans panneau** (`ScreenKit`) : voile nuit, le reste de l'interface caché, un seul écran ouvert à la fois (attribut `EcranOuvert` du joueur).
+> - **Faits** : HUD de combat, barre d'armes, onglets du joueur, stats, forge. **À passer dans ce style** : autres stands, portails, écran titre, défaite, fin de mission.
 - Fond des panneaux : `#0B0618` à 15 % de transparence ; bord fin (1 à 2 px) en cyan `#5CE1FF` ; **coins coupés** à 45° (cadres anguleux) ; légère lueur extérieure.
 - Titres : police sur mesure **FAILLE** (`tools/police_faille.py`) : capitales anguleuses, très grasses, coins coupés en haut à gauche et en bas à droite, italique, et une faille qui fend chaque mot à mi-hauteur (moitié haute décalée vers la droite). Lettres en images (planches `rbxassetid://78154704923921` et halo `rbxassetid://139841380397373`). Si un caractère manque à la police, le titre passe en **Sarpanch 900 en italique**. Petits textes en gras et chiffres (statut, compteurs, nombres de dégâts) : Sarpanch 700 en italique. Texte courant : Builder Sans, droit et lisible, blanc bleuté `#DCEBFF`.
 - Accent : bleu `#2E8BFF` (boutons, sélection), violet `#8A3FFF` (faille, mission), rouge `#FF3B5C` (dégâts, échec).
@@ -283,6 +284,7 @@ Particules (posées par le lot K dans la map) : étincelles bleues (forge), tour
 - Bas : armes à gauche, niveau / vie / XP / or au centre (命), esquive à droite. À gauche, au milieu : les onglets Inventaire, Stats, Missions, Codex, puis Boutique (`TabsController`), cliquables directement. Tous ces blocs restent affichés au Nexus.
 - Au toucher : armes à droite sous « Rentrer au Nexus », Course et Esquive en boutons ronds autour du saut ; le centre de l'écran reste libre.
 - Écran Stats : pentagone au centre, stats autour, voile nuit sur tout l'écran. Force ambre 力, Vitalité rouge 体, Agilité cyan 速, Esprit violet 心, Énergie vert 気 ; remise à zéro 初期化. Les nombres sont en Builder Extended : le 0 barré de FAILLE se lit mal en petit.
+- Écran de la forge : l'arme en 3D couchée au centre, 鍛冶 derrière, ses dix niveaux dessous ; onglets Améliorer 強化 et Fabriquer 製作.
 - Défaite : grand **MISSION ÉCHOUÉE** en rouge, puis « Vague atteinte : 12 » et « Retour au Nexus… ».
 - Caché au Nexus.
 

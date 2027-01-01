@@ -8,7 +8,7 @@
 	(ProximityPrompt créé côté client, touche F : E est réservée au pouvoir) ouvre la fenêtre
 	du stand : en-tête avec le nom et une icône, onglets à gauche, contenu « Bientôt
 	disponible » sur fond de grille. Fermeture : bouton X, Échap ou B, ou en s'éloignant.
-	Une seule fenêtre ouverte à la fois. À la déchetterie, on parle d'abord à Kuzu (VendeurController).
+	Une seule fenêtre ouverte à la fois. La forge a son propre écran (ForgeController). À la déchetterie, on parle d'abord à Kuzu (VendeurController).
 
 	Rues étroites : l'invite ne s'affiche que si le comptoir est en vue depuis la tête du
 	personnage (rayons vers le dessus et le milieu du comptoir). Seul ce qui est solide cache
@@ -25,6 +25,7 @@ local UserInputService = game:GetService("UserInputService")
 local UiStyle = require(script.Parent:WaitForChild("UiStyle"))
 local VendeurController = require(script.Parent:WaitForChild("VendeurController"))
 local ChallengeController = require(script.Parent:WaitForChild("ChallengeController"))
+local ForgeController = require(script.Parent:WaitForChild("ForgeController"))
 
 local StationController = {}
 
@@ -51,7 +52,7 @@ type StationInfo = {
 local STATIONS: { [string]: StationInfo } = {
 	Defis = { title = "Défis", tabs = {}, icon = "losange", action = "Choisir" }, -- borne du centre d'entraînement
 	Boutique = { title = "Boutique", tabs = { "Acheter" }, icon = "losange" },
-	Forge = { title = "Forge", tabs = { "Fabriquer", "Améliorer" }, icon = "hexagone" },
+	Forge = { title = "Forge", tabs = {}, icon = "hexagone" }, -- écran à part
 	Dechetterie = {
 		title = "Déchetterie",
 		tabs = { "Vendre" },
@@ -488,6 +489,27 @@ local function chooseChallenge(id: string, counter: BasePart, prompt: ProximityP
 	openWindow = { close = close, station = id, counter = counter }
 end
 
+-- Forge : ForgeController dessine l'écran.
+local function openForge(id: string, counter: BasePart, prompt: ProximityPrompt, entry: Counter)
+	if openWindow then
+		openWindow.close(true)
+	end
+	local close = ForgeController.open({
+		counter = counter,
+		maxDistance = CLOSE_DISTANCE,
+		onClose = function()
+			openWindow = nil
+			entry.open = false
+			prompt.Enabled = true
+		end,
+	})
+	if close then
+		entry.open = true
+		prompt.Enabled = false
+		openWindow = { close = close, station = id, counter = counter }
+	end
+end
+
 -- Pose l'invite sur un comptoir (et la repose s'il revient avec le streaming).
 local function setupCounter(id: string, counter: Instance)
 	if not counter:IsA("BasePart") then
@@ -520,7 +542,11 @@ local function setupCounter(id: string, counter: Instance)
 	local entry: Counter = { part = counter, prompt = prompt, open = false }
 	table.insert(counters, entry)
 	prompt.Triggered:Connect(function()
-		local action = if id == "Defis" then chooseChallenge elseif info and info.vendeur then talk else openStation
+		local action = if id == "Defis"
+			then chooseChallenge
+			elseif id == "Forge" then openForge
+			elseif info and info.vendeur then talk
+			else openStation
 		action(id, counter, prompt, entry)
 	end)
 end

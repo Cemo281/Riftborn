@@ -109,6 +109,7 @@ Tous les fichiers des tableaux ci-dessous sont des **ModuleScripts**, sauf les d
 | `Controllers/WeaponBarController` | Barre d'armes, à la place de celle de Roblox. |
 | `Controllers/InputActions` | Touches de l'interface (Input Action System). |
 | `Controllers/ForgeController` | Écran de la Forge (fabriquer, améliorer, équiper). |
+| `Controllers/ScreenKit` | Pièces communes des écrans pleins (Stats, Forge) ; cache le reste de l'interface. |
 
 ### Partagé (`ReplicatedStorage.Shared`)
 | Module | Rôle |
