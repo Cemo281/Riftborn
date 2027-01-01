@@ -23,7 +23,7 @@ type Entry = { name: string, kanji: string, picto: string, key: Enum.KeyCode?, t
 local ENTRIES: { Entry } = {
 	{ name = "Inventaire", kanji = UiStyle.Kanji.Inventaire, picto = "katana" },
 	{ name = "Stats", kanji = UiStyle.Kanji.Stats, picto = "force", key = Enum.KeyCode.C, toggle = StatsController.toggle },
-	{ name = "Missions", kanji = UiStyle.Kanji.Missions, picto = "esquive" },
+	{ name = "Missions", kanji = UiStyle.Kanji.Missions, picto = "contrat" },
 	{ name = "Codex", kanji = UiStyle.Kanji.Codex, picto = "echo" },
 	{ name = "Boutique", kanji = UiStyle.Kanji.Boutique, picto = "cristal" },
 }
@@ -208,6 +208,7 @@ function TabsController.init()
 	UiStyle.fitScale(block)
 	local content = new("Frame", { Name = "Onglets", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, block)
 	local zoom = new("UIScale", {}, content)
+	UiStyle.softShadow(content)
 	for index, entry in ENTRIES do
 		buildTab(content, entry, index)
 	end

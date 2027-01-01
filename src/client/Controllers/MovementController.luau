@@ -172,6 +172,7 @@ local function createCooldownGui()
 		Size = UDim2.fromOffset(92, 92),
 	}, gui)
 	UiStyle.fitScale(case)
+	UiStyle.softShadow(case)
 	UiStyle.barePicto(case, "esquive", UiStyle.Neon.Off, 88, UDim2.fromScale(0.5, 0.5))
 	local dim = (case:FindFirstChild("esquive") :: Instance):FindFirstChild("Coeur") :: ImageLabel
 	dim.Visible = false

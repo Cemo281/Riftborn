@@ -359,7 +359,7 @@ function AlertsController.init()
 	local screen = new("ScreenGui", {
 		Name = "Alertes",
 		ResetOnSpawn = false,
-		IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.None, -- jusqu’aux bords, encoche comprise
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		DisplayOrder = 3, -- sous le HUD
 	})

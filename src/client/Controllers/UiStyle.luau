@@ -789,10 +789,10 @@ UiStyle.Kanji = {
 }
 
 -- Pictogrammes : planche de 8 × 4 cases de 128 px, deux cases par picto (tube, puis cœur blanc).
-local PICTOS_IMAGE = "rbxassetid://114918693650485"
+local PICTOS_IMAGE = "rbxassetid://95263110547396"
 local PICTOS = {
 	"agilite", "cristal", "echo", "energie", "epee", "esprit", "esquive", "essence",
-	"fer", "feu", "force", "katana", "lance", "or", "vitalite",
+	"fer", "feu", "force", "katana", "lance", "or", "vitalite", "contrat",
 }
 function UiStyle.picto(parent: Instance, name: string, color: Color3, props: { [string]: any }?): ImageLabel
 	local index = assert(table.find(PICTOS, name), "Pictogramme inconnu : " .. name) - 1
@@ -840,6 +840,27 @@ function UiStyle.barePicto(parent: Instance, name: string, color: Color3, size: 
 		Position = center,
 		Size = UDim2.fromOffset(size, size),
 	})
+end
+
+-- Ombre douce derrière un groupe sans cadre : couvre `parent` et se fond autour de lui.
+local SHADOW_IMAGE = "rbxassetid://97178255960144" -- bloc blanc flou, 256 px ; son bord est à 64 px
+local SHADOW_SCALE = 0.6
+function UiStyle.softShadow(parent: Instance): ImageLabel
+	local spread = 128 * SHADOW_SCALE
+	return new("ImageLabel", {
+		Name = "OmbreDouce",
+		BackgroundTransparency = 1,
+		Image = SHADOW_IMAGE,
+		ImageColor3 = UiStyle.Colors.Void,
+		ImageTransparency = 0.45,
+		ScaleType = Enum.ScaleType.Slice,
+		SliceCenter = Rect.new(120, 120, 136, 136),
+		SliceScale = SHADOW_SCALE,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, spread, 1, spread),
+		ZIndex = 0,
+	}, parent)
 end
 
 function UiStyle.corner(parent: Instance, radius: number)

@@ -31,6 +31,7 @@ local Colors = UiStyle.Colors
 local Neon = UiStyle.Neon
 local new = UiStyle.new
 local player = Players.LocalPlayer
+local WAVE_FRAME_IMAGE = "rbxassetid://113779675373694"
 
 -- Ajoute un nom et une barre de PV au-dessus de la tête d'un ennemi.
 -- L'interface n'existe que chez ce joueur : le serveur ne la voit pas.
@@ -122,7 +123,7 @@ local function createBossBar(parent: Instance)
 		Name = "Boss",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 76),
+		Position = UDim2.new(0.5, 0, 0, 98),
 		Size = UDim2.fromOffset(354, 32),
 		Visible = false,
 	}, parent)
@@ -218,7 +219,7 @@ local function createWaveHud()
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 4),
-		Size = UDim2.fromOffset(354, 108),
+		Size = UDim2.fromOffset(430, 130),
 		Visible = false,
 	}, screen)
 	UiStyle.fitScale(top)
@@ -226,26 +227,33 @@ local function createWaveHud()
 		Name = "Vague",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(354, 66),
+		Size = UDim2.fromOffset(430, 92),
+		BackgroundTransparency = 1,
 	}, top)
-	UiStyle.sign(waveBox, 16)
-	UiStyle.band(waveBox, UiStyle.Kanji.Vague, 46, 16, 28)
+	-- Cadre fendu en deux par la faille, avec son kanji 波. L'image dépasse pour la lueur.
+	new("ImageLabel", {
+		Name = "Cadre",
+		BackgroundTransparency = 1,
+		Image = WAVE_FRAME_IMAGE,
+		Position = UDim2.fromOffset(-60, -46),
+		Size = UDim2.fromOffset(550, 184),
+	}, waveBox)
 	local waveTitle = UiStyle.title(waveBox, "Vague", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 64, 0.5, 0),
-		Size = UDim2.fromOffset(180, 26),
+		Position = UDim2.new(0, 108, 0.5, 0),
+		Size = UDim2.fromOffset(236, 38),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, { gradient = UiStyle.Gradients.Enseigne, glow = Neon.Frame })
 	-- Combat : ennemis restants. Pause : secondes avant la vague suivante.
 	local info = UiStyle.text(waveBox, "", {
 		Name = "Info",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -22, 0.5, 0),
-		Size = UDim2.fromOffset(74, 28),
-		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -46, 0.5, 0),
+		Size = UDim2.fromOffset(66, 34),
 		FontFace = UiStyle.Fonts.Label,
 		TextColor3 = Neon.Combat,
 	})
+	UiStyle.outline(info)
 	createBossBar(top)
 
 	-- Écran de défaite.

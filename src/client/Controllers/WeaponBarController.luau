@@ -24,6 +24,7 @@ local player = Players.LocalPlayer
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
 local SIZE = 78 -- case d'une arme rangée
 local SIZE_ACTIVE = 102 -- case de l'arme en main
+local GAP = 16
 
 type Slot = { tool: Tool, root: TextButton, badge: TextLabel }
 
@@ -32,6 +33,7 @@ local nameBox: Frame
 local nameTitle: TextLabel
 local nameRarity: TextLabel
 local nameLine: Frame
+local shade: Frame -- zone de l'ombre douce : les armes, et le nom au-dessus
 local showName = true
 local slots: { Slot } = {} -- dans l'ordre où les armes sont arrivées
 local showKeys = true
@@ -202,10 +204,12 @@ local function refresh()
 		end
 	end
 	local held: Slot? = nil
+	local width = -GAP
 	for index, slot in slots do
 		local active = slot.tool.Parent == character
 		held = if active then slot else held
 		local size = if active then SIZE_ACTIVE else SIZE
+		width += size + GAP
 		slot.root.LayoutOrder = index
 		slot.root.Size = UDim2.fromOffset(size, size)
 		for _, view in slot.root:GetChildren() do
@@ -219,6 +223,10 @@ local function refresh()
 	end
 	local config = held and Weapons[held.tool:GetAttribute("WeaponId") :: string]
 	nameBox.Visible = showName and config ~= nil
+	shade.Visible = #slots > 0
+	shade.Size = if nameBox.Visible
+		then UDim2.fromOffset(math.max(width, 250), SIZE_ACTIVE + 62)
+		else UDim2.fromOffset(width, SIZE)
 	if config then
 		local color = UiStyle.Rarity[config.rarity] or UiStyle.Rarity.Commun
 		nameTitle.Text = UiStyle.upper(config.displayName)
@@ -237,6 +245,9 @@ function WeaponBarController.init()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		DisplayOrder = 4,
 	})
+	shade = new("Frame", { Name = "Fond", BackgroundTransparency = 1, Visible = false, ZIndex = 0 }, screen)
+	UiStyle.fitScale(shade)
+	UiStyle.softShadow(shade)
 	bar = new("Frame", {
 		Name = "Armes",
 		BackgroundTransparency = 1,
@@ -246,7 +257,7 @@ function WeaponBarController.init()
 		FillDirection = Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 16),
+		Padding = UDim.new(0, GAP),
 	}, bar)
 	UiStyle.fitScale(bar)
 
@@ -317,6 +328,8 @@ function WeaponBarController.init()
 		showName = not touch -- pas la place sur un téléphone
 		bar.AnchorPoint = Vector2.new(if touch then 0.5 else 0, 1)
 		bar.Position = if touch then UDim2.new(0.5, 0, 1, -84) else UDim2.new(0, 32, 1, -28)
+		shade.AnchorPoint = bar.AnchorPoint
+		shade.Position = bar.Position
 		list.HorizontalAlignment = if touch then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
 		queue()
 	end)
