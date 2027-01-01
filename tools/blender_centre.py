@@ -32,7 +32,8 @@ MATIERES = {
 MATIERES.update(Parquet=("A86C3E", "WoodPlanks", 0), Labo=("C6CEDC", "SmoothPlastic", 0), Labo2=("39425F", "SmoothPlastic", 0), Dalle=("2A3044", "DiamondPlate", 0),
     Rose=("FF3FA8", "Neon", 2.2),
     Vitre=("9FDCFF", "Glass", .05), Cuve=("1FC8E0", "Glass", .9), CuveV=("8A3FFF", "Glass", 1.3), Holo=("49D0FF", "ForceField", 1.5))
-ALPHA = {"Vitre": .1, "Cuve": .34, "CuveV": .42, "Holo": .4}   # matières transparentes
+MATIERES.update(Coeur=("B9F4FF", "Neon", 3), CoeurV=("D2B8FF", "Neon", 3))
+ALPHA = {"Vitre": .1, "Cuve": .2, "CuveV": .22, "Holo": .4}   # matières transparentes
 # matière -> (texture de tools/textures_centre.py, studs par carreau, métal) ; dans Studio : MaterialVariant « Centre_<texture> »
 IMAGES = r"C:\Users\alice\Documents\Roblox\Riftborn-uploads\images\centre"
 TEXTURES = {"Labo": ("Panneau", 12, .1), "Labo2": ("Panneau", 12, .3), "Dalle": ("Hexa", 5, .5), "Parquet": ("Parquet", 12, 0),
@@ -40,6 +41,10 @@ TEXTURES = {"Labo": ("Panneau", 12, .1), "Labo2": ("Panneau", 12, .3), "Dalle": 
     "Acier": ("Acier", 5, .7), "Alu": ("Acier", 5, .6), "Cuivre": ("Acier", 5, .75), "Acier2": ("Hexa", 5, .6),
     "Banniere": ("Soie", 4, 0),
     }
+_T = {"__name__": "ecrans"}
+exec(open(os.path.join(OUTILS, "ecrans_centre.py"), encoding="utf-8").read(), _T)
+TUILES = _T["TUILES"]
+ECRANS = []                                                 # x, y, z, largeur, hauteur, sens (0 = vers la rue, 90 = +X), penché, tuile ; posés en SurfaceGui dans Roblox
 CY, RA = 91, 31                                             # arène : centre, rayon
 CERCLES, CEX, RC = (37, 73, 109, 145), -48, 16              # esquive : centres y, x, rayon
 BOX, BOX_P, BOX_X = [21.75 + 17.5 * i for i in range(8)], 17.5, 41   # box de frappe : centres y, largeur, entrée
@@ -138,95 +143,99 @@ class T(G):
         s.boite(m, x0, x1, y0, y1, z0, z1, sans)
 
 
-def silhouette(g, x, z, y, k=1.0, s=1):
-    """Combattant en ombre chinoise derrière une vitre : garde ou coup de pied."""
-    if s:
-        L = [[(-.5, 3), (.7, 3.2), (.9, 5.2), (-.4, 5.3)], [(-.5, 3.1), (.1, 3.1), (-.3, 0), (-.9, 0)],
-             [(.3, 3.7), (.5, 3), (3.4, 4.6), (3.3, 5.2)], [(.6, 5.1), (.5, 4.5), (1.9, 4.2), (2, 4.7)], [(-.4, 5.2), (-.2, 4.6), (-1.7, 4), (-1.8, 4.5)]]
-    else:
-        L = [[(-.6, 3), (.6, 3), (.8, 5.2), (-.6, 5.2)], [(-.6, 3), (0, 3), (-1.1, 0), (-1.8, 0)], [(0, 3), (.6, 3), (1.7, 0), (1, 0)],
-             [(.5, 5.1), (.5, 4.5), (2.3, 5), (2.3, 5.5)], [(-.5, 5.1), (-.4, 4.4), (1, 3.9), (1.1, 4.4)]]
-    for p in L:
-        g.face("Fond", [(x + a * k, y, z + c * k) for a, c in p], AV)
-    cx = .3 if s else .2
-    g.face("Fond", [(x + (cx + .55 * math.cos(t)) * k, y, z + (5.95 + .6 * math.sin(t)) * k) for t in angs(0, 2 * PI, 8)[:-1]], AV)
+def repere(x, y, z, sens=0, penche=0):
+    """Repère d'un panneau : P(a, b, e) = a vers la droite de celui qui regarde, b vers le haut, e vers lui."""
+    t, k = math.radians(sens), math.radians(penche); n0 = Vector((math.sin(t), -math.cos(t), 0)); u = Vector((math.cos(t), math.sin(t), 0)); hz = Vector(HT)
+    n = n0 * math.cos(k) - hz * math.sin(k); h = hz * math.cos(k) + n0 * math.sin(k); c = Vector((x, y, z))
+    return (lambda a, b, e: c + u * a + h * b + n * e), u, h, n
+
+
+def cadre(g, x, y, z, l, h, sens, tuile, penche=0, led="LED", ep=.7):
+    """Un écran : boîtier à coins coupés, dalle en retrait, voyant dessous. L'image est posée à part (ECRANS)."""
+    P, u, v, n = repere(x, y, z, sens, penche); b = min(.45, .09 * h); k = min(.9, .16 * h)
+    F = lambda L, H_, c: [(-L + c, -H_), (L - c, -H_), (L, -H_ + c), (L, H_ - c), (L - c, H_), (-L + c, H_), (-L, H_ - c), (-L, -H_ + c)]
+    A, B = F(l / 2 + b, h / 2 + b, k), F(l / 2, h / 2, .01)
+    for i in range(8):
+        j = (i + 1) % 8; m = (Vector(A[i]) + Vector(A[j])) / 2; d = u * m.x / (l / 2) ** 2 + v * m.y / (h / 2) ** 2
+        g.face("Cadre", [P(*A[i], -ep), P(*A[j], -ep), P(*A[j], .12), P(*A[i], .12)], d); g.face("Cadre", [P(*B[i], .12), P(*B[j], .12), P(*A[j], .12), P(*A[i], .12)], n)
+    g.face("Ecran", [P(a, c, 0) for a, c in ((-l / 2, -h / 2), (l / 2, -h / 2), (l / 2, h / 2), (-l / 2, h / 2))], n)
+    w = .18 * l; q = -h / 2 - b / 2; g.face(led, [P(a, c, .15) for a, c in ((-w, q - .07), (w, q - .07), (w, q + .07), (-w, q + .07))], n)
+    c = P(0, 0, .06); ECRANS.append([round(t, 3) for t in c] + [l, h, sens, penche, tuile])
 
 
 def facade():
-    g = T()
-    PX, PH = 22, 26                                         # portail : 44 x 26
-    # ---- portail profond, piédroits arrondis, cadre violet
+    """Un bloc d'entraînement blindé : portail hexagonal, emblème rond au-dessus, contreforts d'acier sur les ailes."""
+    g = T(); V = Vector
+    def prisme(m, pts, y0, y1, bord=None):                   # polygone convexe (x, z) épais, face vers la rue
+        g.face(m, [(x, y0, z) for x, z in pts], AV); cx, cz = (sum(p[i] for p in pts) / len(pts) for i in (0, 1))
+        for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]): g.face(bord or m, [(a, y0, b), (c, y0, d), (c, y1, d), (a, y1, b)], ((a + c) / 2 - cx, 0, (b + d) / 2 - cz))
+    def profil(m, pts, x0, x1):                              # profil (y, z) tiré en largeur
+        cy, cz = (sum(p[i] for p in pts) / len(pts) for i in (0, 1))
+        for x, n in ((x0, GA), (x1, DR)): g.face(m, [(x, y, z) for y, z in pts], n)
+        for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]): g.face(m, [(x0, a, b), (x1, a, b), (x1, c, d), (x0, c, d)], (0, (a + c) / 2 - cy, (b + d) / 2 - cz))
+    # ---- portail : ouverture hexagonale de 44 x 26 dans un cadre clair, tunnel blindé
+    I = [(-22, 0), (-22, 20), (-16, 26), (16, 26), (22, 20), (22, 0)]; O = [(-30, 0), (-30, 24), (-21, 33), (21, 33), (30, 24), (30, 0)]
+    L = lambda t: [(a + (c - a) * t, b + (d - b) * t) for (a, b), (c, d) in zip(I, O)]
+    def bande(m, t0, t1, y):
+        A, B = L(t0), L(t1)
+        for i in range(5): g.face(m, [(A[i][0], y, A[i][1]), (A[i + 1][0], y, A[i + 1][1]), (B[i + 1][0], y, B[i + 1][1]), (B[i][0], y, B[i][1])], AV)
+    def chant(m, A, y0, y1, s):
+        for (a, b), (c, d) in zip(A, A[1:]): g.face(m, [(a, y0, b), (c, y0, d), (c, y1, d), (a, y1, b)], (s * (a + c) / 2, 0, s * ((b + d) / 2 - 12)))
+    bande("Cadre", 0, .3, -6); bande("Labo", .3, 1, -6.5); chant("Labo", L(.3), -6.5, -6, -1); chant("Acier2", I, -6, 8, -1); chant("Labo2", O, -6.5, 0, 1); bande("Violet", .12, .19, -6.05)
     for s in (-1, 1):
-        n = (-s, 0, 0)
-        c = (s * (PX + 4), 4)
-        A = angs(1.5 * PI, PI if s > 0 else 2 * PI, 5)
-        g.arc("Beton", c, 4, 0, PH + 4, A)
-        g.co("Beton", s * PX, 4, 10, 0, PH, n)
-        g.arc("Violet", c, 4.1, 0.6, PH, [A[2], A[2] + .09])
-        g.b("Cadre", min(s * PX, s * (PX - .5)), max(s * PX, s * (PX - .5)), 5, 10, 0, 3)
-        g.co("LED", s * (PX - .52), 5.2, 9.8, 2.7, 2.9, n)
-    g.hz("Cadre", -PX, PX, 0, 10, PH, BS)
-    for y in (2.2, 4.6, 7):                                  # rampes du plafond du portail
-        g.hz("Violet" if y == 4.6 else "Blanc", -PX + 3, PX - 3, y, y + .45, PH - .05, BS)
-    # auvent : dalle épaisse, nez lumineux, suspentes
-    g.b("Alu", -27, 27, -9, 0, PH, PH + 1.4)
-    g.fr("Violet", -27, 27, PH + .35, PH + .95, -9.06)
-    for s in (-1, 1): g.co("Violet", s * 27.06, -9, 0, PH + .35, PH + .95, (s, 0, 0))
-    g.hz("Labo", -26.5, 26.5, -8.6, 0, PH - .06, BS)
-    for i in range(9): g.b("Acier2", -24.3 + i * 6, -23.7 + i * 6, -8.6, 0, PH - .7, PH - .06, sans=("haut",))
-    for x in (-24, -8, 8, 24): g.tube("Alu", (x, -8, PH + 1.4), (x, -.2, PH + 9), .14, 4)
-    # ---- corps central : écran géant dans un cadre, lames verticales au-dessus
-    g.fr("Beton2", -27, 27, PH + 1.4, 65, 0)
-    g.b("Cadre", -26, 26, -1.4, 0, 31, 59, sans=("arriere",))
-    g.fr("Ecran", -24.6, 24.6, 32.4, 57.6, -1.45)
-    for z in (31.3, 58.4): g.b("Violet", -26, 26, -1.75, -1.4, z, z + .35, sans=("arriere",))
-    for x in (-25.9, 25.55): g.b("Violet", x, x + .35, -1.75, -1.4, 31.3, 58.75, sans=("arriere",))
-    for i in range(28): g.b("Alu", -26.6 + i * 1.95, -26.1 + i * 1.95, -.8, 0, 60, 65, sans=("arriere", "bas"))
-    g.b("Alu", -27.5, 27.5, -.9, 2, 65, 65.8); g.fr("LED", -27.5, 27.5, 65.2, 65.5, -.95)
-    # ---- aile gauche : salles d'étage vitrées, en retrait et en saillie, combattants en ombre chinoise
-    x0, x1 = -47, -26
-    def vitrage(x0, x1, z0, z1, y, lits, pas=3.5):
-        n = round((x1 - x0) / pas); p = (x1 - x0) / n
-        for i in range(n):
-            g.fr(lits.get(i, "Verre"), x0 + i * p, x0 + (i + 1) * p, z0, z1, y)
-        for i in range(n + 1): g.b("Alu", x0 + i * p - .1, x0 + i * p + .1, y - .35, y, z0, z1, sans=("arriere", "bas", "haut"))
-        g.b("Alu", x0, x1, y - .25, y, z0 + 2.4, z0 + 2.6, sans=("arriere",))
-    g.fr("Beton2", x0, x1, 0, 2, 0); vitrage(x0, x1, 2, 11, .6, {0: "Ambre", 1: "Ambre", 2: "Ambre", 3: "Ambre", 4: "Ambre", 5: "Ambre"})
-    silhouette(g, -41, 2, .5, 1.05, 0); silhouette(g, -34, 2, .5, 1.05, 1)
-    lits = [{1: "Violet", 2: "Violet", 3: "Violet"}, {4: "Ambre"}, {0: "Ambre", 1: "Ambre", 5: "Ambre"}, {3: "Violet"}]
-    for k in range(4):
-        z = 11 + k * 11.5; e = -2.2 if k in (0, 2) else 0
-        g.b("Beton" if k != 1 else "Labo2", x0, x1, e, 1, z, z + 3.4, sans=("arriere",))
-        g.fr("LED", x0, x1, z + .25, z + .5, e - .05)
-        vitrage(x0, x1, z + 3.4, z + 10.6, e + .5, lits[k])
-        for x, n in ((x0, GA), (x1, DR)):
-            if e: g.co("Beton", x, e, 1, z + 3.4, z + 10.6, n)
-        g.b("Alu", x0, x1, e - .1, 1, z + 10.6, z + 11.5, sans=("arriere",))
-    silhouette(g, -37, 14.4, -1.75, .95, 1)
-    # ---- aile droite : mur plein en crépi violet, bardage bois, enseigne verticale, fentes de lumière
-    x0, x1 = 26, 47
-    g.fr("Beton2", x0, x1, 0, 1.6, -.3); g.fr("Labo", x0, x1, 1.6, 12, 0); g.hz("Beton2", x0, x1, -.3, 0, 1.6)
-    for i in range(14): g.b("Acier2", x0 + .4 + i * 1.5, x0 + .8 + i * 1.5, -.45, 0, 1.6, 12, sans=("arriere", "bas"))
-    g.b("Alu", x0, x1, -1.6, 0, 12, 12.7, sans=("arriere",)); g.fr("Ambre", x0, x1, 12.15, 12.45, -1.65)
-    g.fr("Labo2", x0, x1, 12.7, 53, 0)
-    for z in (22.8, 32.9, 43): g.b("Cadre", x0, x1, -.08, 0, z - .1, z + .1, sans=("arriere",))
-    for x in (30.5, 40): g.b("Cadre", x - .1, x + .1, -.08, 0, 12.7, 53, sans=("arriere",))
-    for z, a, b, m in ((16, 41, 46, "Ambre"), (26, 41, 46, "Verre"), (36, 41, 46, "Violet"), (46, 41, 46, "Verre")):
-        g.b("Alu", a - .3, b + .3, -.35, 0, z - .3, z + 4.3, sans=("arriere",)); g.fr(m, a, b, z, z + 4, -.4)
-    g.b("Alu", x0, x1, -.4, 2, 53, 53.8); g.fr("LED", x0, x1, 53.2, 53.5, -.45)
-    g.b("Cadre", 33, 37.6, -5.2, -.9, 17, 47)                 # lame de l'enseigne verticale
-    for z in (20, 32, 44): g.b("Alu", 34.6, 36, -.9, 0, z, z + .5)
-    for y in (-5.25, -.95): g.b("Ambre", 32.9, 37.7, y - .12, y + .12, 17, 47)
-    g.fr("Ecran", 33.3, 37.3, 17.4, 46.6, -5.42)
-    # ---- murs pleins au-delà des ailes de l'esplanade, dos et dessus de la façade
-    for a, b, hh in ((-70, -47, 57), (47, 70, 53)): g.fr("Beton2", a, b, 0, hh, 0); g.hz("Cadre", a, b, 0, 8, hh)
-    g.fr("Cadre", -70, -27, H, 57, 8, AR); g.fr("Cadre", -27, 27, H, 65, 8, AR); g.fr("Cadre", 27, 70, H, 53, 8, AR)
-    g.hz("Cadre", -47, -27, 0, 8, 57); g.hz("Cadre", -27, 27, 0, 8, 65); g.hz("Cadre", 27, 47, 0, 8, 53)
-    g.co("Beton2", -70, 0, 8, 0, 57, GA); g.co("Beton2", 70, 0, 8, 0, 53, DR)
-    g.co("Beton2", -27, 0, 8, 57, 65, GA); g.co("Beton2", 27, 0, 8, 53, 65, DR)
-    # toits : groupes froids et antenne
-    for x in (-42, -35): g.b("Beton", x, x + 5, 2, 6, 57, 60.5, sans=("bas",)); g.fr("Fond", x + .5, x + 4.5, 57.5, 60, 1.95)
-    g.tube("Alu", (42, 4, 53), (42, 4, 70), .25, 5); g.cylindre("Violet", 42, 4, 70, 70.8, .4, 6)
+        for z in (8, 16): g.b("Cadre", *sorted((s * 24.4, s * 30.03)), -6.54, -6.4, z, z + .2, sans=("arriere",))
+        for x in (7, ): g.b("Cadre", s * x - .1, s * x + .1, -6.54, -6.4, 28.1, 33.03, sans=("arriere",))
+        g.face("Beton2", [(s * 22, 8.03, 20), (s * 22, 8.03, 26), (s * 16, 8.03, 26)], AR)
+        # vantail blindé, rentré dans le mur : dents d'acier et trait de lumière
+        g.b("Acier", *sorted((s * 19.6, s * 22)), 2.6, 5.4, 0, 20.5, sans=("bas",)); g.b("Cadre", *sorted((s * 19.3, s * 19.6)), 3, 5, .6, 19.6)
+        g.b("Violet", *sorted((s * 19.2, s * 19.32)), 3.8, 4.2, 1, 19.2)
+        for z in (3, 8, 13): g.b("Ambre", *sorted((s * 20, s * 21.6)), 2.5, 2.6, z, z + .5, sans=("arriere",))
+        for y in (-3.4, .6): g.b("Blanc", *sorted((s * 21.85, s * 22)), y, y + .5, 2, 19)
+    for y in (-3.4, .6, 6.6): g.hz("Blanc", -14, 14, y, y + .5, 25.95, BS)
+    # ---- corps central : bandeau du nom, puis l'emblème
+    prisme("Beton2", [(-31, 26), (31, 26), (31, 60), (24, 67), (-24, 67), (-31, 60)], 0, 8, "Cadre")
+    for s in (-1, 1): g.fr("Beton2", *sorted((s * 29, s * 31)), 0, 26, 0)
+    prisme("Cadre", [(-27, 34), (27, 34), (29.5, 36.5), (29.5, 41.5), (27, 44), (-27, 44), (-29.5, 41.5), (-29.5, 36.5)], -4, 0)
+    for z in (34.5, 43.1): g.b("Violet", -26, 26, -4.12, -4, z, z + .35, sans=("arriere",))
+    Z = 55; A = angs(0, 2 * PI, 32); Q = lambda r, t, y: (r * math.cos(t), y, Z + r * math.sin(t))
+    def couronne(m, r0, r1, y, pas=1):
+        for a, b in list(zip(A, A[1:]))[::pas]: g.face(m, [Q(r0, a, y), Q(r0, b, y), Q(r1, b, y), Q(r1, a, y)], AV)
+    def jante(m, r, y0, y1, s=1):
+        for a, b in zip(A, A[1:]): t = (a + b) / 2; g.face(m, [Q(r, a, y0), Q(r, b, y0), Q(r, b, y1), Q(r, a, y1)], (s * math.cos(t), 0, s * math.sin(t)))
+    g.face("Ecran", [Q(7.9, t, -.8) for t in A[:-1]], AV); couronne("Violet", 7.9, 8.4, -1.6); couronne("Acier", 8.4, 9.9, -2); jante("Acier2", 9.9, -2, 0); jante("Cadre", 7.9, -1.6, -.8, -1)
+    couronne("LED", 7.1, 7.45, -.86, 2)
+    for k in range(4):                                       # griffes qui tiennent l'anneau
+        t = PI / 4 + k * PI / 2; d, w = V((math.cos(t), 0, math.sin(t))), V((-math.sin(t), 0, math.cos(t))); c = V((0, 0, Z)); R = [c + d * a + w * e for a, e in ((8.9, -1), (8.9, 1), (11.6, 2), (11.6, -2))]
+        g.face("Acier2", [v + V((0, -2.7, 0)) for v in R], AV)
+        for a, b in zip(R, R[1:] + R[:1]): g.face("Acier2", [a + V((0, -2.7, 0)), b + V((0, -2.7, 0)), b, a], (a + b) / 2 - (R[0] + R[2]) / 2)
+    for s in (-1, 1):                                        # plaques de part et d'autre
+        for z0, z1 in ((46, 52.2), (52.7, 59)): prisme("Labo2", [(s * 14, z0), (s * 29, z0), (s * 29, z1), (s * 14, z1)], -.7, 0)
+        g.b("LED", *sorted((s * 14, s * 29)), -.5, 0, 52.35, 52.55, sans=("arriere",))
+    g.b("Alu", -24.5, 24.5, -.8, 2, 66.4, 67.3)
+    # ---- ailes : contreforts d'acier, panneaux inclinés au sol, brise-soleil éclairé entre eux
+    CO = (31.6, 40.6, 49.6, 58.6, 67.6)
+    for s in (-1, 1):
+        g.fr("Beton2", *sorted((s * 31, s * 70)), 0, 57, 0)
+        for x in CO: profil("Acier", [(-5.4, 0), (-5.4, 5), (-3, 15), (-3, 49), (-.6, 58.5), (0, 58.5), (0, 0)], s * x - .9, s * x + .9); g.b("Violet", s * x - .12, s * x + .12, -3.08, -3, 17, 47, sans=("arriere",))
+        for i, c in enumerate((36.1, 45.1, 54.1, 63.1)):
+            x0, x1 = sorted((s * (c - 3.6), s * (c + 3.6)))
+            g.b("Cadre", x0, x1, -3.9, 0, 0, 1.4, sans=("bas", "arriere")); g.face("Labo", [(x0, -3.6, 1.4), (x1, -3.6, 1.4), (x1, -3.6, 8), (x0, -3.6, 8)], AV); g.face("Labo", [(x0, -3.6, 8), (x1, -3.6, 8), (x1, -1, 13), (x0, -1, 13)], (0, -1, .5)); g.hz("Cadre", x0, x1, -1, 0, 13)
+            g.b("LED", x0, x1, -3.72, -3.6, 7.7, 7.95, sans=("arriere",))
+            if i == 0:                                       # enseigne verticale encastrée
+                g.b("Cadre", x0 + .5, x1 - .5, -2, 0, 16, 48, sans=("arriere",)); g.fr("Ecran", x0 + 1, x1 - 1, 16.5, 47.5, -2.05)
+                for z in (16.5, 47.2): g.b("Violet", x0 + 1, x1 - 1, -2.15, -2, z, z + .3, sans=("arriere",))
+            else:
+                g.fr("Fond", x0, x1, 15, 49, -.06); g.fr("LED" if i % 2 else "Violet", (x0 + x1) / 2 - .3, (x0 + x1) / 2 + .3, 15.6, 48.4, -.12)
+                for k in range(11): z = 15.5 + 3.05 * k; g.face("Alu", [(x0, -2.1, z), (x1, -2.1, z), (x1, -.3, z + 1.7), (x0, -.3, z + 1.7)], (0, -1, .9), True)
+            g.b("Labo2", x0, x1, -1.4, 0, 50, 56, sans=("arriere",))
+        g.b("Alu", *sorted((s * 31, s * 70)), -.6, 2, 57, 57.8)
+        # dessus, côtés et dos
+        g.hz("Cadre", *sorted((s * 31, s * 70)), 0, 8, 57); g.fr("Cadre", *sorted((s * 31, s * 70)), H, 57, 8, AR); g.co("Beton2", s * 70, 0, 8, 0, 57, (s, 0, 0))
+        g.b("Acier2", *sorted((s * 36, s * 46)), 2.5, 7, 57, 61, sans=("bas",)); g.fr("Fond", *sorted((s * 37, s * 45)), 57.8, 60.2, 2.45)
+        g.b("Acier2", *sorted((s * 9, s * 19)), 3, 7.5, 67, 70, sans=("bas",))
+    g.face("Cadre", [(-31, 8, H), (31, 8, H), (31, 8, 60), (24, 8, 67), (-24, 8, 67), (-31, 8, 60)], AR)
+    for x, h in ((40, 74), (43, 69)): g.tube("Alu", (x, 4.5, 61), (x, 4.5, h), .22, 5); g.cylindre("Violet", x, 4.5, h, h + .7, .36, 6)
+    for s in (-1, 1): g.hz("Violet", *sorted((s * 17, s * 17.4)), -38, -6.5, .04)   # lignes au sol vers le portail
     return g
 
 
@@ -253,8 +262,7 @@ def hall():
     g.fr("Beton2", -22, 22, 26, H, Y0, AR)
     g.b("Violet", -22.4, 22.4, Y0, Y0 + .25, 26, 26.4, sans=("avant",))
     # ---- records, au fond
-    g.b("Cadre", -29, 29, Y1 - 2, Y1 - .8, 15, 37); g.fr("Ecran", -27.8, 27.8, 16.2, 35.8, Y1 - 2.05)
-    for z in (14.7, 36.9): g.b("Violet", -29, 29, Y1 - 2.3, Y1 - 2, z, z + .4)
+    cadre(g, 0, Y1 - 2, 26, 54, 19, 0, "Records", led="Violet", ep=1.3)
     # ---- arène centrale : plancher de bois, anneau, trois gradins au fond
     A = angs(0, 2 * PI, 40)
     g.arc("Beton", (0, CY), RA, 0, .8, A); g.arc("Violet", (0, CY), RA + .05, .8, 1.05, A); g.arc("Beton", (0, CY), RA, 1.05, 1.2, A)
@@ -283,8 +291,7 @@ def hall():
         g.b("Dalle", BOX_X + 1, 68.4, y - 8.2, y + 8.2, 0, .3, sans=("bas",))
         g.hz("LED", BOX_X + 1, BOX_X + 1.3, y - 7.8, y + 7.8, .32)
         g.cylindre("Alu", 62, y, .3, .6, 2, 12)
-        g.b("Cadre", 68.2, 69.4, y - 5, y + 5, 12.5, 17.7); g.co("Ecran", 68.15, y - 4.6, y + 4.6, 12.9, 17.3, GA)
-        g.b("LED", 68, 68.3, y - 5, y + 5, 12.2, 12.5)
+        cadre(g, 68.1, y, 15.3, 9.2, 4.4, -90, "Box", 8, ep=1)
     # ---- quatre cercles d'esquive à gauche
     for y in CERCLES:
         c = (CEX, y); A = angs(0, 2 * PI, 32)
@@ -339,31 +346,32 @@ def toit():
 def labo():
     """L'habillage du labo : galerie d'observation, cuves, serveurs, scanner, écrans pendus."""
     g = T(); rnd = random.Random(7); V = Vector
-    def cristal(m, x, y, z, r, h):
-        A = angs(0, 2 * PI, 5)
-        for a, b in zip(A, A[1:]):
-            p, q = (x + r * math.cos(a), y + r * math.sin(a), z), (x + r * math.cos(b), y + r * math.sin(b), z); d = (math.cos((a + b) / 2), math.sin((a + b) / 2), 0)
-            g.face(m, [p, q, (x, y, z + h)], d); g.face(m, [p, q, (x, y, z - h * .6)], d)
-    def corps(m, x, y, z, k=1.0, tete=None, cote=False):     # silhouette R6, face à Y (ou à X si cote)
-        for a, b, e, c, d, mm in ((-1, 1, .5, 2, 4, m), (-2, -1.05, .45, 2, 4, m), (1.05, 2, .45, 2, 4, m), (-1, -.05, .45, 0, 2, "Cadre" if tete else m), (.05, 1, .45, 0, 2, "Cadre" if tete else m), (-.55, .55, .5, 4.1, 5.2, tete or m)):
-            q = (x - e * k, x + e * k, y + a * k, y + b * k) if cote else (x + a * k, x + b * k, y - e * k, y + e * k); g.b(mm, *q, z + c * k, z + d * k)
     def cuve(x, y, r, z0, z1, m, n=12):                      # cylindre de verre plein de liquide, entre deux bagues d'acier
         g.cylindre("Acier2", x, y, 0, z0, r + .5, n); g.cylindre("LED" if m == "Cuve" else "Violet", x, y, z0 - .5, z0 - .25, r + .56, n, False)
         g.cylindre(m, x, y, z0, z1, r, n, False); g.anneau("Blanc", (x, y), 0, r * .8, z0 + .03, angs(0, 2 * PI, n)); g.anneau("Cadre", (x, y), 0, r + .4, z1, angs(0, 2 * PI, n), False)
         g.cylindre("Acier2", x, y, z1, z1 + 1.1, r + .4, n); g.cylindre("LED" if m == "Cuve" else "Violet", x, y, z1 + .3, z1 + .5, r + .46, n, False)
-    def courbe(m, x, y0, y1, z, amp, n, s, ep=.16):          # tracé de mesure sur un écran mural
-        P = [(y0 + (y1 - y0) * i / n, z + amp * rnd.uniform(-1, 1)) for i in range(n + 1)]
-        for (a, za), (b, zb) in zip(P, P[1:]): g.face(m, [(x, a, za - ep), (x, b, zb - ep), (x, b, zb + ep), (x, a, za + ep)], (-s, 0, 0))
+    def coeur(x, y, r, z0, z1, m, tours):                    # énergie de faille contenue : deux émetteurs, un fuseau de lumière, une double spirale
+        nv = "CoeurV" if m == "CuveV" else "Coeur"; h = z1 - z0; A = angs(0, 2 * PI, 8)
+        def tour(mm, prof):
+            for (ra, za), (rb, zb) in zip(prof, prof[1:]):
+                for a, b in zip(A, A[1:]): t = (a + b) / 2; g.face(mm, [(x + q * math.cos(w), y + q * math.sin(w), z) for q, w, z in ((ra, a, za), (ra, b, za), (rb, b, zb), (rb, a, zb))], (math.cos(t), math.sin(t), (ra - rb) / max(.01, abs(zb - za))))
+        e = .5 * r
+        tour("Acier", [(.72 * r, z0), (.62 * r, z0 + .35 * e), (.26 * r, z0 + e), (.1 * r, z0 + 1.3 * e)]); tour("Acier", [(.1 * r, z1 - 1.3 * e), (.26 * r, z1 - e), (.62 * r, z1 - .35 * e), (.72 * r, z1)])
+        n = 12; tour(nv, [((.05 + .13 * math.sin(PI * k / n) ** .7) * r, z0 + 1.25 * e + (h - 2.5 * e) * k / n) for k in range(n + 1)])
+        N = int(tours * 12)
+        for f in (0, PI):
+            S = [(x + q * math.cos(w), y + q * math.sin(w), z0 + e + (h - 2 * e) * k / N) for k in range(N + 1) for q, w in (((.24 + .34 * math.sin(PI * k / N)) * r, f + 2 * PI * tours * k / N),)]
+            for p, q in zip(S, S[1:]): g.tube("Violet" if m == "CuveV" else "LED", p, q, .045 * r + .02, 3)
+    MUR = ("Impact", "Faille", "Reflexe", "Cardio"); HAUT = ("Corps", "Radar", "Spectre", "Suivi")
     BAIES = [18.15 + 16.7 * i for i in range(10)]
     # ---- mur gauche, en bas : cuves à spécimens et baies de serveurs, une travée sur deux
     for i, yc in enumerate(BAIES[1:9], 1):
         if i % 2:
             for k, dy in enumerate((-3.7, 3.7)):
                 m = "CuveV" if (i // 2 + k) % 2 else "Cuve"; x, y = -66.6, yc + dy; cuve(x, y, 2.1, 1.4, 10.2, m)
-                if m == "CuveV": cristal("Violet", x, y, 5.6, .8, 2.6); cristal("Violet", x + .5, y + .9, 3.6, .4, 1.3)
-                else: corps("Acier", x, y, 3, .9, None, True); g.tube("Cadre", (x, y, 7.6), (x, y, 10.2), .14, 4)
+                coeur(x, y, 2.1, 1.45, 10.2, m, 1.5)
                 g.tube("Cadre", (x - .8, y, 11.2), (x - .8, y, 13), .5, 6)
-            g.b("Labo", -69.6, -67.6, yc - .9, yc + .9, 0, 7, sans=("bas", "gauche")); g.co("Ecran", -67.55, yc - .7, yc + .7, 4.2, 6.4, DR); courbe("Rose", -67.5, yc - .6, yc + .6, 5.3, .5, 4, -1, .07)
+            g.b("Labo", -69.6, -67.6, yc - .9, yc + .9, 0, 7, sans=("bas", "gauche")); cadre(g, -67.4, yc, 5.2, 1.4, 2.2, 90, "Console", ep=.2)
         else:
             for k in range(3):
                 a = yc - 6 + 4.05 * k; g.b("Cadre", -69.8, -66.9, a, a + 3.8, 0, 9.6, sans=("bas", "gauche"))
@@ -382,26 +390,23 @@ def labo():
     for i, yc in enumerate(BAIES[:9]):
         m = ("LED", "Violet", "Rose")[i % 3]
         if i % 3 == 2: g.b("Labo2", -70, GX - .2, yc + 8, yc + 8.4, z0, z1, sans=("bas", "haut"))
-        g.co("Ecran", -69.8, yc - 5, yc + 5, 17.6, 23, DR); courbe(m, -69.75, yc - 4.6, yc + 4.6, 20.2, 1.5, 9, -1); g.co(m, -69.75, yc - 5, yc + 5, 17.3, 17.5, DR)
+        cadre(g, -69.3, yc, 20.4, 11, 4.98, 90, MUR[(i + 1) % 4], led=m, ep=.5)
         g.b("Labo", -65.4, -63.8, yc - 4.5, yc + 4.5, 16.2, 16.5); g.b("Cadre", -65, -64.2, yc - 4.2, yc + 4.2, z0, 16.2, sans=("bas", "haut"))
-        for dy in (-2.6, 1.2): g.b("Holo", -64.5, -64.4, yc + dy, yc + dy + 2, 16.9, 18.3)
-        for dy in ((-6.1, 5.8) if i % 2 else (5.8,)): corps("Labo", -64, yc + dy, z0, .95, "Beton", True)   # chercheurs, à côté des bureaux
     for i in range(10): y = 9.8 + 16.7 * i; g.face("Acier2", [(-68, y, 9), (GX + .6, y, 13), (-68, y, 13)], AV, True) if y < 160 else None   # consoles
     for i, yc in enumerate(BAIES[:9]):                       # au-dessus : écrans de mesure et grilles
-        if i % 2 == 0: g.b("Cadre", -70, -69.3, yc - 6.2, yc + 6.2, 26.3, 32, sans=("gauche",)); g.co("Ecran", -69.25, yc - 5.8, yc + 5.8, 26.7, 31.6, DR); courbe(("LED", "Rose")[i // 2 % 2], -69.2, yc - 5.4, yc + 5.4, 29.8, 1.1, 14, -1); courbe("Violet", -69.2, yc - 5.4, yc + 5.4, 27.9, .5, 10, -1, .1)
+        if i % 2 == 0: cadre(g, -69, yc, 29.6, 11, 4.98, 90, MUR[(i // 2 + 2) % 4], led="Violet", ep=.9)
         else: [g.b("Acier2", -70, -69.5, yc - 5, yc + 5, 26.6 + .9 * k, 27.1 + .9 * k, sans=("gauche",)) for k in range(6)]
     # ---- mur droit : panneaux clairs et sombres en alternance, fentes de lumière, conduits
     for i, yc in enumerate(BAIES):
         g.co("Labo" if i % 2 else "Labo2", X - .06, yc - 7, yc + 7, 18.4, 32.6, GA)
         for dy in (-6.2, 6): g.co("LED", X - .1, yc + dy, yc + dy + .22, 19.4, 31.6, GA)
-        if i % 2: g.b("Cadre", X - .9, X, yc - 3.6, yc + 3.6, 21.5, 29.5, sans=("droite",)); g.co("Ecran", X - .95, yc - 3.3, yc + 3.3, 21.8, 29.2, GA); courbe("Rose", X - 1, yc - 3, yc + 3, 27, 1.2, 9, 1); courbe("LED", X - 1, yc - 3, yc + 3, 24, 1.2, 9, 1)
+        if i % 2: cadre(g, X - .9, yc, 25.5, 6.8, 7.77, -90, HAUT[i // 2 % 4], led=("LED", "Violet")[i // 2 % 2], ep=.8)
         for dy in (-4.5, 0, 4.5): g.co("LED", X - .08, yc + dy - .15, yc + dy + .15, 1.6, 9.4, GA)
     # ---- au fond : deux colonnes de faille contenue, du sol au plafond
     for s in (-1, 1):
         x, y = s * 64, 171.5; cuve(x, y, 3, 2.4, 34, "CuveV", 14)
         for z in (10, 18, 26): g.cylindre("Acier2", x, y, z, z + 1, 3.35, 14); g.anneau("Cadre", (x, y), 3, 3.35, z, angs(0, 2 * PI, 14), False); g.cylindre("Violet", x, y, z + .4, z + .6, 3.42, 14, False)
-        P = [(x + rnd.uniform(-1.2, 1.2), y + rnd.uniform(-1.2, 1.2), 3 + 3.1 * k) for k in range(11)]
-        for p, q in zip(P, P[1:]): g.tube("Violet", p, q, .28, 4)                     # l'éclair de la faille
+        coeur(x, y, 3, 2.45, 34, "CuveV", 4)
         for d in (-1.6, 1.6): g.tube("Acier2", (x + d, y + 1, 35), (x + d, y + 1, H), .6, 6)
     # ---- scanner corporel, angle avant gauche : anneau, table, corps en hologramme
     c = V((-54, 17, 5.6)); A = angs(0, 2 * PI, 20)
@@ -411,31 +416,22 @@ def labo():
         for a, b in zip(A, A[1:]): Q = lambda x, t, r: c + V((x, r * math.cos(t), r * math.sin(t))); g.face("Labo", [Q(e * 1.6, a, 4.9), Q(e * 1.6, b, 4.9), Q(e * 1.1, b, 3.4), Q(e * 1.1, a, 3.4)], (e, 0, 0))
     g.b("Acier2", -57, -51, 14, 20, 0, 1.2, sans=("bas",)); g.b("Labo", -61, -47, 15.7, 18.3, 3.4, 4); g.b("LED", -61, -47, 15.65, 18.35, 3.6, 3.75); g.b("Cadre", -60, -58.6, 16.3, 17.7, 0, 3.4, sans=("bas", "haut")); g.b("Cadre", -49.4, -48, 16.3, 17.7, 0, 3.4, sans=("bas", "haut"))
     for a, b, d in ((-54.6, -52.6, 1), (-52.5, -50.5, .95), (-55.8, -54.7, .5)): g.b("Holo", a, b, 17 - d, 17 + d, 4.2, 5.1)
-    # ---- deux combattants en hologramme sur leur socle, de part et d'autre de l'entrée
+    # ---- deux kanjis en hologramme (posés dans Roblox) sur leur socle, de part et d'autre de l'entrée
     for x in (-25.5, 25.5):
-        g.cylindre("Acier2", x, 13, 0, 1.2, 2.8, 10); g.cylindre("LED", x, 13, .6, .8, 2.86, 10, False); g.anneau("LED", (x, 13), 1.9, 2.2, 1.24, angs(0, 2 * PI, 14)); corps("Holo", x, 13, 1.9, 1.35); g.tube("Holo", (x + 2.3, 13.8, 5), (x + 4, 15.8, 11), .14, 4)
+        g.cylindre("Acier2", x, 13, 0, 1.2, 2.8, 10); g.cylindre("LED", x, 13, .6, .8, 2.86, 10, False); g.anneau("LED", (x, 13), 1.9, 2.2, 1.24, angs(0, 2 * PI, 14));
         for z in (3.4, 6.2, 9.2): g.anneau("LED", (x, 13), 3, 3.1, z, angs(0, 2 * PI, 14)); g.anneau("LED", (x, 13), 3, 3.1, z, angs(0, 2 * PI, 14), False)
     # ---- cube d'écrans au-dessus de l'arène
-    g.b("Cadre", -8, 8, CY - 8, CY + 8, 24, 32)
-    for y, n in ((CY - 8.05, AV), (CY + 8.05, AR)): g.fr("Ecran", -7.4, 7.4, 24.6, 31.4, y, n)
-    for x, n in ((-8.05, GA), (8.05, DR)): g.co("Ecran", x, CY - 7.4, CY + 7.4, 24.6, 31.4, n)
-    for z in (23.7, 32):
-        for a, b, c_, d in ((-8.3, 8.3, -8.3, -7.9), (-8.3, 8.3, 7.9, 8.3), (-8.3, -7.9, -7.9, 7.9), (7.9, 8.3, -7.9, 7.9)): g.b("Violet", a, b, CY + c_, CY + d, z, z + .35)
+    g.b("Cadre", -6.4, 6.4, CY - 6.4, CY + 6.4, 24, 32.4)
+    for a in (0, 90, 180, 270): t = math.radians(a); cadre(g, 8.2 * math.sin(t), CY - 8.2 * math.cos(t), 28, 14, 6.42, a, "Cube", 12, "Violet", 1)
+    g.arc("Violet", (0, CY), 9.3, 32.6, 33, angs(PI / 8, 2 * PI + PI / 8, 8)); g.anneau("Cadre", (0, CY), 0, 9.3, 32.6, angs(PI / 8, 2 * PI + PI / 8, 8), False); g.anneau("Cadre", (0, CY), 0, 9.3, 33, angs(PI / 8, 2 * PI + PI / 8, 8))
     g.anneau("Blanc", (0, CY), 3, 5, 23.95, angs(0, 2 * PI, 20), False)
     for x in (-6, 6): g.tube("Alu", (x, CY, 32.4), (x, CY, H - 1), .2, 4)
-    # ---- ce qui pend du plafond : faisceaux de câbles vers les murs, grappes d'écrans
+    # ---- ce qui pend du plafond : faisceaux de câbles vers les murs
     for k in range(10):
         t = 2 * PI * k / 10 + .31; c_, d = math.cos(t), math.sin(t); R = min(64 / max(abs(c_), .01), 74)
         for o, rr in ((0, .2), (.8, .12)):
             Q = [(c_ * (26 + (R - 26) * u) - d * o, CY + d * (26 + (R - 26) * u) + c_ * o, 35.5 + 2 * u - (9 + 3 * o) * u * (1 - u)) for u in (0, .2, .4, .6, .8, 1)]
             for p, q in zip(Q, Q[1:]): g.tube("Cadre", p, q, rr, 4)
-    for x, y, a in ((-26, 74, .5), (26, 78, -.5), (-27, 128, 2.6), (27, 128, -2.6), (-15, 30, .2), (15, 30, -.2)):
-        u = V((math.cos(a), math.sin(a), 0)); n = V((math.sin(a), -math.cos(a), 0)); o = V((x, y, 0)); g.tube("Acier", (x, y, H - 1), (x, y, 31), .22, 5)
-        for du, z, w, h, m in ((-1.6, 27.4, 6.4, 4, "LED"), (3, 30.2, 4, 2.8, "Rose"), (-3.2, 31.2, 3.2, 2.2, "Violet")):
-            q = lambda e, W, H_: [o + u * (du + sx * W / 2) + n * e + V((0, 0, z + sz * H_ / 2)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-            for e, d in ((0, -n), (.3, n)):                  # écran des deux côtés
-                g.face("Cadre", q(e, w, h), d); g.face("Ecran", [v + d * .04 for v in q(e, w - .4, h - .4)], d)
-                for zz in (-.28, .0, .22): L = w * rnd.uniform(.3, .75); g.face(m, [o + u * (du - w * .42 + b) + n * e + d * .08 + V((0, 0, z + zz * h + f)) for b, f in ((0, 0), (L, 0), (L, .22), (0, .22))], d)
     # ---- coin échauffement : sacs de frappe bardés de capteurs
     for x in (31, 39): g.b("Acier2", x - .3, x + .3, 9, 21, 12, 12.6); g.b("Acier2", x - .3, x + .3, 20.4, 21, 0, 12, sans=("bas",)); g.b("Acier2", x - .3, x + .3, 9, 9.6, 0, 12, sans=("bas",))
     g.b("Acier2", 31, 39, 14.7, 15.3, 12, 12.6)
@@ -443,9 +439,7 @@ def labo():
     # ---- distributeurs de boissons, à gauche de l'entrée
     for i, m in enumerate(("LED", "Violet", "Rose")):
         x = -44 + 4.4 * i; y = 8.3
-        g.b("Labo2", x, x + 4, y, y + 2.8, 0, 8.4, sans=("bas", "avant")); g.fr("Ecran", x + .3, x + 2.9, 3.2, 7.4, y + 2.84, AR); g.fr(m, x + .3, x + 3.7, 7.6, 8.1, y + 2.84, AR); g.fr("Fond", x + .5, x + 3.5, .8, 1.9, y + 2.84, AR); g.fr(m, x + 3.1, x + 3.6, 4.6, 6, y + 2.84, AR)
-        for a in range(4):
-            for b_ in range(3): g.fr(("Rose", "LED", "Violet", "Vert")[(a + b_ + i) % 4], x + .5 + .6 * a, x + .85 + .6 * a, 3.5 + 1.3 * b_, 4.4 + 1.3 * b_, y + 2.88, AR)
+        g.b("Labo2", x, x + 4, y, y + 2.8, 0, 8.4, sans=("bas", "avant")); cadre(g, x + 1.6, y + 2.95, 5.2, 2.6, 4.2, 180, "Boissons", led=m, ep=.1); g.fr(m, x + .3, x + 3.7, 7.6, 8.1, y + 2.84, AR); g.fr("Fond", x + .5, x + 3.5, .8, 1.9, y + 2.84, AR); g.fr(m, x + 3.1, x + 3.6, 4.6, 6, y + 2.84, AR)
     # ---- sol : couronne sombre autour de l'arène, joints, une ligne de couleur par zone
     g.anneau("Acier2", (0, CY), RA, RA + 4.2, .03, angs(0, 2 * PI, 40)); g.anneau("Violet", (0, CY), RA + 4.2, RA + 4.4, .05, angs(0, 2 * PI, 40))
     for y in range(22, 158, 17): g.hz("Sol2", -36, 45, y, y + .14, .015)
@@ -520,20 +514,23 @@ def cyber():
 
 def construire():
     coll = collection(COLL)
-    res = []
+    res = []; ECRANS.clear()
     for nom, f in (("Facade_", facade), ("Hall_", hall), ("Toit_", toit), ("Labo_", labo), ("Cyber_", cyber)):
         r = objets(f(), nom, coll); n = sum(len(p.vertices) - 2 for o in r for p in o.data.polygons)
         print(nom, n, "triangles,", len(r), "pièces ; max", max((sum(len(p.vertices) - 2 for p in o.data.polygons), o.name) for o in r)); res += r
     return res
 
 
+NOM_Z = 36.7
+
+
 def nom_neon(cr):
-    """ENTRAÎNEMENT en tubes, sur le nez de l'auvent (l'accent circonflexe est ajouté au I)."""
-    gr, l = _E["tubes_ligne"]("ENTRAINEMENT", .32, _E["F"]["SHEAR"])
-    obj, _ = _E["lettres"]("Nom", gr, .11, materiau("Blanc"), cr, 0)
-    for o in obj: o.location = (0, -8.4, 27.7)
+    """ENTRAÎNEMENT en tubes, sur le bandeau de la façade (l'accent circonflexe est ajouté au I)."""
+    gr, l = _E["tubes_ligne"]("ENTRAINEMENT", .42, _E["F"]["SHEAR"])
+    obj, _ = _E["lettres"]("Nom", gr, .17, materiau("Blanc"), cr, 0)
+    for o in obj: o.location = (0, -4.5, NOM_Z)
     x = [sum(v.co.x for v in o.data.vertices) / len(o.data.vertices) for o in obj][5] + .25
-    h = T(); a, b, c = (x - .6, -8.3, 31.2), (x, -8.3, 31.8), (x + .6, -8.3, 31.2); h.tube("Blanc", a, b, .11, 6); h.tube("Blanc", b, c, .11, 6)
+    h = T(); z = NOM_Z + 4.55; a, b, c = (x - .9, -4.4, z), (x, -4.4, z + .85), (x + .9, -4.4, z); h.tube("Blanc", a, b, .17, 6); h.tube("Blanc", b, c, .17, 6)
     return obj + objets(h, "Nom_Accent_", cr)
 
 
@@ -541,6 +538,21 @@ def texte(cr, t, pos, taille, m, rot=(PI / 2, 0, 0), police="YuGothB.ttc"):
     c = bpy.data.curves.new("Apercu", "FONT"); c.body = t; c.size = taille; c.align_x = c.align_y = "CENTER"
     c.font = bpy.data.fonts.load("C:/Windows/Fonts/" + police, check_existing=True); c.materials.append(materiau(m))
     o = bpy.data.objects.new("Apercu_" + t, c); o.location, o.rotation_euler = pos, rot; cr.objects.link(o); return o
+
+
+def images(cr):
+    """Aperçu des écrans : les mêmes planches que dans Roblox, une face par écran."""
+    for pl in (1, 2, 3, 4):
+        m = bpy.data.materials.get(f"Centre_Planche{pl}") or bpy.data.materials.new(f"Centre_Planche{pl}"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(os.path.join(IMAGES, f"Ecrans{pl}.png"), check_existing=True); t.image.reload()
+        e = nt.nodes.new("ShaderNodeEmission"); e.inputs[1].default_value = 1.5; o = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0])
+        vs, uv = [], []
+        for x, y, z, l, h, sens, pen, tu in ECRANS:
+            p, a, b, w, k = TUILES[tu]
+            if p == pl: P = repere(x, y, z, sens, pen)[0]; vs += [P(i * l / 2, j * h / 2, 0) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; uv += [(i / 1024, 1 - j / 1024) for i, j in ((a, b + k), (a + w, b + k), (a + w, b), (a, b))]
+        me = bpy.data.meshes.new("Images"); me.from_pydata(vs, [], [tuple(range(i, i + 4)) for i in range(0, len(vs), 4)]); u = me.uv_layers.new()
+        for q, c in zip(u.data, uv): q.uv = c
+        me.materials.append(m); cr.objects.link(bpy.data.objects.new("Images", me))
 
 
 def decor_rendu():
@@ -560,13 +572,15 @@ def decor_rendu():
             for k in range(int((y1 - y0) // 5)): v.co("Ambre" if (k * 7 + z) % 5 == 0 else "Verre", xs + e, y0 + 1 + 5 * k, y0 + 4.5 + 5 * k, z, z + 5, n)
             if y1 == -40: [v.fr("Verre", x0 + 1 + 5 * k, x0 + 4.5 + 5 * k, z, z + 5, -39.9, AR) for k in range(int((x1 - x0) // 5))]
     objets(v, "Voisin_", cr)
-    texte(cr, "訓練所", (0, -1.6, 50), 11.5, "Violet"); texte(cr, "FRAPPE  ·  ESQUIVE  ·  DÉFIS", (0, -1.6, 41), 2.8, "Blanc", police="segoeuib.ttf")
-    for i, c in enumerate("訓練所"): texte(cr, c, (35.3, -5.5, 41.5 - 9.5 * i), 3.6, "Ambre")
-    texte(cr, "RECORDS", (0, Y1 - 2.2, 28.4), 3.6, "Violet", police="segoeuib.ttf")
-    for i, t in enumerate(("1.  S   4 820", "2.  A   4 310", "3.  A   3 975")): texte(cr, t, (0, Y1 - 2.2, 25 - 3.1 * i), 2.5, "Blanc", police="segoeuib.ttf")
-    for i in range(len(BOX)): texte(cr, "LIBRE" if i in (3, 6) else f"DPS {38 + 17 * i}", (68, BOX[i], 15), 2.2, "LED", (PI / 2, 0, -PI / 2), "segoeuib.ttf")
-    for i, c in zip((0, 2, 4), "心技体"): texte(cr, c, (67.65, 25.8 + 33.4 * i, 25.5), 5, "Blanc", (PI / 2, 0, -PI / 2))   # esprit, technique, corps, vitesse, courage
-    for pos, rot in (((0, CY - 8.1, 28), 0), ((8.1, CY, 28), PI / 2), ((-8.1, CY, 28), -PI / 2)): texte(cr, "闘", (pos[0], pos[1], pos[2]), 5.5, "Violet", (PI / 2, 0, rot))
+    texte(cr, "闘", (0, -.95, 55), 9.5, "Violet")
+    for x, mot in ((-36.1, "訓練所"), (36.1, "心技体")):
+        for i, c in enumerate(mot): texte(cr, c, (x, -2.2, 42 - 10 * i), 4.6, "Blanc")
+    images(cr)
+    for n, x, y, z, l, h, sens, pen, tu in [(k, *e) for k, e in enumerate(ECRANS)]:
+        P = repere(x, y, z, sens, pen)[0]; t = {"Records": "RECORDS", "Cube": "闘"}.get(tu) or (f"BOX {[round(b, 2) for b in BOX].index(round(y, 2)) + 1}" if tu == "Box" else None)
+        if t: o = texte(cr, t, P(0, 0, .12), .5 * h if tu != "Records" else .3 * h, "LED" if tu == "Box" else "Violet", (PI / 2 - math.radians(pen), 0, math.radians(sens)), "YuGothB.ttc" if tu == "Cube" else "segoeuib.ttf")
+    for i, c in zip((0, 2, 4), "心技体"): texte(cr, c, (67.65, 25.8 + 33.4 * i, 25.5), 5, "Blanc", (PI / 2, 0, -PI / 2))
+    for x, c in ((-25.5, "心"), (25.5, "技")): texte(cr, c, (x, 13, 6), 5, "LED"); texte(cr, c, (x, 13.05, 6), 5, "LED", (PI / 2, 0, PI))
     texte(cr, "DÉFIS", (29, 27.1, 5.6), 1.5, "LED", police="segoeuib.ttf")
     las = T()
     for i in (0, 2, 4):
@@ -609,7 +623,7 @@ def decor_rendu():
     viser("rue")
 
 
-VUES = {"rue": ((3, -92, 8), (0, 0, 28), 26), "esplanade": ((-30, -37, 7), (6, 0, 27), 17), "entree": ((4, 10, 10), (-2, 93, 10), 18),
+VUES = {"tubes": ((-50, 46, 7), (-66, 50.5, 6.5), 24), "colonne": ((-44, 150, 10), (-64, 172, 18), 20), "ecrans": ((-30, 66, 18), (-69, 84, 22), 24), "rue": ((3, -92, 8), (0, 0, 30), 24), "esplanade": ((-30, -37, 7), (6, 0, 27), 17), "entree": ((4, 10, 10), (-2, 93, 10), 18),
         "arene": ((-33, 55, 15), (14, 110, 5), 20), "box": ((36, 66, 9), (64, 120, 8), 20), "esquive": ((-20, 22, 12), (-54, 90, 5), 20), "ensemble": ((0, 12, 34), (0, 92, 0), 17), "galerie": ((4, 112, 9), (-68, 84, 14), 20), "fond": ((22, 132, 9), (58, 178, 9), 22), "scanner": ((-34, 40, 8), (-60, 10, 8), 22), "capsules": ((36, 40, 9), (54, 8, 10), 24), "accueil": ((6, 52, 8), (-14, 8, 9), 18), "dash": ((-40, 148, 11), (20, 168, 4), 20)}
 
 
@@ -634,7 +648,7 @@ def rendre(suffixe="v1", seules=()):
         viser(nom); sc.render.filepath = os.path.join(DOSSIER_RENDUS, f"centre_{nom}_{suffixe}.png"); bpy.ops.render.render(write_still=True, scene=sc.name)
 
 
-def exporter(suffixe="v11"):
+def exporter(suffixe="v12"):
     """Le centre et son nom en tubes en un FBX, avec un json : centre et taille de chaque pièce, rôle, triangles, ancres."""
     coll = bpy.data.collections[COLL]; cr = bpy.data.collections["Centre_Rendu"]
     for o in [o for o in coll.objects if o.name.startswith("Nom_")]: bpy.data.objects.remove(o, do_unlink=True)
@@ -652,5 +666,5 @@ def exporter(suffixe="v11"):
     for o in bpy.context.view_layer.objects: o.select_set(o.name in pieces and coll in o.users_collection)
     os.makedirs(DOSSIER_EXPORT, exist_ok=True); f = os.path.join(DOSSIER_EXPORT, f"centre_{suffixe}")
     bpy.ops.export_scene.fbx(filepath=f + ".fbx", use_selection=True, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", object_types={"MESH"}, mesh_smooth_type="FACE", axis_forward="-Z", axis_up="Y")
-    json.dump({"pieces": pieces, "ancres": ANCRES, "matieres": {n: MATIERES[n] for n in {p["role"] for p in pieces.values()}}, "textures": {n: TEXTURES[n] for n in {p["role"] for p in pieces.values()} if n in TEXTURES}}, open(f + ".json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    json.dump({"pieces": pieces, "ancres": ANCRES, "ecrans": ECRANS, "tuiles": TUILES, "matieres": {n: MATIERES[n] for n in {p["role"] for p in pieces.values()}}, "textures": {n: TEXTURES[n] for n in {p["role"] for p in pieces.values()} if n in TEXTURES}}, open(f + ".json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     bpy.ops.object.select_all(action="DESELECT"); print(f, os.path.getsize(f + ".fbx"), len(pieces), sum(p["triangles"] for p in pieces.values()))
