@@ -23,6 +23,9 @@ local ShipSounds: { [string]: Clip } = {
 	rampClose = { id = "rbxassetid://2322899325", volume = 0.6, speed = 1.6, range = NumberRange.new(40, 200) },
 	rampLand = { id = "rbxassetid://2322899325", volume = 0.4, speed = 1.6, range = NumberRange.new(25, 150) },
 
+	-- Un autre membre du groupe atterrit
+	landOther = { id = "rbxassetid://9113524237", volume = 0.7, speed = 0.85, range = NumberRange.new(12, 150) },
+
 	-- Scène du passager
 	cabin = { id = "rbxassetid://106231150484150", volume = 0.16, speed = 0.6, looped = true },
 	arrive = { id = "rbxassetid://99181880134494", volume = 0.55 },

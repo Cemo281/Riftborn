@@ -3,7 +3,7 @@
 	Ship
 
 	Durées du vaisseau de transport (secondes), communes au serveur (HubService, TravelService,
-	WaveService) et aux scènes côté joueur (ShipController).
+	WaveService, DropService) et aux scènes côté joueur (ShipController).
 ]]
 
 local Ship = {
@@ -14,6 +14,9 @@ local Ship = {
 
 	-- Largage au-dessus de la map
 	DROP_TIME = 7, -- ajouté à l'attente avant la vague 1
+	DROP_SCENE = 6.3, -- la scène, pour un joueur seul
+	DROP_STAGGER = 0.35, -- écart entre deux sauts du groupe
+	DROP_GROUP_WAIT = 4, -- attente au plus des joueurs pas encore prêts, après le premier
 }
 
 return Ship

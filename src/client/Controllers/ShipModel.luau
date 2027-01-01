@@ -134,7 +134,7 @@ function ShipModel.new(parent: Instance): Ship
 	-- Sons placés sur le vaisseau
 	local speaker = block(Vector3.one, CFrame.new(0, 4, 0))
 	for name, clip in ShipSounds do
-		if clip.range then
+		if clip.range and name ~= "landOther" then
 			self.sounds[name] = ShipAudio.create(name, speaker)
 		end
 	end

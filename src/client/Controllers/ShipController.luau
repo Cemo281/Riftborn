@@ -8,9 +8,10 @@
 	  monde. Un autre vient se poser ensuite.
 	- Ses passagers (attribut `EnVol` du joueur) sont cachés ; eux voient le départ de l'extérieur,
 	  puis l'écran de traversée.
-	- En mission, quand le serveur écrit `Largage` sur le joueur, sa scène de largage démarre : le
-	  vaisseau passe au-dessus de la place et le personnage saute. Le serveur l'a déjà posé au sol :
-	  si la scène est passée ou échoue, il est à sa place.
+	- En mission, quand le serveur écrit `Largage` sur le joueur, il prépare sa scène, puis le groupe
+	  saute du même vaisseau, l'un après l'autre (DropService). Le serveur a déjà posé et ancré les
+	  personnages au sol : chaque joueur calcule ici la même trajectoire pour tous. Si la scène est
+	  passée ou échoue, chacun est à sa place.
 	Pendant une scène, `TitreFerme` est faux : HUD caché, attaques et esquive coupées.
 
 	Vaisseau : ShipModel. Sons : ShipAudio. Arche du portail masquée ici.
@@ -25,6 +26,7 @@ local RunService = game:GetService("RunService")
 
 local Animations = require(ReplicatedStorage.Shared.Data.Animations)
 local Missions = require(ReplicatedStorage.Shared.Data.Missions)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShipSounds = require(ReplicatedStorage.Shared.Data.ShipSounds)
 local ShipTimes = require(ReplicatedStorage.Shared.Data.Ship)
 local ShipAudio = require(script.Parent:WaitForChild("ShipAudio"))
@@ -65,27 +67,25 @@ local ARRIVE_FROM = 1300
 local TURN_START, TURN_END = 1.35, 2.35 -- demi-tour : l'arrière vers la place
 local OPEN_START, OPEN_END = 1.85, 2.65
 local OPEN = 0.8 -- rampe presque à plat : une piste d'élan
-local RUN_AT = 2.65
-local RUN_TIME = 0.8
-local JUMP_AT = RUN_AT + RUN_TIME
-local LEAVE_AT = JUMP_AT + 0.3
+local RUN_SPEED = 18.75 -- studs par seconde
+local JUMP_AT = 3.45 -- le premier saute ; les suivants, Ship.DROP_STAGGER après
+local LEAVE_AFTER = 0.3 -- le vaisseau repart après le dernier saut
 local LEAVE_SPEED = 260
 local SHIP_HEIGHT = 120 -- au-dessus du sol, plus haut que les immeubles
 local STOP_BEFORE = 41 -- il s'arrête avant le point de saut ; l'élan du personnage couvre le reste
-local RUN_FROM, RUN_TO = 1, 16 -- dans la soute, puis bout de la rampe (repère du vaisseau)
-local REAR_VIEW = 0.6 -- après le saut, la caméra passe derrière le personnage
+local RUN_TO = 16 -- bout de la rampe (repère du vaisseau)
+-- Places dans la soute (x, z), dans l'ordre du saut : les deux de devant, puis les deux du fond.
+local SEATS = { Vector2.new(-2.6, 2), Vector2.new(2.6, 2), Vector2.new(-2.6, -2.5), Vector2.new(2.6, -2.5) }
+local SEAT_ALONE = Vector2.new(0, 1)
+-- Après son saut, la caméra passe derrière le personnage ; un peu plus tard s'il en reste à sauter.
+local REAR_VIEW, REAR_VIEW_MAX = 0.6, 0.95
 local FALL_START = -12 -- studs par seconde : il saute d'abord vers le haut
 local FALL_GRAVITY = 80
 local FALL_MAX = 140
 local LAND_HOLD = 0.9 -- la caméra reste le temps qu'il se relève
 local SHAKE_TIME, SHAKE_SIZE = 0.3, 0.5 -- secousse de la caméra à l'impact
-local FALL_LIMIT = 4 -- au-delà, on pose le personnage au sol
-local DROP_SOUNDS = {
-	{ at = 0, name = "arrive" },
-	{ at = 1.4, name = "rampOpen" },
-	{ at = JUMP_AT, name = "jump" },
-	{ at = LEAVE_AT, name = "leave" },
-}
+local RELEASE_EARLY = 0.25 -- on rend la main au serveur un peu avant la fin : sa réponse met un instant
+local START_WAIT = ShipTimes.DROP_GROUP_WAIT + 4 -- attente au plus du départ du groupe
 local SCENE_WAIT = 12 -- attente au plus du personnage et de la fin de l'écran titre
 
 local function smooth(value: number, from: number, to: number): number
@@ -202,9 +202,9 @@ local function createSkip()
 end
 
 -- Joue une scène image par image : `step(t)` place la caméra et renvoie false à la fin.
--- `focus` : endroit que le moteur affiche en priorité.
+-- `focus` : endroit que le moteur affiche en priorité. `startAt` : début en heure serveur (nil : maintenant).
 -- Bloque jusque-là. Renvoie true si le joueur l'a passée.
-local function playScene(focus: CFrame, step: (t: number, camera: Camera) -> boolean): boolean
+local function playScene(focus: CFrame, step: (t: number, camera: Camera) -> boolean, startAt: number?): boolean
 	local camera = workspace.CurrentCamera
 	local skipped, done = false, false
 	local fieldOfView = camera.FieldOfView
@@ -221,14 +221,14 @@ local function playScene(focus: CFrame, step: (t: number, camera: Camera) -> boo
 	end
 	player:SetAttribute("TitreFerme", false)
 	skipScreen.Enabled = true
-	local start = os.clock()
+	local start = startAt or workspace:GetServerTimeNow()
 	RunService:BindToRenderStep("SceneVaisseau", Enum.RenderPriority.Camera.Value + 1, function()
 		if done then
 			return
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.Focus = focus
-		local ok, again = pcall(step, os.clock() - start, camera)
+		local ok, again = pcall(step, math.max(0, workspace:GetServerTimeNow() - start), camera)
 		if not ok then
 			warn("[Vaisseau] scène interrompue : " .. tostring(again))
 		end
@@ -578,12 +578,69 @@ local function landingDust(position: Vector3)
 	Debris:AddItem(base, 1.4)
 end
 
+-- Départ annoncé par le serveur (DropStart).
+type Launch = { at: number, jumpers: { { player: Player, ground: CFrame } } }
+local launched: Launch? = nil
+
+-- Un membre du groupe : sa place dans la soute, son saut, son point au sol.
+type Jumper = {
+	player: Player,
+	root: BasePart,
+	standing: number, -- hauteur de la racine, debout
+	seat: Vector2,
+	jumpAt: number,
+	from: Vector3, -- bout de la rampe
+	target: CFrame, -- debout au sol
+	fallFor: number,
+	landed: boolean,
+	released: boolean, -- le serveur l'a libéré : il bouge lui-même
+	landSound: Sound?,
+}
+
+local function createJumper(player: Player, ground: CFrame, seat: Vector2, index: number, ignored: { Instance }): Jumper?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not (root and root:IsA("BasePart") and humanoid) then
+		return nil
+	end
+	local standing = root.Size.Y / 2 + humanoid.HipHeight
+	local params = RaycastParams.new()
+	params.RespectCanCollide = true
+	params.FilterDescendantsInstances = ignored
+	local hit = workspace:Raycast(ground.Position + Vector3.new(0, 1, 0), Vector3.new(0, -(standing + 6), 0), params)
+	local height = if hit then hit.Position.Y + standing - ground.Position.Y else 0
+	root.Anchored = true
+	return {
+		player = player,
+		root = root,
+		standing = standing,
+		seat = seat,
+		jumpAt = JUMP_AT + (index - 1) * ShipTimes.DROP_STAGGER,
+		from = Vector3.zero,
+		target = ground + Vector3.new(0, height, 0),
+		fallFor = 1,
+		landed = false,
+		released = false,
+		landSound = if player ~= Players.LocalPlayer then ShipAudio.create("landOther", root) else nil,
+	}
+end
+
 local function playDrop()
 	TravelController.setVeil("Largage")
 	ShipAudio.play("cabin")
+	launched = nil
+	local gui = player:WaitForChild("PlayerGui")
+	local function giveUp()
+		ShipAudio.stop("cabin", 0.4)
+		TravelController.setVeil(nil)
+		if not gui:FindFirstChild("EcranTitre") then
+			endScene()
+		end
+		Remotes.get("DropDone"):FireServer()
+	end
 	local limit = os.clock() + SCENE_WAIT
 	-- `TitreFerme` peut être faux à cause de notre scène de départ : on ne regarde que l'écran titre.
-	local gui = player:WaitForChild("PlayerGui")
 	while os.clock() < limit and (not getRoot() or gui:FindFirstChild("EcranTitre")) do
 		if not gui:FindFirstChild("EcranTitre") then
 			warmUpLights() -- l'écran titre a sa propre caméra
@@ -591,70 +648,74 @@ local function playDrop()
 		task.wait(0.1)
 	end
 	task.wait(0.4) -- le temps que le serveur pose le personnage à sa place
+	if gui:FindFirstChild("EcranTitre") then
+		giveUp()
+		return
+	end
+	warmUpLights()
+	while os.clock() - (warmSince or 0) < LIGHT_TIME do
+		task.wait()
+	end
+
+	-- Prêt : le serveur fait partir le groupe ensemble.
+	Remotes.get("DropReady"):FireServer()
+	limit = os.clock() + START_WAIT
+	while not launched and os.clock() < limit do
+		task.wait()
+	end
+	local launch: Launch? = launched
 	local root = getRoot()
 	local humanoid = root and (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
-	if not root or not humanoid or humanoid.Health <= 0 or gui:FindFirstChild("EcranTitre") then
-		ShipAudio.stop("cabin", 0.4)
-		TravelController.setVeil(nil)
-		if not gui:FindFirstChild("EcranTitre") then
-			endScene()
-		end
+	if not launch or not root or not humanoid or humanoid.Health <= 0 then
+		giveUp()
 		return
 	end
 
-	local ground = root.CFrame
-	local center = ground.Position
-	local look = Vector3.new(ground.LookVector.X, 0, ground.LookVector.Z).Unit
-	local axis = CFrame.lookAt(center, center + look) -- nez du vaisseau vers l'avant de la place
 	local ship = ShipModel.new(workspace)
-	local wasAnchored = root.Anchored
-	root.Anchored = true
+	local ignored: { Instance } = { ship.model }
+	for _, who in Players:GetPlayers() do
+		if who.Character then
+			table.insert(ignored, who.Character)
+		end
+	end
+	local jumpers: { Jumper } = {}
+	local mine: Jumper? = nil
+	local center = Vector3.zero
+	local look = Vector3.zAxis
+	for index, entry in launch.jumpers do
+		center += entry.ground.Position / #launch.jumpers
+		look = Vector3.new(entry.ground.LookVector.X, 0, entry.ground.LookVector.Z).Unit
+		local seat = if #launch.jumpers == 1 then SEAT_ALONE else SEATS[(index - 1) % #SEATS + 1]
+		local jumper = createJumper(entry.player, entry.ground, seat, index, ignored)
+		if jumper then
+			table.insert(jumpers, jumper)
+			if entry.player == player then
+				mine = jumper
+			end
+		end
+	end
+	if not mine then
+		ship:destroy()
+		giveUp()
+		return
+	end
+	local me: Jumper = mine
+	local lastJump = JUMP_AT + (#launch.jumpers - 1) * ShipTimes.DROP_STAGGER
+	local leaveAt = lastJump + LEAVE_AFTER
+	local axis = CFrame.lookAt(center, center + look) -- nez du vaisseau vers l'avant de la place
 	hideGroup = true
 
-	local jumped = false
-	local jumpedAt = 0
-	local landedAt: number? = nil
 	local fallTrack = loadTrack(humanoid, Animations.Drop.fall)
 	local landTrack = loadTrack(humanoid, Animations.Drop.land)
 	local runTrack = loadTrack(humanoid, Animations.Locomotion.run)
 	if runTrack then
 		runTrack.Looped = true
 	end
-	local standing = root.Size.Y / 2 + humanoid.HipHeight -- hauteur de la racine, debout
-	local lowest, lowestAt = math.huge, 0
-	local params = RaycastParams.new()
-	params.RespectCanCollide = true
-	params.FilterDescendantsInstances = { root.Parent :: Instance, ship.model }
-
-	-- Un plafond invisible ferme la map sous le vaisseau : ouvert chez ce joueur le temps du saut.
-	local ceilings: { BasePart } = {}
-	for _, mission in Missions do
-		local map = workspace:FindFirstChild(mission.map)
-		local ceiling = map and map:FindFirstChild("PlafondInvisible", true)
-		if ceiling and ceiling:IsA("BasePart") and ceiling.CanCollide then
-			ceiling.CanCollide = false
-			table.insert(ceilings, ceiling)
-		end
-	end
-
-	-- Saut vers la place : il monte un peu, puis tombe de plus en plus vite et arrive sur son point.
-	local fallFor = 1
-	local fall = RunService.PreSimulation:Connect(function()
-		if jumped and not landedAt and root.Parent then
-			local since = os.clock() - jumpedAt
-			local speed = math.min(FALL_MAX, FALL_START + FALL_GRAVITY * since)
-			local way = (center - root.Position) * Vector3.new(1, 0, 1) / math.max(0.1, fallFor - since)
-			if way.Magnitude > 60 then
-				way = way.Unit * 60
-			end
-			root.AssemblyLinearVelocity = Vector3.new(way.X, -speed, way.Z)
-		end
-	end)
 
 	local function shipFrame(t: number): (CFrame, number)
 		local far = (1 - math.clamp((t - ARRIVE_AT) / (ARRIVE - ARRIVE_AT), 0, 1)) ^ 3 * ARRIVE_FROM
 		local turn = smooth(t, TURN_START, TURN_END)
-		local away = math.max(0, t - LEAVE_AT)
+		local away = math.max(0, t - leaveAt)
 		local side = math.atan(ARRIVE_SIDE)
 		local brake = math.sin(smooth(t, 0.8, TURN_END) * math.pi)
 		local frame = axis
@@ -666,22 +727,74 @@ local function playDrop()
 		return frame, smooth(t, OPEN_START, OPEN_END) * OPEN * (1 - smooth(away, 0.3, 1))
 	end
 
-	-- Place du personnage dans le vaisseau : debout dans la soute, puis il court sur la rampe.
-	local function runFrame(t: number): CFrame
-		local z = RUN_FROM + (RUN_TO - RUN_FROM) * math.clamp((t - RUN_AT) / RUN_TIME, 0, 1)
+	local function runAt(jumper: Jumper): number
+		return jumper.jumpAt - (RUN_TO - jumper.seat.Y) / RUN_SPEED
+	end
+
+	-- Dans le vaisseau : debout dans la soute, puis il court sur la rampe.
+	local function rideFrame(jumper: Jumper, t: number): CFrame
+		local z = jumper.seat.Y + math.max(0, t - runAt(jumper)) * RUN_SPEED
 		local slope = math.rad(-90 + 124 * OPEN)
-		local y = standing + 0.1 - math.max(0, z - 7) * math.tan(slope)
-		return CFrame.new((shipFrame(t) * CFrame.new(0, y, z)).Position) * ground.Rotation
+		local y = jumper.standing + 0.1 - math.max(0, z - 7) * math.tan(slope)
+		return CFrame.new((shipFrame(t) * CFrame.new(jumper.seat.X, y, z)).Position) * jumper.target.Rotation
+	end
+	for _, jumper in jumpers do
+		jumper.from = rideFrame(jumper, jumper.jumpAt).Position
+		jumper.fallFor = fallTime(jumper.from.Y - jumper.target.Position.Y)
 	end
 
-	while os.clock() - (warmSince or 0) < LIGHT_TIME do
-		task.wait()
+	-- Dans le vaisseau, en l'air (il monte un peu, puis tombe de plus en plus vite), ou au sol.
+	local function jumperFrame(jumper: Jumper, t: number): CFrame
+		local since = t - jumper.jumpAt
+		if since <= 0 then
+			return rideFrame(jumper, t)
+		elseif since >= jumper.fallFor then
+			return jumper.target
+		end
+		local flat = jumper.from:Lerp(jumper.target.Position, since / jumper.fallFor)
+		local y = jumper.from.Y - FALL_START * since - FALL_GRAVITY * since * since / 2
+		return CFrame.new(flat.X, y, flat.Z) * jumper.target.Rotation
 	end
 
-	local started = false
-	local sceneTime = 0
-	local cues = soundCues(DROP_SOUNDS, ShipAudio.play)
-	playScene(ground, function(t, camera)
+	-- Place le vaisseau et tout le groupe. Continue après la fin de la scène, pour ceux qui tombent encore.
+	local function drive(t: number)
+		ship:place(shipFrame(t))
+		ship:setPower(1)
+		ship:setTrails(t < ARRIVE or t > leaveAt)
+		for _, jumper in jumpers do
+			jumper.released = jumper.released or not jumper.root.Parent or not jumper.root.Anchored
+			if jumper.released then
+				continue
+			end
+			jumper.root.CFrame = jumperFrame(jumper, t)
+			if t >= jumper.jumpAt + jumper.fallFor and not jumper.landed then
+				jumper.landed = true
+				landingDust(jumper.target.Position - Vector3.new(0, jumper.standing, 0))
+				if jumper.landSound then
+					jumper.landSound:Play()
+				end
+			end
+		end
+	end
+
+	local landAt = me.jumpAt + me.fallFor
+	local sceneEnd = landAt + (if landTrack then LAND_HOLD else 0.5)
+	local rearAt = me.jumpAt + math.clamp(lastJump + 0.2 - me.jumpAt, REAR_VIEW, REAR_VIEW_MAX)
+	local cues = soundCues({
+		{ at = 0, name = "arrive" },
+		{ at = 1.4, name = "rampOpen" },
+		{ at = me.jumpAt, name = "jump" },
+		{ at = leaveAt, name = "leave" },
+	}, ShipAudio.play)
+	local started, falling, landed, done = false, false, false, false
+	local function finish()
+		if not done then
+			done = true
+			Remotes.get("DropDone"):FireServer()
+		end
+	end
+
+	playScene(me.target, function(t, camera)
 		if not started then
 			started = true
 			ShipAudio.stop("cabin", 0.5)
@@ -690,126 +803,100 @@ local function playDrop()
 		if not root.Parent or humanoid.Health <= 0 then
 			return false
 		end
-		local frame, open = shipFrame(t)
-		ship:place(frame, open)
-		ship:setPower(1)
-		ship:setTrails(t < ARRIVE or t > LEAVE_AT)
-		sceneTime = t
+		drive(t)
 		cues(t)
+		hideGroup = t < OPEN_START
 
-		if not jumped then
-			hideGroup = t < OPEN_START
-			root.CFrame = runFrame(math.min(t, JUMP_AT))
-			if t >= RUN_AT and runTrack and not runTrack.IsPlaying then
-				runTrack:Play(0.1)
-			end
+		if t >= runAt(me) and t < me.jumpAt and runTrack and not runTrack.IsPlaying then
+			runTrack:Play(0.1)
 		end
-		if t >= JUMP_AT and not jumped then
-			jumped = true
-			jumpedAt = os.clock()
-			hideGroup = false
-			fallFor = fallTime(root.Position.Y - center.Y)
-			root.Anchored = false
+		if t >= me.jumpAt and not falling then
+			falling = true
 			if runTrack then
 				runTrack:Stop(0.1)
 			end
 			if fallTrack then
 				-- La pose finale arrive avec le sol.
-				fallTrack:Play(0.1, 1, if fallTrack.Length > 0 then fallTrack.Length / fallFor else 0.7)
+				fallTrack:Play(0.1, 1, if fallTrack.Length > 0 then fallTrack.Length / me.fallFor else 0.7)
 			end
 		end
-		-- Le vent monte avec la vitesse de chute.
-		if jumped and not landedAt then
-			local speed = math.clamp(-root.AssemblyLinearVelocity.Y / FALL_MAX, 0, 1)
+		if falling and not landed then
+			-- Le vent monte avec la vitesse de chute.
+			local speed = math.clamp((FALL_START + FALL_GRAVITY * (t - me.jumpAt)) / FALL_MAX, 0, 1)
 			ShipAudio.play("wind", ShipSounds.wind.volume * speed)
-		end
-		-- Une piste finie se coupe seule : on fige sa dernière pose en attendant le sol.
-		if fallTrack and fallTrack.IsPlaying and fallTrack.Length > 0 and not landedAt then
-			if fallTrack.TimePosition >= fallTrack.Length - 0.05 then
-				fallTrack:AdjustSpeed(0)
+			-- Une piste finie se coupe seule : on fige sa dernière pose en attendant le sol.
+			if fallTrack and fallTrack.IsPlaying and fallTrack.Length > 0 then
+				if fallTrack.TimePosition >= fallTrack.Length - 0.05 then
+					fallTrack:AdjustSpeed(0)
+				end
 			end
 		end
-		if not jumped or t < JUMP_AT + REAR_VIEW then
-			-- Vue 1 : depuis la place, le vaisseau surgit, montre son arrière, et le personnage saute vers nous.
-			local near = smooth(t, TURN_START, RUN_AT)
+		if t >= landAt and not landed then
+			landed = true
+			ShipAudio.stop("wind", 0.15)
+			ShipAudio.play("land")
+			ShipAudio.play("landRubble")
+			if landTrack then
+				landTrack:Play(0.05)
+			end
+			if fallTrack then
+				fallTrack:Stop(0.05)
+			end
+		end
+		if t >= sceneEnd - RELEASE_EARLY then
+			finish()
+		end
+
+		if t < rearAt then
+			-- Vue 1 : depuis la place, le vaisseau surgit, montre son arrière, et le groupe saute vers nous.
+			local near = smooth(t, TURN_START, JUMP_AT - 0.8)
 			local eye = axis * Vector3.new(18 - 7 * near, SHIP_HEIGHT - 12 + 15 * near, -26 + 30 * near)
-			local target = frame.Position + Vector3.new(0, 3, 0)
-			camera.CFrame = CFrame.lookAt(eye, target:Lerp(root.Position, smooth(t, OPEN_START, RUN_AT)))
+			local target = shipFrame(t).Position + Vector3.new(0, 3, 0)
+			camera.CFrame = CFrame.lookAt(eye, target:Lerp(root.Position, smooth(t, OPEN_START, JUMP_AT - 0.8)))
 			return true
 		end
 		-- Vue 2 : derrière le personnage qui tombe, la place en dessous.
 		local position = root.Position
-		local eye = position - look * 15 + Vector3.new(0, 11, 0)
-		camera.CFrame = CFrame.lookAt(eye, position + look * 4)
-		if not landedAt then
-			-- Contact au ras du sol (une image de chute d'avance), puis posé juste dessus.
-			local step = math.max(1.5, -root.AssemblyLinearVelocity.Y / 50)
-			local hit = workspace:Raycast(position, Vector3.new(0, -(standing + step), 0), params)
-			if position.Y < lowest - 0.2 or t < JUMP_AT + REAR_VIEW then
-				lowest, lowestAt = position.Y, t
-			end
-			-- Sol sous les pieds, ou posé sur un objet : il ne descend plus.
-			if hit or t - lowestAt > 0.2 then
-				landedAt = t
-				ShipAudio.stop("wind", 0.15)
-				ShipAudio.play("land")
-				ShipAudio.play("landRubble")
-				root.AssemblyLinearVelocity = Vector3.zero
-				if hit then
-					root.CFrame += Vector3.new(0, hit.Position.Y + standing - position.Y, 0)
-				end
-				if landTrack then
-					landTrack:Play(0.05)
-				end
-				if fallTrack then
-					fallTrack:Stop(0.05)
-				end
-				landingDust(if hit then hit.Position else position - Vector3.new(0, 3, 0))
-			elseif t > JUMP_AT + FALL_LIMIT then
-				return false
-			end
-			return true
-		end
-		local since = t - landedAt
-		if since < SHAKE_TIME then
+		camera.CFrame = CFrame.lookAt(position - look * 15 + Vector3.new(0, 11, 0), position + look * 4)
+		local since = t - landAt
+		if since >= 0 and since < SHAKE_TIME then
 			local force = SHAKE_SIZE * (1 - since / SHAKE_TIME) ^ 2
 			camera.CFrame *= CFrame.new(math.sin(since * 90) * force * 0.5, math.cos(since * 75) * force, 0)
 		end
-		return since < if landTrack then LAND_HOLD else 0.5
-	end)
+		return t < sceneEnd
+	end, launch.at)
 
-	fall:Disconnect()
 	for _, name in { "arrive", "rampOpen", "wind" } do -- scène passée : ils ne traînent pas
 		ShipAudio.stop(name, 0.3)
 	end
-	for _, ceiling in ceilings do
-		ceiling.CanCollide = true
-	end
-	if runTrack then
-		runTrack:Stop(0.1)
-	end
-	if fallTrack then
-		fallTrack:Stop(0.15)
-	end
-	if landTrack then
-		landTrack:Stop(0.15)
+	for _, track in { runTrack, fallTrack, landTrack } :: { any } do
+		track:Stop(0.15)
 	end
 	hideGroup = false
 	TravelController.setVeil(nil)
+	finish()
+	me.released = true
 	if root.Parent then
-		if not landedAt then
-			root.CFrame = ground -- scène passée ou interrompue : retour au sol
-			root.AssemblyLinearVelocity = Vector3.zero
+		if not landed then
+			root.CFrame = me.target -- scène passée ou interrompue : retour au sol
 		end
-		root.Anchored = wasAnchored
+		root.Anchored = false
 	end
 	endScene()
-	-- Le vaisseau finit de s'éloigner (scène passée).
-	local start = os.clock() - math.max(sceneTime, LEAVE_AT)
-	while os.clock() - start < LEAVE_AT + 1.8 do
-		ship:setTrails(true)
-		ship:place(shipFrame(os.clock() - start))
+
+	-- Les autres finissent de tomber, et le vaisseau de s'éloigner.
+	while true do
+		local t = workspace:GetServerTimeNow() - launch.at
+		if t > leaveAt + 1.8 then
+			break
+		end
+		drive(t)
 		RunService.RenderStepped:Wait()
+	end
+	for _, jumper in jumpers do
+		if jumper.landSound then
+			Debris:AddItem(jumper.landSound, 2)
+		end
 	end
 	ship:destroy()
 end
@@ -851,10 +938,14 @@ function ShipController.init()
 			hideGroup = false
 			TravelController.setVeil(nil)
 			endScene()
+			Remotes.get("DropDone"):FireServer()
 		end
 		dropping = false
 		warmSince = nil
 	end
+	Remotes.get("DropStart").OnClientEvent:Connect(function(at: number, jumpers: any)
+		launched = { at = at, jumpers = jumpers }
+	end)
 	player:GetAttributeChangedSignal("Largage"):Connect(onDrop)
 	task.spawn(onDrop)
 end

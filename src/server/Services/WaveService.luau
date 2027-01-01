@@ -29,6 +29,7 @@ local Missions = require(ReplicatedStorage.Shared.Data.Missions)
 local EnemyService = require(ServerScriptService.Services.EnemyService)
 local EnemyAI = require(ServerScriptService.Enemies.EnemyAI)
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local DropService = require(ServerScriptService.Services.DropService)
 
 --[[
 	État de la partie, publié en attributs sur ReplicatedStorage. Les attributs sont
@@ -42,7 +43,10 @@ local CharacterService = require(ServerScriptService.Services.CharacterService)
 local DEFEAT_DURATION = 5 -- secondes d'écran « Défaite » avant le retour au Nexus
 local JUMP_DELAY = 3 -- secondes de pause avant la vague choisie par la commande de debug
 local CHECK_INTERVAL = 0.25 -- secondes entre deux vérifications (fin de vague, défaite, saut)
-local PLAYER_SPAWN_SPREAD = 6 -- les joueurs apparaissent dans un rayon de 6 studs autour du repère
+local AFTER_DROP = 3 -- secondes entre la fin du largage et la vague
+-- Places des joueurs autour du repère (x, z), dans l'ordre du saut : les premiers derrière, ils
+-- voient les suivants atterrir devant eux. Assez loin pour ne pas se toucher.
+local PLAYER_SPOTS = { Vector2.new(3, 3), Vector2.new(-3, 3), Vector2.new(3, -3), Vector2.new(-3, -3) }
 
 -- Commande de debug (Studio seulement) : lance une mission à la vague N avec le joueur qui la tape
 -- (ou, en pleine mission, saute à la vague N) :
@@ -67,6 +71,7 @@ local maps: { [string]: MapInfo } = {}
 local warnedMissing: { [string]: boolean } = {}
 local rng = Random.new()
 local currentState = "Attente"
+local pauseEndsAt = 0 -- fin de la pause en cours (os.clock)
 local pendingJump: number? = nil -- vague demandée par la commande de debug
 
 -- Mission en cours (nil = aucune).
@@ -154,11 +159,12 @@ function WaveService.placeOnSpawn(character: Model)
 		return
 	end
 	local spawn = map.playerSpawn
-	local angle = rng:NextNumber(0, math.pi * 2)
-	local radius = rng:NextNumber(0, PLAYER_SPAWN_SPREAD)
-	local offset = Vector3.new(math.cos(angle) * radius, 3, math.sin(angle) * radius)
 	local look = spawn.CFrame.LookVector
-	local position = spawn.Position + offset
+	local player = Players:GetPlayerFromCharacter(character)
+	local index = player and table.find(missionPlayers, player) or 1
+	local spot = PLAYER_SPOTS[(index - 1) % #PLAYER_SPOTS + 1]
+	local flat = CFrame.lookAt(Vector3.zero, Vector3.new(look.X, 0, look.Z))
+	local position = spawn.Position + flat * Vector3.new(spot.X, 3, spot.Y)
 	local target = CFrame.lookAt(position, position + Vector3.new(look.X, 0, look.Z))
 	-- On place la racine (le pivot du personnage peut être ailleurs, sa tête par exemple).
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -287,8 +293,8 @@ end
 -- n'est connecté.
 local function runPause(wave: number, delay: number): Outcome?
 	setState("Pause", wave, workspace:GetServerTimeNow() + delay)
-	local endsAt = os.clock() + delay
-	while os.clock() < endsAt do
+	pauseEndsAt = os.clock() + delay
+	while os.clock() < pauseEndsAt do
 		if pendingJump then
 			return "Jump"
 		end
@@ -298,6 +304,15 @@ local function runPause(wave: number, delay: number): Outcome?
 		task.wait(CHECK_INTERVAL)
 	end
 	return nil
+end
+
+-- La vague attend que le groupe ait sauté.
+local function holdForDrop(duration: number)
+	local endsAt = os.clock() + duration + AFTER_DROP
+	if currentState == "Pause" and endsAt > pauseEndsAt then
+		pauseEndsAt = endsAt
+		ReplicatedStorage:SetAttribute("WaveEndsAt", workspace:GetServerTimeNow() + duration + AFTER_DROP)
+	end
 end
 
 -- Saut de debug : la vague en cours est abandonnée, la vague choisie commence après une courte pause.
@@ -319,6 +334,9 @@ local function endMission(wave: number)
 	task.wait(DEFEAT_DURATION)
 
 	local players = table.clone(missionPlayers)
+	for _, player in players do
+		DropService.forget(player)
+	end
 	table.clear(missionPlayers)
 	currentMap = nil
 	pendingJump = nil
@@ -370,7 +388,7 @@ local function runMission(map: MapInfo, startWave: number, firstDelay: number)
 end
 
 -- Inscrit un joueur dans la mission en cours, et le pose sur la place s'il est vivant.
--- `drop` : il arrive par le vaisseau (attribut `Largage`, scène jouée par ShipController).
+-- `drop` : il arrive par le vaisseau (DropService, scène jouée par ShipController).
 local function enroll(player: Player, drop: boolean)
 	table.insert(missionPlayers, player)
 	enrolled[player.UserId] = true
@@ -379,7 +397,7 @@ local function enroll(player: Player, drop: boolean)
 		WaveService.placeOnSpawn(player.Character)
 	end
 	if drop then
-		player:SetAttribute("Largage", workspace:GetServerTimeNow())
+		DropService.expect(player)
 	end
 end
 
@@ -449,6 +467,7 @@ function WaveService.leaveMission(player: Player): boolean
 		return false
 	end
 	table.remove(missionPlayers, index)
+	DropService.forget(player)
 	print(("[Vagues] %s rentre au Nexus (%d joueur(s) restent)"):format(player.Name, #missionPlayers))
 	return true
 end
@@ -517,6 +536,7 @@ end
 function WaveService.init()
 	setState("Attente", 0)
 	setEnemiesLeft(0)
+	DropService.setLaunchHandler(holdForDrop)
 	-- Un ennemi coincé dans le décor revient à un portail de la mission en cours.
 	EnemyAI.setRescuePoint(function(): CFrame?
 		local map = currentMap

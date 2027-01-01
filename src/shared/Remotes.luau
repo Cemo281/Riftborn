@@ -17,6 +17,9 @@ local EVENT_NAMES = {
 	"AllocateStat", -- C -> S : (statId, nombre) dépenser des points de stats
 	"ResetStats", -- C -> S : remettre les stats à zéro (rend tous les points)
 	"ReturnToNexus", -- C -> S : quitter la mission en cours et rentrer au Nexus
+	"DropReady", -- C -> S : la scène de largage est prête chez ce joueur
+	"DropStart", -- S -> C : (heure serveur, { { player, ground } }) le groupe saute, dans cet ordre
+	"DropDone", -- C -> S : atterri, ou scène passée : le personnage peut bouger
 }
 
 local FOLDER_NAME = "Remotes"
