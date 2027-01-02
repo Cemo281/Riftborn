@@ -301,6 +301,67 @@ local function arete(dossier: Instance, a: Vector3, b: Vector3)
 	}, dossier)
 end
 
+-- Dégradés : une paire de couleurs par immeuble, choisie par sa place (toujours la même d'une partie à l'autre).
+type Degrade = { bas: Color3, haut: Color3 }
+type Teinte = { d: Degrade?, lueur: Degrade, pied: number, hauteur: number }
+local teintes: { [Instance]: Teinte } = {}
+
+local function chaud(c: Color3): boolean
+	local h, s = c:ToHSV()
+	return s > 0.15 and h > 0.01 and h < 0.19
+end
+
+local function melange(d: Degrade, t: number): Color3
+	return d.bas:Lerp(d.haut, math.clamp(t, 0, 1))
+end
+
+local function neon(c: Color3): Color3
+	local n = DAConfig.Nexus.degrade
+	local doux = c:Lerp(Color3.fromRGB(190, 196, 214), n.pale)
+	return Color3.new(doux.R * n.neon, doux.G * n.neon, doux.B * n.neon)
+end
+
+-- nil : immeuble sans orange, il garde ses couleurs
+local function teinteDe(immeuble: Model): Teinte
+	local t = teintes[immeuble]
+	if t then
+		return t
+	end
+	local orange = false
+	for _, p in immeuble:GetChildren() do
+		if p:IsA("BasePart") and chaud(p.Color) then
+			local _, s = p.Color:ToHSV()
+			if p.Material == Enum.Material.Neon or (MURS[p.Name] and s > 0.3) then
+				orange = true
+				break
+			end
+		end
+	end
+	local cf, taille = immeuble:GetBoundingBox()
+	local liste = DAConfig.Nexus.degrades
+	local i = (math.floor(cf.X / 36) + 2 * math.floor(cf.Z / 36)) % #liste + 1
+	local neuf: Teinte = { d = if orange then liste[i] else nil, lueur = liste[i], pied = cf.Y - taille.Y / 2, hauteur = math.max(taille.Y, 1) }
+	teintes[immeuble] = neuf
+	return neuf
+end
+
+-- Lueur posée sur un grand mur : le dégradé, plus fort au pied
+local function voile(dossier: Instance, milieu: Vector3, normale: Vector3, largeur: number, hauteur: number, d: Degrade, discret: boolean)
+	local n = DAConfig.Nexus.degrade
+	local p = creer("Part", {
+		Name = "DA_Voile", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1,
+		Size = Vector3.new(largeur, hauteur, 0.05), CFrame = CFrame.lookAlong(milieu + normale * 0.03, normale),
+	})
+	local gui = creer("SurfaceGui", {
+		Face = Enum.NormalId.Front, LightInfluence = 0, Brightness = 1, CanvasSize = Vector2.new(64, 256), MaxDistance = 260,
+	}, p)
+	local cadre = creer("Frame", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1) }, gui)
+	creer("UIGradient", {
+		Rotation = 90, Color = ColorSequence.new(d.haut, d.bas), Transparency = if discret then NumberSequence.new(0.97, n.voileDiscret) else NumberSequence.new(n.voileHaut, n.voileBas),
+	}, cadre)
+	p.Parent = dossier
+end
+
 local filtre = OverlapParams.new()
 filtre.MaxParts = 8
 local function libre(cf: CFrame, taille: Vector3, sauf: BasePart): boolean
@@ -356,6 +417,23 @@ local function salir(dossier: Instance, p: BasePart, solY: number)
 				poser(bas - c.hauteurFenetre / 2, c.hauteurFenetre, c.coulures, c.transparenceFenetre)
 			end
 			continue
+		end
+		local immeuble = p.Parent
+		if bloc and haut[2] > 15 and f.l > 3 and immeuble and immeuble.Name == "Immeuble" then
+			local t = teinteDe(immeuble :: Model)
+			-- seulement les murs qu'on peut voir : rien de collé devant, en bas ou en haut
+			local vu = false
+			local large = f.n:Cross(Vector3.yAxis)
+			for _, k in { 0.3, 0.75 } do
+				for _, x in { -0.35, 0, 0.35 } do
+					local m = Vector3.new(mur.X, bas + (sommet - bas) * k, mur.Z) + f.n * 2.5 + large * (f.l * x)
+					vu = vu or libre(CFrame.lookAlong(m, f.n), Vector3.new(1, 1, 3), p)
+				end
+			end
+			if not vu then
+				continue
+			end
+			voile(dossier, Vector3.new(mur.X, (bas + sommet) / 2, mur.Z), f.n, f.l, sommet - bas, t.lueur, t.d == nil)
 		end
 		if bas < solY + 2 and haut[2] > 4 then
 			local h = math.min(c.hauteurBas, haut[2])
@@ -435,7 +513,55 @@ local function contoursBatiments(batiments: { Model })
 end
 
 -- Lampes, affiches jaunes et passages piétons en trop.
-local FEUX = { "Forge", "Habitants", "Flamme", "Brais", "Brasero", "Four", "Lingot", "Chemin", "VilleEnvahie" }
+local FEUX = { "Flamme", "Brais", "Brasero", "Four", "Lingot", "Creuset", "Cuve", "Enclume", "Pilon", "Chemin", "Fut", "Incendies", "VilleEnvahie" }
+local function estFeu(d: Instance): boolean
+	local chemin = d:GetFullName()
+	for _, feu in FEUX do
+		if string.find(chemin, feu, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+local function retire(d: Instance): boolean
+	local n = DAConfig.Nexus
+	if n.retires[d.Name] and d.Parent and d.Parent.Name == "Patine" then
+		return true
+	end
+	local chemin = d:GetFullName()
+	for _, scene in n.scenesRetirees do
+		if string.find(chemin, scene, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Dégradé d'un lieu (forge, déchetterie...) ; ailleurs, celui de l'immeuble le plus proche
+local function degradeProche(d: Instance, pos: Vector3): Degrade
+	local n = DAConfig.Nexus
+	for lieu, i in n.lieux do
+		if d:FindFirstAncestor(lieu) then
+			return n.degrades[i]
+		end
+	end
+	local mieux, distance = n.degrades[2], 45
+	local ville = workspace:FindFirstChild("Nexus") and workspace.Nexus.Decor:FindFirstChild("Ville")
+	for _, b in if ville then ville:GetChildren() else {} do
+		if b.Name == "Immeuble" then
+			local ecart = ((b:GetPivot().Position - pos) * Vector3.new(1, 0, 1)).Magnitude
+			if ecart < distance then
+				local t = teinteDe(b)
+				if t.d then
+					mieux, distance = t.d, ecart
+				end
+			end
+		end
+	end
+	return mieux
+end
+
 local function salirSol(d: BasePart, teinte: Color3)
 	local c = d.Color
 	regler(d, "Color", Color3.new(c.R * teinte.R, c.G * teinte.G, c.B * teinte.B))
@@ -443,6 +569,31 @@ end
 
 local function retoucher(d: Instance)
 	local n = DAConfig.Nexus
+	if retire(d) then
+		if d:IsA("BasePart") then
+			regler(d, "Transparency", 1)
+			regler(d, "CanCollide", false)
+			regler(d, "CastShadow", false)
+		elseif d:IsA("Light") or d:IsA("SurfaceGui") then
+			regler(d, "Enabled", false)
+		end
+		return
+	end
+	local immeuble = if d.Parent and d.Parent.Name == "Immeuble" then d.Parent :: Model else nil
+	if immeuble and d:IsA("BasePart") then
+		local t = teinteDe(immeuble)
+		if t.d then
+			local ton = melange(t.d, (d.Position.Y - t.pied) / t.hauteur)
+			if d.Material == Enum.Material.Neon and chaud(d.Color) then
+				regler(d, "Color", neon(ton))
+				return
+			elseif MURS[d.Name] and d.Material ~= Enum.Material.Neon and d.Material ~= Enum.Material.Glass then
+				local _, _, v = d.Color:ToHSV() -- même clarté qu'avant : le mur change de couleur, pas de lumière
+				local h, s = ton:ToHSV()
+				regler(d, "Color", d.Color:Lerp(Color3.fromHSV(h, s * n.degrade.saturationMur, v), n.degrade.mur))
+			end
+		end
+	end
 	if d:IsA("BasePart") and d.Material ~= Enum.Material.Neon and d.Material ~= Enum.Material.Glass then
 		local groupe = d.Parent
 		if groupe and groupe.Name == "Marquage" then
@@ -452,10 +603,8 @@ local function retoucher(d: Instance)
 		end
 	end
 	if d:IsA("BasePart") and d.Material == Enum.Material.Neon and d.Parent then
-		local h, s = d.Color:ToHSV()
-		local immeuble = d.Parent.Name == "Immeuble" or string.sub(d.Parent.Name, 1, 9) == "TourHaute"
-		if immeuble and h > 0.05 and h < 0.19 and s > 0.15 then
-			regler(d, "Color", n.lampes.fenetre)
+		if chaud(d.Color) and not estFeu(d) then
+			regler(d, "Color", neon(degradeProche(d, d.Position).bas))
 		end
 	end
 	if d:IsA("Light") then
@@ -464,27 +613,27 @@ local function retoucher(d: Instance)
 		local support = d:FindFirstAncestorWhichIsA("BasePart")
 		local nom = support and support.Name or ""
 		local orange = s > 0.2 and h > 0.02 and h < 0.16
+		if orange and estFeu(d) then
+			return
+		end
+		local ton = if orange and support then degradeProche(d, support.Position).bas else nil
 		if nom == "Reflet" or nom == "Pub" then
-			regler(d, "Color", if orange then l.rose else l.cyan)
+			regler(d, "Color", ton or l.cyan)
 			regler(d, "Brightness", d.Brightness * l.forceNeon)
 			regler(d, "Range", d.Range * l.porteeNeon)
 		elseif orange or string.find(d:GetFullName(), "Rues.Lampadaires", 1, true) then
-			local chemin = d:GetFullName()
-			for _, feu in FEUX do
-				if string.find(chemin, feu, 1, true) then
-					return
-				end
-			end
-			regler(d, "Color", l.reverbere)
+			regler(d, "Color", ton or l.reverbere)
 			regler(d, "Brightness", d.Brightness * l.forceReverbere)
 			regler(d, "Range", math.min(60, d.Range * l.porteeReverbere))
 			if d:IsA("SpotLight") then -- les lampadaires seulement : une douzaine d'ombres
 				regler(d, "Shadows", true)
 			end
-			if support and support.Material == Enum.Material.Neon then
+			if not ton and support and support.Material == Enum.Material.Neon then
 				regler(support, "Color", l.ampoule)
 			end
 		end
+	elseif d:IsA("TextLabel") and chaud(d.TextColor3) and d:FindFirstAncestor("Rues") then -- panneau de rue de la forge
+		regler(d, "TextColor3", neon(n.degrades[n.lieux.Forge].bas))
 	elseif d.Name == "Flaque" and d:IsA("BasePart") then
 		regler(d, "Color", n.lampes.ampoule)
 	elseif d:IsA("Decal") then
@@ -523,6 +672,11 @@ function DALook.appliquerNexus(map: Instance)
 	if ciel then
 		for prop, valeur in DAConfig.Nexus.ciel do
 			regler(ciel, prop, valeur)
+		end
+	end
+	for _, d in map:GetDescendants() do
+		if d.Name == "Immeuble" and d:IsA("Model") then
+			teinteDe(d) -- avant de changer la moindre couleur
 		end
 	end
 	for _, d in map:GetDescendants() do
@@ -601,6 +755,7 @@ function DALook.retirer()
 	table.clear(crees)
 	table.clear(anciens)
 	table.clear(faits)
+	table.clear(teintes)
 end
 
 return DALook

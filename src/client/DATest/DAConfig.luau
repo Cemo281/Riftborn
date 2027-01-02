@@ -94,6 +94,24 @@ local DAConfig = {
 			rose = Color3.fromRGB(255, 84, 176), cyan = Color3.fromRGB(56, 208, 255), -- reflets des vitrines et des pubs
 			forceNeon = 1.3, porteeNeon = 1.3,
 		},
+		-- Décor retiré : lierre des murs et stand de vivres
+		retires = { Lierre = true, Tige = true, Racine = true }, -- pièces de Nexus.Patine
+		scenesRetirees = { "Habitants.Ravitaillement" },
+		-- L'orange est remplacé par un dégradé par immeuble, du pied (bas) au toit (haut). Deux voisins
+		-- n'ont pas le même. Il ne reste d'orange que les vraies flammes.
+		degrades = {
+			{ bas = Color3.fromRGB(226, 70, 160), haut = Color3.fromRGB(98, 58, 214) }, -- rose -> violet
+			{ bas = Color3.fromRGB(56, 176, 226), haut = Color3.fromRGB(38, 62, 186) }, -- cyan -> bleu nuit
+			{ bas = Color3.fromRGB(128, 74, 226), haut = Color3.fromRGB(40, 88, 206) }, -- violet -> bleu
+			{ bas = Color3.fromRGB(64, 112, 232), haut = Color3.fromRGB(136, 66, 206) }, -- bleu -> violet
+		},
+		lieux = { Forge = 1, Dechetterie = 2, Boutique = 3, Portes = 4, Entrainement = 2 }, -- dégradé des lieux
+		degrade = {
+			neon = 0.68, pale = 0.34, -- fenêtres et liserés : force, puis part de gris clair (un néon pur fait plastique)
+			mur = 0.55, saturationMur = 0.42, -- part de la couleur dans la teinte des murs, et sa saturation
+			voileBas = 0.6, voileHaut = 0.8, -- transparence de la lueur posée sur les façades
+			voileDiscret = 0.9, -- immeubles sans orange : juste assez pour ne pas être un bloc noir
+		},
 		-- Sol sali (couleur multipliée) : peinture blanche, puis trottoirs, bordures et chaussée
 		sol = { peinture = Color3.fromRGB(160, 153, 138), pave = Color3.fromRGB(205, 198, 186) },
 		affichesRetirees = { ["rbxassetid://111210528040886"] = true }, -- SOMA, jaune
