@@ -617,13 +617,18 @@ local function retoucher(d: Instance)
 			return
 		end
 		local ton = if orange and support then degradeProche(d, support.Position).bas else nil
-		if nom == "Reflet" or nom == "Pub" then
+		if d:FindFirstAncestor("Place") then -- projecteurs et éclat de la statue
+			if orange then
+				regler(d, "Color", n.statue.couleur)
+			end
+			regler(d, "Brightness", d.Brightness * n.statue.projecteurs)
+		elseif nom == "Reflet" or nom == "Pub" then
 			regler(d, "Color", ton or l.cyan)
 			regler(d, "Brightness", d.Brightness * l.forceNeon)
 			regler(d, "Range", d.Range * l.porteeNeon)
 		elseif orange or string.find(d:GetFullName(), "Rues.Lampadaires", 1, true) then
 			regler(d, "Color", ton or l.reverbere)
-			regler(d, "Brightness", d.Brightness * l.forceReverbere)
+			regler(d, "Brightness", d.Brightness * (if ton then l.forceApplique else l.forceReverbere))
 			regler(d, "Range", math.min(60, d.Range * l.porteeReverbere))
 			if d:IsA("SpotLight") then -- les lampadaires seulement : une douzaine d'ombres
 				regler(d, "Shadows", true)
@@ -705,6 +710,16 @@ function DALook.appliquerNexus(map: Instance)
 	end
 	contoursBatiments(batiments)
 	local dossier = creer("Folder", { Name = "DA_SaleteNexus" }, workspace)
+	local fontaine = decorNexus:WaitForChild("Place"):FindFirstChild("Fontaine")
+	if fontaine then
+		local st = DAConfig.Nexus.statue
+		local pied = (fontaine:GetPivot().Position) * Vector3.new(1, 0, 1) + Vector3.new(0, map.Jeu.PlayerSpawn.Position.Y + st.hauteur, 0)
+		local source = creer("Part", {
+			Name = "DA_LueurStatue", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+			Transparency = 1, Size = Vector3.one * 0.2, Position = pied,
+		}, dossier)
+		creer("PointLight", { Color = st.couleur, Brightness = st.brillance, Range = st.portee, Shadows = false }, source)
+	end
 	local sol = decorNexus:WaitForChild("Rues"):WaitForChild("Carrefour") :: BasePart
 	local solY = sol.Position.Y + sol.Size.X / 2
 	local faitsImage = 0

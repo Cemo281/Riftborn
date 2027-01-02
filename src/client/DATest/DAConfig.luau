@@ -88,12 +88,14 @@ local DAConfig = {
 		bloom = { Intensity = 0.2, Size = 18, Threshold = 1.1 } :: { [string]: any },
 		lampes = {
 			-- lampadaires et lampes de rue : bleu-gris froid, atténué
-			reverbere = Color3.fromRGB(150, 174, 210), forceReverbere = 0.9, porteeReverbere = 1.5,
+			reverbere = Color3.fromRGB(150, 174, 210), forceReverbere = 2.1, forceApplique = 1.15, porteeReverbere = 1.5,
 			ampoule = Color3.fromRGB(98, 104, 112), -- l'ampoule elle-même et sa tache au sol
 			fenetre = Color3.fromRGB(96, 103, 113), -- fenêtres, vitrines et liserés jaunes des immeubles
 			rose = Color3.fromRGB(255, 84, 176), cyan = Color3.fromRGB(56, 208, 255), -- reflets des vitrines et des pubs
 			forceNeon = 1.3, porteeNeon = 1.3,
 		},
+		-- Lueur de la statue : moyenne à ses pieds, elle se perd vers le bord du rond-point
+		statue = { couleur = Color3.fromRGB(176, 146, 236), brillance = 1.3, portee = 42, hauteur = 13, projecteurs = 1.3 },
 		-- Décor retiré : lierre des murs et stand de vivres
 		retires = { Lierre = true, Tige = true, Racine = true }, -- pièces de Nexus.Patine
 		scenesRetirees = { "Habitants.Ravitaillement" },
