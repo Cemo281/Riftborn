@@ -88,14 +88,16 @@ local DAConfig = {
 		bloom = { Intensity = 0.2, Size = 18, Threshold = 1.1 } :: { [string]: any },
 		lampes = {
 			-- lampadaires et lampes de rue : bleu-gris froid, atténué
-			reverbere = Color3.fromRGB(150, 174, 210), forceReverbere = 2.1, forceApplique = 1.15, porteeReverbere = 1.5,
-			ampoule = Color3.fromRGB(98, 104, 112), -- l'ampoule elle-même et sa tache au sol
+			reverbere = Color3.fromRGB(186, 204, 232), forceReverbere = 4, forceApplique = 1.15, porteeReverbere = 1.5,
+			ampoule = Color3.fromRGB(206, 220, 242), -- ampoule allumée : on doit voir d'où vient la lumière
+			flaque = Color3.fromRGB(98, 104, 112), -- sa tache au sol
 			fenetre = Color3.fromRGB(96, 103, 113), -- fenêtres, vitrines et liserés jaunes des immeubles
 			rose = Color3.fromRGB(255, 84, 176), cyan = Color3.fromRGB(56, 208, 255), -- reflets des vitrines et des pubs
-			forceNeon = 1.3, porteeNeon = 1.3,
+			forceNeon = 1.1, porteeNeon = 1.3,
 		},
-		-- Lueur de la statue : moyenne à ses pieds, elle se perd vers le bord du rond-point
-		statue = { couleur = Color3.fromRGB(176, 146, 236), brillance = 1.3, portee = 42, hauteur = 13, projecteurs = 1.3 },
+		centrePlace = Vector3.new(-2000, 100, 0),
+		-- Statue : 4 projecteurs visibles (2 devant, 2 derrière), blanc chaud, serrés sur elle seule
+		statue = { couleur = Color3.fromRGB(255, 232, 190), brillance = 3, portee = 26, angle = 58 },
 		-- Décor retiré : lierre des murs et stand de vivres
 		retires = { Lierre = true, Tige = true, Racine = true }, -- pièces de Nexus.Patine
 		scenesRetirees = { "Habitants.Ravitaillement" },
@@ -109,9 +111,9 @@ local DAConfig = {
 		},
 		lieux = { Forge = 1, Dechetterie = 2, Boutique = 3, Portes = 4, Entrainement = 2 }, -- dégradé des lieux
 		degrade = {
-			neon = 0.68, pale = 0.34, -- fenêtres et liserés : force, puis part de gris clair (un néon pur fait plastique)
+			neon = 0.62, pale = 0.34, -- fenêtres et liserés : force, puis part de gris clair (un néon pur fait plastique)
 			mur = 0.55, saturationMur = 0.42, -- part de la couleur dans la teinte des murs, et sa saturation
-			voileBas = 0.6, voileHaut = 0.8, -- transparence de la lueur posée sur les façades
+			voileBas = 0.66, voileHaut = 0.84, -- transparence de la lueur posée sur les façades
 			voileDiscret = 0.9, -- immeubles sans orange : juste assez pour ne pas être un bloc noir
 		},
 		-- Sol sali (couleur multipliée) : peinture blanche, puis trottoirs, bordures et chaussée

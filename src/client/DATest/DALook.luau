@@ -603,7 +603,9 @@ local function retoucher(d: Instance)
 		end
 	end
 	if d:IsA("BasePart") and d.Material == Enum.Material.Neon and d.Parent then
-		if chaud(d.Color) and not estFeu(d) then
+		if d.Parent.Name == "Place" then -- verre des projecteurs de la statue
+			regler(d, "Color", n.statue.couleur)
+		elseif chaud(d.Color) and not estFeu(d) then
 			regler(d, "Color", neon(degradeProche(d, d.Position).bas))
 		end
 	end
@@ -617,11 +619,13 @@ local function retoucher(d: Instance)
 			return
 		end
 		local ton = if orange and support then degradeProche(d, support.Position).bas else nil
-		if d:FindFirstAncestor("Place") then -- projecteurs et éclat de la statue
-			if orange then
+		if d:FindFirstAncestor("Place") then
+			if d:IsA("SpotLight") then -- projecteurs de la statue ; l'éclat de la faille ne change pas
 				regler(d, "Color", n.statue.couleur)
+				regler(d, "Brightness", n.statue.brillance)
+				regler(d, "Range", n.statue.portee)
+				regler(d, "Angle", n.statue.angle)
 			end
-			regler(d, "Brightness", d.Brightness * n.statue.projecteurs)
 		elseif nom == "Reflet" or nom == "Pub" then
 			regler(d, "Color", ton or l.cyan)
 			regler(d, "Brightness", d.Brightness * l.forceNeon)
@@ -640,7 +644,7 @@ local function retoucher(d: Instance)
 	elseif d:IsA("TextLabel") and chaud(d.TextColor3) and d:FindFirstAncestor("Rues") then -- panneau de rue de la forge
 		regler(d, "TextColor3", neon(n.degrades[n.lieux.Forge].bas))
 	elseif d.Name == "Flaque" and d:IsA("BasePart") then
-		regler(d, "Color", n.lampes.ampoule)
+		regler(d, "Color", n.lampes.flaque)
 	elseif d:IsA("Decal") then
 		if n.affichesRetirees[d.Texture] then
 			regler(d, "Transparency", 1)
@@ -710,15 +714,16 @@ function DALook.appliquerNexus(map: Instance)
 	end
 	contoursBatiments(batiments)
 	local dossier = creer("Folder", { Name = "DA_SaleteNexus" }, workspace)
-	local fontaine = decorNexus:WaitForChild("Place"):FindFirstChild("Fontaine")
-	if fontaine then
-		local st = DAConfig.Nexus.statue
-		local pied = (fontaine:GetPivot().Position) * Vector3.new(1, 0, 1) + Vector3.new(0, map.Jeu.PlayerSpawn.Position.Y + st.hauteur, 0)
-		local source = creer("Part", {
-			Name = "DA_LueurStatue", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
-			Transparency = 1, Size = Vector3.one * 0.2, Position = pied,
-		}, dossier)
-		creer("PointLight", { Color = st.couleur, Brightness = st.brillance, Range = st.portee, Shadows = false }, source)
+	-- Deux projecteurs de plus derrière la statue : ceux de devant, tournés d'un demi-tour
+	local place = decorNexus:WaitForChild("Place")
+	local centre = CFrame.new(DAConfig.Nexus.centrePlace)
+	for _, p in place:GetChildren() do
+		if p:IsA("BasePart") and (p.Name == "Projecteur" or p:FindFirstChildWhichIsA("SpotLight")) then
+			local double = p:Clone()
+			double.CFrame = centre * CFrame.Angles(0, math.pi, 0) * centre:Inverse() * p.CFrame
+			double.Parent = dossier
+			table.insert(crees, double)
+		end
 	end
 	local sol = decorNexus:WaitForChild("Rues"):WaitForChild("Carrefour") :: BasePart
 	local solY = sol.Position.Y + sol.Size.X / 2
